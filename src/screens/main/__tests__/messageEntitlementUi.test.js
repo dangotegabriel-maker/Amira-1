@@ -1,10 +1,12 @@
 let mockAuthenticatedSession;
 const mockNewSession=()=>{const token={isCurrent:()=>mockAuthenticatedSession===token};mockAuthenticatedSession=token;};
 import React from 'react';
-import { Alert, AppState, FlatList } from 'react-native';
+import { Alert, AppState, FlatList, StyleSheet } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 let mockMessages=[], mockConversation=null, mockRole='consumer', mockTargetRole='host';
 let mockFocused=true;
+let mockKeyboardVisible=false;
+jest.mock('../../../hooks/useAndroidKeyboardOverlap',()=>({useAndroidKeyboardOverlap:()=>({viewport:{current:null},overlap:0,visible:mockKeyboardVisible,measure:()=>{}})}));
 const mockMessaging={getConversationId:()=> 'c__h',prepareConversation:jest.fn(async()=>({exists:true})),
  subscribeMessages:jest.fn((id,cb)=>{cb(mockMessages);return()=>{};}),subscribeConversation:jest.fn((id,cb)=>{cb(mockConversation);return()=>{};}),
  markRead:jest.fn(async()=>{}),createMessageId:jest.fn(()=> 'stable-id'),sendText:jest.fn()};
@@ -26,7 +28,7 @@ jest.mock('lucide-react-native',()=>({MoreVertical:()=>null,Send:()=>null,Video:
 const Chat=require('../ChatDetailScreen').default;
 const navigation={setOptions:jest.fn(),navigate:jest.fn()};
 const open=async()=>{const screen=render(<Chat route={{params:{userId:'h',name:'Ken'}}} navigation={navigation}/>);await act(async()=>{});return screen;};
-beforeEach(()=>{mockFocused=true;mockNewSession();mockRole='consumer';mockTargetRole='host';AppState.currentState='active';jest.clearAllMocks();mockMessages=[];mockConversation=null;jest.spyOn(Alert,'alert').mockImplementation(()=>{});});
+beforeEach(()=>{mockKeyboardVisible=false;mockFocused=true;mockNewSession();mockRole='consumer';mockTargetRole='host';AppState.currentState='active';jest.clearAllMocks();mockMessages=[];mockConversation=null;jest.spyOn(Alert,'alert').mockImplementation(()=>{});});
 afterEach(()=>jest.restoreAllMocks());
 
 test('temporary blur keeps draft but invalidates old callbacks; recipient change clears draft',async()=>{
@@ -123,7 +125,7 @@ test('in-call Chat propagates its call context to the recipient profile',async()
  render(<Chat route={{params:{userId:'h',activeCallId:'call-1'}}} navigation={navigation}/>);await act(async()=>{});
  const header=render(navigation.setOptions.mock.calls.at(-1)[0].headerTitle());
  fireEvent.press(header.getByLabelText('Open profile'));
- expect(navigation.navigate).toHaveBeenCalledWith('UserProfile',{userId:'h',activeCallId:'call-1'});
+ expect(navigation.navigate).toHaveBeenCalledWith('UserProfile',{userId:'h',activeCallId:'call-1'},{pop:true});
 });
 
 
@@ -175,4 +177,15 @@ test('message listener failure preserves history, offers a fresh subscription an
  expect(screen.getByText('Confirmed history')).toBeTruthy();
  act(()=>records.at(-1).value([]));expect(screen.queryByText('Message updates are unavailable.')).toBeNull();
  screen.unmount();expect(records.at(-1).stop).toHaveBeenCalledTimes(1);
+});
+
+
+test('composer removes bottom safe inset while keyboard is visible and message viewport stays flexible',async()=>{
+ const screen=await open();
+ expect(StyleSheet.flatten(screen.getByTestId('chat-composer').props.style).paddingBottom).toBe(24);
+ expect(screen.getByTestId('chat-viewport').props.collapsable).toBe(false);
+ mockKeyboardVisible=true;screen.rerender(<Chat route={{params:{userId:'h'}}} navigation={navigation}/>);await act(async()=>{});
+ expect(StyleSheet.flatten(screen.getByTestId('chat-composer').props.style).paddingBottom).toBe(10);
+ expect(StyleSheet.flatten(screen.UNSAFE_getByType(FlatList).props.style).flex).toBe(1);
+ screen.unmount();
 });

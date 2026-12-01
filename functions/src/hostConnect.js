@@ -14,7 +14,7 @@ const createHostConnect=({db,HttpsError})=>{
   validate(input,['tab']);const host=await owner(uid),tab=input.tab||'For You';if(!['For You','Following'].includes(tab))throw new HttpsError('invalid-argument','Invalid discovery tab.');
   let docs;
   if(tab==='Following'){const follows=await db.collection(`users/${uid}/following`).limit(LIMIT).get();const ids=follows.docs.filter(entry=>D.validId(entry.id)&&entry.data().sourceId===uid&&entry.data().targetId===entry.id&&entry.data().sourceRole==='host'&&entry.data().targetRole==='consumer').map(entry=>entry.id);docs=await Promise.all(ids.map(id=>db.doc(`users/${id}`).get()));}
-  else docs=(await db.collection('users').orderBy('__name__').limit(LIMIT).get()).docs;
+  else docs=(await db.collection('users').where('isProfileComplete','==',true).orderBy('__name__').limit(LIMIT).get()).docs;
   const now=Date.now(),people=(await Promise.all(docs.map(async entry=>{
    const p=entry.data();if(!entry.exists||!D.validId(entry.id)||entry.id===uid||!isConsumer(p)||p.isDemo||p.isProfileComplete!==true)return null;
    const [left,right]=await Promise.all([db.doc(`users/${uid}/blocked/${entry.id}`).get(),db.doc(`users/${entry.id}/blocked/${uid}`).get()]);if(left.exists||right.exists)return null;

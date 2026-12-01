@@ -23,3 +23,8 @@ expo-start.err.log
 google-services.json
 
 firestore-debug.log
+
+# Local emulator snapshots, verification records and logs
+.local/
+firebase-debug*.log
+*-debug.log

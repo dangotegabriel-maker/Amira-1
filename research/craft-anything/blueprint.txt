@@ -1,0 +1,247 @@
+START HERE: AN ORIGINAL APPLICATION BLUEPRINT
+
+[PROPOSAL] Purpose: plan an original Android application for discovering people, building social connections, messaging, and consensual voice and video calls. This document is a development brief, not an implemented application. No application backend, Android screens, accounts or purchases have been created.
+
+[PROPOSAL] Use new branding, original screen layouts, commissioned or licensed artwork, and newly written code. Do not extract or reuse Cherry images, fonts, sounds, source code, credentials or service addresses. The saved APK observations are a reference for general capabilities only. Proposed API names and data structures below are independently designed.
+
+[SCOPE] Read the first 17 sections as the development blueprint. They include the feature checklist, roadmap and testing plan. The original 12-section analysis follows as an evidence appendix. Confirmed means found in saved static files, not tested in use; inferred means a plausible interpretation; unknown needs more evidence; proposal is a choice for the new product. Prepared 21 November 2026.
+
+[PROPOSAL] Suggested first release: account and profile, consent-based discovery, one-to-one text chat, voice/video calls, blocking/reporting and account controls. Make the first internal calling pilot free. Introduce diamonds, gifts and paid calls only after purchase and charging tests pass. Feed, VIP, rewards, game rooms and AI-related experiences are later decisions, not automatic launch requirements.
+
+FEATURE INVENTORY: IDENTITY AND SOCIAL DISCOVERY
+
+[CONFIRMED] Identity and onboarding: login and registration guide, Google sign-in, password-login path, privacy confirmation, invite codes and account-related links. Apple sign-in dependency is also present, but an Android Apple login option is not established.
+Evidence: manifest, strings
+
+[CONFIRMED] Profiles and relationships: profile detail and editing, albums, follow/like lists, blacklist, unlocked media and heartbeat/relationship-level modules. These are bundled feature clues; the exact fields, follow rules and unlock conditions are unknown.
+Evidence: strings, assets
+
+[CONFIRMED] Discovery: home and main screens, matching screen, host-list retrieval names, match limits, free-match-related names, online-status assets and matching sounds. The term anchor likely refers to a host, but that role is an interpretation.
+Evidence: strings, assets
+
+[CONFIRMED] Social content: moments/feed detail, images, translation, likes and reporting. Group/game rooms have room state, joining/leaving, chat, gifts and global banners. Game rules, public/private access and actual availability were not established.
+Evidence: strings
+
+[UNKNOWN] This inventory covers all feature families identified in the completed analysis, not every feature that might exist on the live service. Static source-name lists can include inactive or unfinished modules. Exact registration fields, matching algorithm and geographic/account restrictions require testing.
+
+FEATURE INVENTORY: COMMUNICATION, MONEY AND SUPPORT
+
+[CONFIRMED] Communication: conversation list, chat history, local IM storage, emoji, image/video message widgets, translation, in-call and in-room messaging, RTM management and Firebase notifications. Delivery/read states, voice-note support and end-to-end encryption were not verified.
+Evidence: strings, graph, manifest
+
+[CONFIRMED] Calling: call creation/join/end/history names, RTC and call managers, call-event reporting, connecting UI, camera/microphone controls, gifts, balance countdown, poor-network tips and ring sound. AI/AIV-labelled call modules and free-video/video-end names exist, but their behavior is unresolved.
+Evidence: strings, assets, graph
+
+[INFERRED] Audio transport and microphone controls support a plausible voice-only experience, but a separate voice-call screen or selectable voice-call product was not confirmed. Plan voice calling as a deliberate new feature.
+Evidence: manifest, graph, strings
+
+[CONFIRMED] Economy: diamonds, balance, recharge and diamond-bill screens, gifts, VIP, products, coupons, pending purchases, Google billing, order verification/status checking, payment-channel selectors, reward products and split-reward names. Invitations, daily sign-in tasks, relationship levels and unlocked media are adjacent reward features.
+Evidence: strings, manifest, assets
+
+[CONFIRMED] Supporting capabilities: settings, WebView, cached media, S3-upload-related names, analytics, attribution, permissions, notifications, error/empty placeholders, privacy indicators, animation and multiple language splits. The backend storage vendor, analytics activity and language completeness cannot be inferred from inclusion alone.
+Evidence: strings, manifest, graph, assets
+
+[UNKNOWN] Cash withdrawal, transferable currency, creator payouts, subscriptions, specific alternative payment providers, call recording and generative AI are not confirmed. Do not promise these as discovered features.
+
+SCREEN JOURNEYS AND NAVIGATION
+
+[INFERRED] Likely Cherry journey: splash → login/registration → main/home → discovery or matching → person profile → chat or call. Supporting branches lead to store/recharge, balance history, profile edit and settings. Route strings support these destinations, but not their order, tab arrangement or access rules.
+Evidence: strings
+
+[PROPOSAL] Original navigation: four persistent destinations—Discover, Inbox, Activity and Me. Discover shows searchable profiles and an optional matching entry. Inbox opens conversations and call history. Activity initially shows requests and notifications; a feed can arrive later. Me contains profile editing, privacy, wallet and help. Avoid copying the reference tab order or artwork.
+
+[PROPOSAL] First use: welcome → age/eligibility and terms → sign-in → minimal profile → interests and visibility → Discover. Returning users with valid sessions go directly to their previous safe destination. Ask for microphone permission when starting audio and camera permission when choosing video, with a retry/settings path after denial.
+
+[PROPOSAL] Discovery → profile → request chat → recipient accepts → conversation → voice/video preview showing recipient and any price → ring → connected call → call summary. Reject, cancel, busy and timeout return to the originating screen with a readable reason. A match offer must be accepted; it must not silently start a camera or charged call.
+
+[PROPOSAL] Wallet → choose pack → platform purchase → pending/verified result → balance and receipt. A failed or pending purchase returns safely without promising credit. Deep links from notifications first verify login and access, then open the correct chat/call; expired invitations show a normal expired screen. Back closes overlays before leaving a page; leaving a live call needs a clear minimize/end choice.
+
+REGISTRATION, PROFILES AND MATCHING RULES
+
+[INFERRED] Cherry probably exchanges a Google identity or login credential for an app session, then fetches profile and balance. Server names suggest remote host lists and match limits. Neither account verification nor ranking fairness is established.
+Evidence: strings
+
+[PROPOSAL] For the new app, choose Google sign-in plus an email recovery method. The backend verifies identity-provider credentials, creates one account per provider identity, and issues expiring sessions with rotation and revocation. Linking identities requires reauthentication. Add password login only if needed, with secure password hashing and rate-limited recovery. Never trust a user ID supplied by the phone as proof of identity.
+
+[PROPOSAL] Collect display name, adult eligibility, language, interests, short bio and optional photos. Keep exact birth date and recovery details private. Use coarse region only when useful and consented to; never publish precise location. Provide preview, edit, hide profile, block list, export and deletion. Photo changes pass moderation before public display; verification badges must describe what was actually checked.
+
+[PROPOSAL] Discovery filters first exclude blocked, suspended, invisible and incompatible accounts. Rank remaining candidates using shared interests, language, activity freshness and exposure diversity. Start with explainable rules; do not require machine learning. Offer filters, clear no-results states and a reason such as shared interests. Online indicators expire and must not suggest someone is available when presence is stale.
+
+[PROPOSAL] A match request creates a short-lived offer. Both people must still be eligible and consent before a conversation opens. Atomically reserve a candidate to prevent simultaneous incompatible offers; support cancel, timeout and cooldown. Begin with free matching and explicit daily limits if needed. Record ranking versions and outcomes without storing sensitive inferred traits.
+
+[UNKNOWN] Owner decisions before detailed design: adults-only eligibility (recommended planning assumption), launch regions/languages, social versus creator marketplace model, whether chat requires mutual acceptance, verification process and whether calls are paid at all. No answers are implied by the APK.
+
+MESSAGING AND NOTIFICATION DESIGN
+
+[INFERRED] Cherry likely combines Agora RTM for timely events, a backend for history, local storage for fast display and Firebase for background alerts. The division is unverified; RTM could also carry signaling.
+Evidence: strings, manifest, graph
+
+[PROPOSAL] New app flow: save an outgoing draft locally → send with a unique client request ID → server checks conversation membership, blocks and limits → save message and outgoing event together → deliver via a live connection → notify an offline recipient → fetch missing history on reconnect. A retry with the same ID returns the same saved message rather than duplicating it.
+
+[PROPOSAL] Use server-assigned order numbers within each conversation and cursor-based history loading. Show queued, sent, delivered and failed states honestly. Read receipts and typing indicators are optional privacy settings. Delivery means receipt by a client, not that a person read the content. Push notifications are prompts to synchronize, not the message database.
+
+[PROPOSAL] Begin with text and emoji. Add image/video attachments through expiring upload permission, file-type/size checks, malware/content screening and private download URLs. Users see upload progress and can retry. Translation is opt-in, identifies the translation provider and explains what text is sent externally. Voice notes are an optional new feature, not a confirmed APK capability.
+
+[PROPOSAL] Offer quiet hours, per-chat muting, notification previews off by default and cross-device logout. Decide between server-readable chat with disclosed moderation and genuine end-to-end encryption before implementation; the latter needs device keys, recovery and an explicit reporting design. Do not advertise end-to-end encryption merely because network connections are encrypted.
+
+VOICE AND VIDEO CALLING DESIGN
+
+[INFERRED] Cherry likely creates a server call record, exchanges channel credentials, rings the recipient, joins Agora media, updates balance state and reports the end. Bundled tokens and renewal names support temporary authorization, but do not prove correct enforcement.
+Evidence: strings, graph
+
+[PROPOSAL] Model a call explicitly: requested → ringing → accepted → connecting → connected → ended. Alternative endings are rejected, cancelled, busy, expired and failed. Reconnecting is a temporary connected-call state. The backend controls transitions and records reasons; delayed or duplicated events cannot reopen an ended call.
+
+[PROPOSAL] Authorize both participants on the server before issuing short-lived, room-specific RTC credentials. Keep provider secrets on the server and renew only while membership and call state remain valid. Use push/live events to ring, then recheck the call when the recipient answers. Camera/microphone capture begins only after the appropriate consent and permissions.
+
+[PROPOSAL] Voice uses the same session with camera off and lower bandwidth. Switching to video requires both participants to agree; show mute, camera off, speaker/Bluetooth route, connection quality and end-call controls. Handle audio focus, incoming phone calls, background restrictions and device rotation explicitly. Default to no recording; any later recording feature needs visible consent and retention controls.
+
+[PROPOSAL] On network loss, show reconnecting, pause billable time, and expire the call after a proposed 20-second grace period. Use provider-supported server events plus reconciliation to determine presence; the phone timer alone cannot decide billing. End-call and token expiry must release resources. If the provider cannot supply trustworthy chargeable-duration evidence, keep calls free until that gap is solved.
+
+[PROPOSAL] Modern reliability: audio fallback when video deteriorates, a pre-call connection check, accessible controls, rate and spending-cap preview, clear busy/no-answer states, and post-call quality feedback. A low balance must never trigger a surprise purchase or silently change the rate.
+
+DIAMONDS, GIFTS, PURCHASES AND CALL CHARGES
+
+[INFERRED] Cherry appears to sell virtual goods or diamond packs, reconcile orders and use balance across calls, gifts or media unlocks. Exact prices, conversion, debits, revenue sharing and refunds were not recovered. A balance countdown does not prove a secure charging system.
+Evidence: strings, manifest
+
+[PROPOSAL] New product choice: diamonds are integer, closed-loop credits with no cash-out in the initial plan. Display real-money pack price from the store and the credit amount before purchase; keep real money and virtual currency in separate records. Gifts are optional consumable items with a published diamond price. VIP, coupon stacking, paid media and creator payouts need separate approved rules before inclusion.
+
+[PROPOSAL] Purchase lifecycle: show platform products → open purchase sheet → pending or completed result → server verifies token/product/account with Google → credit once in a database transaction → acknowledge or consume according to product type → reconcile later notifications. Never credit pending or client-only success. Bind each purchase token to one account and enforce unique provider/token records. App closure and repeated submissions must not duplicate credit.
+
+[PROPOSAL] Use an append-only ledger: each credit, debit, hold release and refund has a transaction ID, reason and linked order/call/gift. Paired ledger entries balance across user and system accounts. Available diamonds equal posted balance minus active holds. Lock or serialize wallet changes so simultaneous gifts and calls cannot overspend. Corrections use reversing entries; never silently edit financial history.
+
+[PROPOSAL] Gift send: show recipient and price → confirm → atomically debit sender and create gift record → deliver animation/event after commit. A duplicate retry returns the original result. Blocking or insufficient balance rejects before spending. If creator earnings are introduced, record a separate payable only after explicit rules for fees, refunds and settlement; a received gift is not automatically withdrawable money.
+
+[PROPOSAL] Illustrative original charging policy, not a recovered Cherry formula: freeze the rate when both accept. Charge only verified seconds when both participants are connected; ringing, connection setup and reconnect gaps cost zero. Total charge = floor(rate in diamonds per minute × verified connected seconds / 60). At 12 diamonds/minute and 95 seconds, total is 19 diamonds. At 0 connected seconds it is zero. Round once over the full call, not per network segment.
+
+[PROPOSAL] Reserve an agreed spending cap before a paid call, settle increments against that hold, and release the remainder once ended. The charge for an increment equals the new cumulative total minus the already posted total. Enforce a hard duration/cost ceiling on the server; stop before the hold is exceeded. End and settle once even if several end events arrive. No automatic top-up; increasing the cap requires explicit consent.
+
+[PROPOSAL] Refunds and disputes: reconcile platform changes against the original order; reverse unused credits and freeze disputed spending or record debt for already spent credits under a published policy. Do not erase historical calls. Support can issue audited adjustments. Show purchase history, call duration/rate/charge, pending status and a dispute entry point. Finance should reconcile store settlements and virtual ledgers daily.
+
+INDEPENDENT TECHNOLOGY AND BACKEND PLAN
+
+[PROPOSAL] Recommended starting architecture for this Android-only scope: Kotlin with Jetpack Compose for screens, a presentation layer for screen state, repositories for data access, Room for cached messages and a platform-protected token store. Flutter is a reasonable alternative if a shared iOS codebase becomes a firm goal; Cherry using Flutter is not a requirement to use it. Select supported dependency versions at kickoff rather than copying APK versions.
+
+[PROPOSAL] Begin with one modular backend service, for example TypeScript/Node.js, deployed with a managed PostgreSQL database. Separate account, profile/discovery, messaging, calls, economy and moderation modules in code. This keeps early operations manageable; split services only when measured load or team ownership requires it. Use database transactions for wallet and purchase changes.
+
+[PROPOSAL] Supporting infrastructure: Redis for short-lived presence, rate limits and match reservations; private object storage plus CDN for media; a durable job queue for notifications, thumbnails and verification; Firebase Cloud Messaging for Android alerts; a WebSocket gateway for live events; and a managed RTC provider such as Agora behind an adapter. Persistent records stay in PostgreSQL, not only in Redis or push messages.
+
+[PROPOSAL] Build account rules, matching, durable history, billing ledger and moderation yourself; use maintained identity, store billing and RTC services for specialist infrastructure. Evaluate RTC coverage, server event accuracy, reconnect behavior and expected per-minute cost in a sandbox before choosing. A self-hosted WebRTC stack would also need signaling, STUN/TURN relays, capacity planning and operational expertise.
+
+[PROPOSAL] Operational services: secret management, separate development/staging/production environments, automated migrations and backups, restore drills, error/crash reporting, metrics and audited admin tools. Do not put message bodies, credentials or purchase tokens in routine logs. Use feature flags and a server kill switch for paid calls; deploy gradually with rollback.
+
+[PROPOSAL] Official engineering references checked on 21 November 2026: Android architecture guidance supports separating UI and data responsibilities (https://developer.android.com/topic/architecture); Google documents backend purchase-state queries and notification reconciliation (https://developer.android.com/google/play/billing/getting-ready); Agora describes server-issued scoped authentication tokens (https://docs.agora.io/en/realtime-media/rtc/build/authenticate-users/deploy-token-server). These support implementation choices, not findings about Cherry. Recheck SDK versions, policies and provider prices before launch.
+
+DATABASE BLUEPRINT: PEOPLE, CHAT AND CALLS
+
+[PROPOSAL] Each record has an internal ID, creation/update time and clear owner. Use foreign keys to connect records and server timestamps for ordering. UUIDs are suitable opaque IDs. Public profile data and private account/security fields should be separate. The following tables are proposed; the APK did not reveal Cherry database schemas.
+
+[PROPOSAL] users(id, status, eligibility_state, created_at, deletion_requested_at); identities(id, user_id, provider, provider_subject) unique by provider/subject; sessions(id, user_id, refresh_token_hash, expires_at, revoked_at); profiles(user_id, display_name, bio, language, region, visibility); profile_media(id, user_id, media_id, moderation_state). Do not store raw refresh tokens or expose recovery contacts in profile responses.
+
+[PROPOSAL] interests(id, name), user_interests(user_id, interest_id), follows(follower_id, target_id) and blocks(blocker_id, blocked_id), each unique per pair. match_requests(id, requester_id, state, expires_at, preference_snapshot); match_offers(id, request_id, candidate_id, state, expires_at, ranking_version). Presence belongs in expiring cache entries, not a permanent true/false online field.
+
+[PROPOSAL] conversations(id, type, created_at); conversation_members(conversation_id, user_id, joined_at, left_at, last_read_sequence); messages(id, conversation_id, sender_id, client_request_id, sequence, type, body_or_ciphertext, media_id, deleted_at). Enforce unique sender/client_request_id and conversation/sequence. Index history by conversation/sequence; check membership on every read and write.
+
+[PROPOSAL] media(id, owner_id, object_key, type, size, moderation_state, retention_until); devices(id, user_id, push_token, last_seen_at); call_sessions(id, caller_id, callee_id, mode, state, rate_snapshot, cap, connected_seconds, started_at, ended_at, end_reason); call_events(id, call_id, provider_event_id, type, occurred_at) unique by provider event. Store RTC room references, not reusable secret credentials.
+
+[PROPOSAL] reports(id, reporter_id, subject_type, subject_id, reason, status); moderation_actions(id, report_id, operator_id, action, reason); audit_events(id, actor_id, action, target_id, time). Optional later tables: posts, post_media, post_likes, comments if chosen, rooms, room_members and reward_events. Comments are a proposed extension, not a confirmed discovered feature.
+
+DATABASE BLUEPRINT: MONEY AND CONSISTENCY
+
+[PROPOSAL] products(id, platform_product_id, kind, diamond_amount, active); orders(id, user_id, platform, purchase_token_reference, product_id, state, verified_at); wallets(id, user_id, asset_type); ledger_transactions(id, kind, source_id, idempotency_key); ledger_entries(id, transaction_id, account_id, signed_amount); holds(id, wallet_id, call_id, amount, state). Use integer diamond amounts and separate integer minor units plus currency code for money.
+
+[PROPOSAL] gift_catalog(id, label, price, asset_reference); gift_sends(id, sender_id, recipient_id, gift_id, price_snapshot, transaction_id, context_id); entitlements(id, user_id, type, starts_at, expires_at, source_order_id); refunds(id, order_id, provider_event_id, state, reversal_transaction_id). Keep unique store purchase token, gift request key and call settlement key constraints to prevent replay.
+
+[PROPOSAL] A database transaction saves business state, ledger entries and an outbox event together. A worker sends outbox events to live clients and jobs; consumers deduplicate by event ID. This prevents a charged gift with no saved gift record and prevents notifications about a transaction that rolled back. Verify paired entries sum to zero per asset and reconcile materialized balances to ledger sums.
+
+[PROPOSAL] Retention must be a written product policy: choose separate periods for messages, attachments, abandoned uploads, call metadata, financial records and safety reports. Account deletion immediately hides discovery and revokes sessions, then removes eligible content through tracked jobs. Explain any retained financial or abuse records; expire backups on a schedule. Avoid promising immediate erasure from all backups.
+
+API BLUEPRINT AND TRUST BOUNDARIES
+
+[PROPOSAL] All following /v1 routes are original proposed contracts, not Cherry endpoints. Use authenticated HTTPS; derive the actor from the session. Return stable error codes, a readable message and request ID. Use cursor pagination, bounded page sizes, schema validation and rate limits. Use idempotency keys for mutating requests that may be retried.
+
+[PROPOSAL] Identity: POST /v1/auth/exchange {provider, identity_token} → session and onboarding status; POST /v1/auth/refresh → rotated session; DELETE /v1/sessions/{id} → revoke. Profile: GET/PATCH /v1/me; GET /v1/profiles/{id} → only visible fields; POST /v1/me/deletion-requests → tracked request. Require reauthentication for identity changes and destructive account actions.
+
+[PROPOSAL] Discovery: GET /v1/discovery?cursor=&language=&interest= → eligible profile cards; POST /v1/match-requests → request ID and expiry; POST /v1/match-offers/{id}/accept → status/conversation when mutual; DELETE /v1/match-requests/{id} → cancellation. Recheck block and eligibility at acceptance, not just search time.
+
+[PROPOSAL] Chat: POST /v1/conversation-requests {recipient_id}; POST /v1/conversation-requests/{id}/accept; GET /v1/conversations; GET /v1/conversations/{id}/messages?after=; POST /v1/conversations/{id}/messages {client_request_id, type, content_or_media_id}; POST /v1/conversations/{id}/read {sequence}. For uploads, POST /v1/media/uploads → limited upload URL, then POST /v1/media/{id}/complete → validated attachment state.
+
+[PROPOSAL] Calls: POST /v1/calls {recipient_id, mode} → call ID and price quote; POST /v1/calls/{id}/accept {quote_id, spending_cap} → authorized session; POST /v1/calls/{id}/credentials → scoped token; POST /v1/calls/{id}/end {reason} → final or settling state; GET /v1/calls/{id} → authoritative status/charge. Never accept a client-supplied final cost or duration as authoritative.
+
+[PROPOSAL] Economy: GET /v1/catalog; POST /v1/purchases/verify {product_id, purchase_token} → pending/credited status; GET /v1/wallet and /v1/wallet/transactions; POST /v1/gifts {recipient_id, gift_id, context_id}; GET /v1/orders/{id}. Safety: POST /v1/blocks, DELETE /v1/blocks/{id}, POST /v1/reports. The server checks recipient access, catalog price and available balance.
+
+[PROPOSAL] Live event envelope: event_id, type, resource_id, resource_version, occurred_at and minimal payload. Events include message.created, call.ringing, call.ended, wallet.updated and match.offered. Clients resync after gaps. Provider webhooks use verified signatures/credentials, replay protection and deduplication. Verify store state through the official server API; never trust an unauthenticated callback.
+
+[PROPOSAL] Admin APIs are separate and role-limited: reviewer may resolve reports, finance may approve adjustments, support may inspect limited metadata. Require strong administrator sign-in and record every sensitive action. Direct database edits are not a support workflow.
+
+MODERN DESIGN, SAFETY AND RELIABILITY IMPROVEMENTS
+
+[PROPOSAL] Original visual system: a calm, readable interface with original colors/icons, large text support, high contrast, labelled controls for screen readers and reduced-motion settings. Give each screen a loading, empty, offline, error and retry state. Keep purchases separate from the main conversation controls and make call charges readable before connection.
+
+[PROPOSAL] Trust improvements: mutual chat/call consent, immediate blocking from profile/chat/call, visible report outcomes where appropriate, configurable discovery visibility, notification privacy and an account deletion tracker. Clearly disclose any host compensation or artificial/prerecorded experience if later introduced. Do not imply the reference app lacks these protections; they were not tested.
+
+[PROPOSAL] Security work: authorize each object access, protect session tokens with platform facilities, rotate credentials, limit login/matching/message rates, sanitize uploads, encrypt transport and storage, restrict media URLs and audit privileged operations. Threat-model impersonation, stalking, spam, stolen sessions, leaked media and repeated purchase/call events before launch.
+
+[PROPOSAL] Operational quality: durable message recovery, reconnecting calls, crash-safe pending purchases, idempotent wallet changes, provider outage handling and a support console with safe tools. Monitor connection success, crash-free sessions, message latency, purchase reconciliation age, ledger drift and report response time. Prioritize reliability and consent over extra animations or promotional pop-ups.
+
+[PROPOSAL] Cost model before scaling: monthly RTC participant-minutes × provider rate, media storage/egress, database and queue capacity, moderation/support staffing, translation requests and store fees. Compare low/expected/high usage scenarios. No cost estimate is reliable without region, active users, concurrency and average call duration.
+
+FEATURE CHECKLIST AND RELEASE ACCEPTANCE
+
+[PROPOSAL] Checklist legend: [ ] means planned and not implemented. MVP means first usable release; Paid means a later monetization gate; Later means optional expansion. This checklist tracks the new application, not whether Cherry features are confirmed.
+
+[PROPOSAL] [ ] MVP account and onboarding: verified sign-in, recovery, eligibility, privacy choice and logout; acceptance: revoked credentials fail and a returning user does not create a duplicate account. [ ] MVP profile and discovery: edit/preview, interests, visibility and filters; acceptance: hidden/blocked accounts never appear or accept contact.
+
+[PROPOSAL] [ ] MVP matching and requests: consent, expiry, cancel and busy handling; acceptance: simultaneous requests cannot bypass consent. [ ] MVP text/emoji chat: ordering, retry, offline history and notification controls; acceptance: duplicate send produces one message and reconnect restores missing history.
+
+[PROPOSAL] [ ] MVP voice and video: consent, permission denial, mute/camera/audio route, ringing/end, token renewal, reconnect and history; acceptance: no-answer is not connected, ended calls stay ended, blocked users cannot ring. [ ] MVP safety/settings: reports, block, moderation console, visibility, session control and deletion; acceptance: unauthorized cross-account access fails and deletion progress is visible.
+
+[PROPOSAL] [ ] MVP operations/accessibility: screen reader and large text, empty/error states, monitored staging, backups/restore and release rollback; acceptance: an exercised restore and rollback succeed. [ ] Paid wallet and purchases: store verification, pending recovery, ledger and refund handling; acceptance: repeated token submission credits once and concurrent spending never makes available balance negative.
+
+[PROPOSAL] [ ] Paid call charging: frozen quote, hold/cap, verified duration, pause on reconnect and final receipt; acceptance: failed/unanswered calls cost zero and duplicate end events settle once. [ ] Paid gifts: price confirmation, once-only debit and durable delivery; acceptance: a timed-out retry never spends twice.
+
+[PROPOSAL] [ ] Later image/video chat and albums: validated upload and private access. [ ] Later moments/feed: publish, like, translate and report. [ ] Later follows/likes and relationship levels: privacy and clearly defined progression. [ ] Later unlocked media: ownership, pricing and access revocation. Each requires moderation and retention tests.
+
+[PROPOSAL] [ ] Later VIP, coupons, sign-in rewards and invitations: explicit eligibility, expiry, non-stacking/stacking policy and anti-abuse tests. [ ] Later group/game rooms and banners: roles, capacity, join/leave recovery, safety and original game rules. [ ] Decision only AI/AIV-like experiences, external payment channels and creator payouts: investigate the product need and define disclosure/economy rules before scheduling. [ ] Support integrations: media cache, optional WebView, analytics/attribution, localization and animations require privacy/performance review; do not inherit every reference permission.
+
+RECOMMENDED IMPLEMENTATION ROADMAP
+
+[PROPOSAL] Planning estimate only: roughly 18–26 weeks to a staged paid pilot with overlapping work, assuming two Android engineers, two backend engineers, a designer and dedicated QA, plus part-time operations/security and staffed moderation. This is not a quote or guaranteed launch date. A smaller team, multi-region launch or creator payouts expands scope and time.
+
+[PROPOSAL] Phase 0 · Product decisions and original design · 1–2 weeks. Owner/designer define audience, regions, consent model, safety policy, screen flows and MVP exclusions. Engineering defines data retention, API contracts, provider trials and cost scenarios. Exit: reviewable original wireframes, signed-off scope and testable charging policy. No need to resolve every Cherry unknown to design independently.
+
+[PROPOSAL] Phase 1 · Foundations · 2–3 weeks. Backend/mobile establish accounts, sessions, database migrations, media boundaries, staging, CI checks and monitoring. Exit: real test accounts sign in securely, access only their records, and recover from session expiry; backup restoration works. This is the prerequisite for all social features.
+
+[PROPOSAL] Phase 2 · Social and chat slice · 3–4 weeks. Build profile/discovery, consent-based matching, durable text chat, push, block/report and basic moderation. Exit: two devices exchange messages, offline history recovers without duplication, and blocking is enforced by the server across every entry point.
+
+[PROPOSAL] Phase 3 · Free voice/video pilot · 3–4 weeks. Integrate RTC through a provider adapter, call state machine, token service, audio route controls and reconnect. Exit: real-device Wi-Fi/mobile tests cover permissions, busy/no-answer, app backgrounding, network changes and blocked contact. Collect baseline call success before introducing charges.
+
+[PROPOSAL] Phase 4 · Wallet, purchases and paid calls · 4–6 weeks. Backend/QA/finance implement ledger, store verification, pending recovery, caps/holds, reconciliation and receipts; then add gifts. Depends on stable call events from Phase 3. Exit: store sandbox replay/refund tests, concurrent spending tests and a zero-drift ledger reconciliation pass; failed calls remain free.
+
+[PROPOSAL] Phase 5 · Release readiness and staged rollout · 3–4 weeks. QA/security/operations test accessibility, performance, deletion, moderation response, device matrix, outage recovery and release rollback. Suggested launch targets: at least 99.5% crash-free sessions and 98% call connection success for eligible answered calls in the defined test network; no unresolved critical security issue or unexplained ledger mismatch. These are proposed targets, not achieved measurements.
+
+[PROPOSAL] Phase 6 · Optional expansion · separately estimated after pilot. Prioritize attachment chat/feed from actual demand; then consider VIP/rewards/rooms. Validate costs and moderation capacity before growth. Treat AI experiences, cash-out and alternate payment channels as separate product projects. At every gate, owner approval concerns scope/budget for future work; this task only produces the plan.
+
+EVIDENCE CONFIDENCE AND FURTHER TESTING
+
+[CONFIRMED] High confidence in static presence: Flutter/compiled Dart, Agora RTC/RTM libraries, Play billing and Firebase components, discovered screen/module names, asset categories and package metadata. Supporting evidence files and ledger IDs remain linked in the original analysis appendix. Presence is not proof of activation, quality or server behavior.
+Evidence: manifest, flutter, graph, strings
+
+[INFERRED] Medium confidence: a discovery-to-chat/call journey, host-oriented profiles, RTM plus persistent history, server-issued call authorization, shared virtual balance and order reconciliation. These fit multiple independent names, but no runtime trace confirms the sequence.
+Evidence: strings, graph
+
+[UNKNOWN] Unresolved: actual navigation, registration fields, age/identity checks, match ranking, voice-only availability, AI/AIV meaning, creator payouts, prices, who pays, charge rounding, call start/stop billing, store verification, encryption, moderation and retention. Native inspection did not recover these formulas; see the unchanged mechanics investigation.
+
+[PROPOSAL] Reference validation plan, only with authorized test access: product/QA walks through onboarding, each main screen, filters, matching and back navigation on two accounts; record screenshots and visible outcomes. Test voice/video and denied permissions using consenting accounts. Use sandbox balances to compare unanswered, connected and interrupted calls; do not spend real money to guess a formula.
+
+[PROPOSAL] Backend validation requires owner-provided contracts or approved sandbox traces: engineer verifies session issuance, message ordering, token renewal, purchase reconciliation, charging and refunds. Security reviewer tests cross-account access, block enforcement and duplicate tokens. A UI walkthrough cannot prove backend security or end-to-end encryption.
+
+[PROPOSAL] New application test matrix: duplicate send; missed push; offline and multi-device recovery; expired session/RTC token; simultaneous call acceptance; 20-second reconnect expiry; app kill during purchase; pending→completed→refunded order; repeated/out-of-order webhook; simultaneous gift and call spend; zero/59/60/61-second charge boundaries; media permission denial; account deletion; backup restore. Store expected and actual outcomes separately.
+
+[PROPOSAL] Evidence discipline: give each claim a status, source and date. Add runtime findings only after observation; retain failures and limitations. The report build checks document integrity and reader compilation only. It does not validate the planned application or establish visual/functional parity with Cherry.
+
+DELIVERY GUIDE AND DECISIONS TO TAKE FORWARD
+
+[PROPOSAL] For the owner: review the feature checklist, choose launch audience/regions and decide whether the first public release needs paid calls. For the designer: create an original accessible screen system from the journeys. For engineers: turn data/API proposals into reviewed contracts and test cases. For QA: use roadmap exit gates and the test matrix as acceptance criteria.
+
+[PROPOSAL] The HTML report and desktop reader contain the full blueprint followed by the saved analysis. blueprint.txt is a plain-text copy of the plan; feature-checklist.txt and implementation-roadmap.txt are standalone handoff documents. report.json remains the editable source, and build_desktop.py rebuilds the local documentation reader. No Android application implementation is included.

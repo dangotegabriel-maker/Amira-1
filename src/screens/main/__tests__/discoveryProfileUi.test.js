@@ -8,8 +8,9 @@ import {Alert} from 'react-native';
 import {act,fireEvent,render} from '@testing-library/react-native';
 jest.setTimeout(30000);
 let mockUser;
+let mockRelationshipCallback;
 const mockDiscovery={getApprovedHosts:jest.fn(),getNewHosts:jest.fn(),getFollowingHosts:jest.fn(),getBestMatch:(pool,_user,seen=[])=>pool.filter(host=>!seen.includes(host.uid)).sort((a,b)=>(b.hostStatus.availability==='online')-(a.hostStatus.availability==='online'))[0]||null};
-const mockProfile={get:jest.fn(),setLiked:jest.fn(),hide:jest.fn()},mockCall=jest.fn(),mockFollow={isFollowing:async()=>false,subscribeRelationship:(_id,callback)=>{callback({following:true,followedBy:true,label:'Friends',blocked:false});return()=>{};},follow:jest.fn(),unfollow:jest.fn(),unfollowHost:jest.fn()};
+const mockProfile={get:jest.fn(),setLiked:jest.fn(),hide:jest.fn()},mockCall=jest.fn(),mockFollow={isFollowing:async()=>false,subscribeRelationship:(_id,callback)=>{mockRelationshipCallback=callback;callback({following:true,followedBy:true,label:'Friends',blocked:false});return()=>{};},follow:jest.fn(),unfollow:jest.fn(),unfollowHost:jest.fn()};
 jest.mock('../../../context/UserContext',()=>({useUser:()=>({authenticatedSession:mockAuthenticatedSession,user:mockUser})}));
 jest.mock('@react-navigation/native',()=>({useIsFocused:()=>mockFocused,useFocusEffect:callback=>require('react').useEffect(()=>mockFocused?callback():undefined,[callback,mockFocused])}));
 jest.mock('../../../services/discoveryService',()=>({discoveryService:mockDiscovery}));
@@ -35,6 +36,29 @@ const host=(uid,availability='online')=>({uid,username:uid,role:'host',age:25,co
 const flush=async()=>act(async()=>{for(let i=0;i<20;i++)await Promise.resolve();});
 beforeEach(()=>{mockFocused=true;mockNewSession();jest.clearAllMocks();mockUser={uid:'consumer',role:'consumer',hostStatus:{isApproved:false}};setSessionDiscoveryFilters(mockUser.uid,EMPTY_DISCOVERY_FILTERS);mockDiscovery.getApprovedHosts.mockResolvedValue([host('online'),host('offline','offline')]);mockDiscovery.getNewHosts.mockResolvedValue([]);mockDiscovery.getFollowingHosts.mockResolvedValue([]);mockProfile.get.mockResolvedValue(host('h'));jest.spyOn(Alert,'alert').mockImplementation(()=>{});});
 afterEach(()=>jest.restoreAllMocks());
+
+test('profile response cannot overwrite the newer following subscription state',async()=>{
+ const screen=render(<Profile route={{params:{userId:'h'}}} navigation={{}}/>);await flush();
+ mockFollow.unfollow.mockResolvedValueOnce(false);
+ fireEvent.press(screen.getByText('Friends'));await flush();
+ expect(mockFollow.unfollow).toHaveBeenCalledWith('h',expect.any(Function));
+ expect(mockFollow.follow).not.toHaveBeenCalled();screen.unmount();
+});
+
+test('relationship changes from another device refresh public follower/following counts',async()=>{
+ const screen=render(<Profile route={{params:{userId:'h'}}} navigation={{}}/>);await flush();
+ mockProfile.get.mockResolvedValue({...host('h'),social:{liked:false,following:true,followers:17,followingCount:7,likes:0}});
+ act(()=>mockRelationshipCallback({following:true,followedBy:false,label:'Following',blocked:false}));await flush();
+ expect(screen.getByText('17')).toBeTruthy();expect(screen.getByText('7')).toBeTruthy();screen.unmount();
+});
+test('late social response cannot restore counts after a block',async()=>{
+ const screen=render(<Profile route={{params:{userId:'h'}}} navigation={{}}/>);await flush();let resolve;
+ mockProfile.get.mockImplementationOnce(()=>new Promise(done=>{resolve=done;}));
+ act(()=>mockRelationshipCallback({following:true,followedBy:false,label:'Following',blocked:false}));await flush();
+ act(()=>mockRelationshipCallback({following:false,followedBy:false,label:'Follow',blocked:true}));await flush();
+ await act(async()=>resolve({...host('h'),social:{liked:true,followers:999,followingCount:7,likes:1}}));
+ expect(screen.queryByText('999')).toBeNull();screen.unmount();
+});
 test('Home tabs exactly For You/New/Following, no Search or fake Stories; filters survive tabs and Match and clear',async()=>{const nav={navigate:jest.fn()},screen=render(<Home navigation={nav}/>);await flush();for(const tab of ['FOR YOU','NEW','FOLLOWING'])expect(screen.getByText(tab)).toBeTruthy();expect(screen.queryByText(/Search/i)).toBeNull();expect(screen.queryByText('Stories')).toBeNull();act(()=>setSessionDiscoveryFilters('consumer',{...EMPTY_DISCOVERY_FILTERS,country:{cca2:'US'}}));expect(screen.queryByText('online')).toBeNull();fireEvent.press(screen.getByText('NEW'));await flush();expect(screen.getByText('No hosts were approved in the last 14 days.')).toBeTruthy();fireEvent.press(screen.getByText('FOLLOWING'));await flush();expect(screen.getByText('Follow approved hosts to browse them here.')).toBeTruthy();screen.unmount();const match=render(<Match navigation={nav}/>);await flush();expect(match.getByText('No eligible Hosts right now')).toBeTruthy();match.unmount();const home=render(<Home navigation={nav}/>);await flush();fireEvent.press(home.getByText('Clear filters'));expect(home.getByText('online')).toBeTruthy();home.unmount();});
 test('normal Match Next is unlimited without repeats before exhaustion; Message and Video use existing paths',async()=>{const nav={navigate:jest.fn()},screen=render(<Match navigation={nav}/>);await flush();expect(screen.getByText('online')).toBeTruthy();fireEvent.press(screen.getByText('Message'));expect(nav.navigate).toHaveBeenCalledWith('ChatDetail',{userId:'online',name:'online'});fireEvent.press(screen.getByText('Video'));expect(mockCall).toHaveBeenCalledWith({navigation:nav,isCurrent:expect.any(Function),creator:expect.objectContaining({uid:'online'})});fireEvent.press(screen.getByText('Next Match'));expect(screen.getByText('offline')).toBeTruthy();fireEvent.press(screen.getByText('Next Match'));expect(screen.getByText('online')).toBeTruthy();for(let i=0;i<12;i++)fireEvent.press(screen.getByText('Next Match'));expect(mockDiscovery.getApprovedHosts).toHaveBeenCalledTimes(1);screen.unmount();});
 test('Match error has retry; no successful fake match',async()=>{mockDiscovery.getApprovedHosts.mockRejectedValue(new Error('offline'));const screen=render(<Match navigation={{}}/>);await flush();expect(screen.getByText('Matches could not be loaded. Try again.')).toBeTruthy();expect(screen.queryByText('No eligible Hosts right now')).toBeNull();expect(screen.getByText('Matches unavailable')).toBeTruthy();expect(screen.getByText('Try Again')).toBeTruthy();expect(screen.queryByText('Next Match')).toBeNull();screen.unmount();});
@@ -69,7 +93,7 @@ test('same-frame Like and Follow mutations share a relationship lock and release
  act(()=>{fireEvent.press(screen.getByLabelText('Like Host'));fireEvent.press(screen.getByLabelText('Like Host'));fireEvent.press(screen.getByText('Friends'));});
  expect(mockProfile.setLiked).toHaveBeenCalledTimes(1);expect(mockFollow.unfollow).not.toHaveBeenCalled();
  await act(async()=>reject(new Error('offline')));
- await act(async()=>fireEvent.press(screen.getByText('Friends')));expect(mockFollow.follow).toHaveBeenCalledTimes(1);
+ await act(async()=>fireEvent.press(screen.getByText('Friends')));expect(mockFollow.unfollow).toHaveBeenCalledTimes(1);expect(mockFollow.follow).not.toHaveBeenCalled();
 });
 
 test('Like completion from an old target cannot change a new profile',async()=>{

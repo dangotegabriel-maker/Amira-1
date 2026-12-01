@@ -8,20 +8,24 @@ export const keyboardOverlap = (bottom, keyboardTop) => keyboardTop == null ? 0 
 export const useAndroidKeyboardOverlap = () => {
   const viewport = useRef(null), keyboardTop = useRef(null);
   const [overlap, setOverlap] = useState(0);
+  const [visible, setVisible] = useState(false);
+  const measurement = useRef(0);
   const measure = useCallback(() => {
     if (Platform.OS !== 'android') return;
+    const request = ++measurement.current, top = keyboardTop.current;
     viewport.current?.measureInWindow((_x, y, _width, height) => {
-      setOverlap(keyboardOverlap(y + height, keyboardTop.current));
+      if (request === measurement.current) setOverlap(keyboardOverlap(y + height, top));
     });
   }, []);
   useEffect(() => {
     if (Platform.OS !== 'android') return undefined;
     const show = Keyboard.addListener('keyboardDidShow', (event) => {
       keyboardTop.current = event.endCoordinates.screenY;
+      setVisible(true);
       measure();
     });
-    const hide = Keyboard.addListener('keyboardDidHide', () => { keyboardTop.current = null; setOverlap(0); });
-    return () => { show.remove(); hide.remove(); };
+    const hide = Keyboard.addListener('keyboardDidHide', () => { measurement.current++; keyboardTop.current = null; setVisible(false); setOverlap(0); });
+    return () => { measurement.current++; show.remove(); hide.remove(); };
   }, [measure]);
-  return { viewport, overlap, measure };
+  return { viewport, overlap, visible, measure };
 };

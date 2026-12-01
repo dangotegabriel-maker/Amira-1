@@ -5,7 +5,7 @@ import {AmiraIdentity} from '../../components/AmiraIdentity';
 import { AmiraLevelBadge } from '../../components/AmiraLevelBadge';
 import { levelService } from '../../services/levelService';
 import { useIsFocused } from '@react-navigation/native';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, ScrollView, StyleSheet, Text, TouchableOpacity, Modal, View } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import { VideoView, useVideoPlayer } from 'expo-video';
@@ -48,6 +48,7 @@ const UserProfileScreen = ({ route, navigation }) => {
     return callReviewService.subscribeReputation(userId, value => { if(current())setReputation(value); }, () => { if(current())setReputation(null); });
   }, [userId, route.params?.demoHost, current]);
   const [host, setHost] = useState(null);
+  const socialVersion = useRef(0);
   const [liked,setLiked]=useState(false),[likeBusy,setLikeBusy]=useState(false),[social,setSocial]=useState(null),[socialError,setSocialError]=useState(false);
   const [consumerLevel, setConsumerLevel] = useState(null);
   useEffect(() => {
@@ -71,11 +72,22 @@ const UserProfileScreen = ({ route, navigation }) => {
     if(!focused)return undefined;
     let active=true;setLoading(true);setHost(null);setSocial(null);setSocialError(false);setHeroFailed(false);
     const read=isConsumer(user)?hostProfileService.get(userId):hostActivityService.getConsumer(userId);
-    Promise.resolve(read).then(async profile=>{if(!active || !current())return;setHost(profile);if(profile.social){setSocial(profile.social);setLiked(profile.social.liked);setFollowing(profile.social.following);}else {const value=await followService.isFollowing(userId);if(active && current())setFollowing(value);}})
+    Promise.resolve(read).then(profile=>{if(!active || !current())return;setHost(profile);if(profile.social){setSocial(profile.social);setLiked(profile.social.liked);}})
     .catch(()=>{if(active && current())setHost(null);}).finally(()=>{if(active && current())setLoading(false);});
     return()=>{active=false;};
   }, [userId,focused,user?.uid,user?.hostStatus?.isApproved, current]);
-  const refreshSocial=async()=>{if(!current())return;try{const profile=await hostProfileService.get(userId);if(!current())return;setSocial(profile.social);setLiked(profile.social.liked);setSocialError(false);}catch(e){if(current())setSocialError(true);}};
+  const refreshSocial=useCallback(async()=>{
+    if(!current())return;
+    const request=++socialVersion.current;
+    try{const profile=await hostProfileService.get(userId);if(!current()||request!==socialVersion.current)return;setSocial(profile.social);setLiked(profile.social.liked);setSocialError(false);}
+    catch(e){if(current()&&request===socialVersion.current)setSocialError(true);}
+  },[current,userId]);
+  useEffect(()=>{
+    if(blockState.blocked){socialVersion.current++;setSocial(null);return undefined;}
+    if(!focused||!isConsumer(user)||!isApprovedHost(host)||host.uid!==userId)return undefined;
+    refreshSocial();
+    return()=>{socialVersion.current++;};
+  },[focused,user?.hostStatus?.isApproved,host?.uid,host?.hostStatus?.isApproved,userId,following,blockState.followedBy,blockState.blocked,refreshSocial]);
   const toggleLike=()=>runAction('relationship',async()=>{if(!current()||likeBusy||blockState.blocked||!isConsumer(user)||!isApprovedHost(host))return;setLikeBusy(true);try{const value=await hostProfileService.setLiked(userId,!liked);if(!current())return;setLiked(value.liked);await refreshSocial();}catch(e){if(current())Alert.alert('Unable to update Like',e.message);}finally{if(current())setLikeBusy(false);}});
   const hideHost=()=>runAction('relationship',async()=>{if(!current())return;try{await hostProfileService.hide(userId);if(!current())return;navigation.goBack();}catch(e){if(current())Alert.alert('Unable to update discovery',e.message);}});
   const more=()=>setShowMore(true);
@@ -123,7 +135,7 @@ const UserProfileScreen = ({ route, navigation }) => {
   const interests=controlledInterests(host.hostProfile?.interests||host.interests);
   const rate=Number.isSafeInteger(host.hostProfile?.videoRateCredits)&&host.hostProfile.videoRateCredits>0?host.hostProfile.videoRateCredits:null;
   const available=!blockState.blocked&&host.hostStatus?.availability==='online'&&rate!==null;
-  const message=()=>navigation.navigate('ChatDetail',{userId,name:host.username,...(route.params?.activeCallId?{activeCallId:route.params.activeCallId}:{})});
+  const message=()=>navigation.navigate('ChatDetail',{userId,name:host.username,...(route.params?.activeCallId?{activeCallId:route.params.activeCallId}:{})},{pop:true});
   const invite=()=>runAction('invite',async()=>{if(!current()||inviteBusy||blockState.blocked)return;setInviteBusy(true);try{const value=await sponsoredInviteService.send(userId,'consumer_profile');if(!current())return;Alert.alert(value.idempotent?'Invite already pending':'Invite sent',`${value.sponsoredSeconds} sponsored connected seconds. The Consumer will review the call terms before accepting.`);}catch(e){if(current())Alert.alert('Unable to invite',e.message);}finally{if(current())setInviteBusy(false);}});
   return <View style={styles.container}>
     <ScrollView contentContainerStyle={styles.content}>

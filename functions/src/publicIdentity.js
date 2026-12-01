@@ -33,9 +33,13 @@ const createPublicIdentity = ({db, HttpsError}) => {
     const participants = conversation.data()?.participantIds;
     const historical = conversation.exists && Array.isArray(participants) && participants.length === 2 && participants.includes(uid) && participants.includes(targetUid);
     if (!p.supported && !historical) fail('permission-denied', 'Recipient unavailable.');
-    // Only the protected approval truth is needed for existing header actions.
+    // Header call disclosure uses only the persisted public rate; call creation
+    // still resolves pricing and settles the wallet exclusively on the server.
+    const host = p.supported && isConsumer(p.a) && isApprovedHost(p.b);
+    const rate = p.b.hostProfile?.videoRateCredits;
     return {identity: identity(targetUid,p.b), canInteract:p.supported,
-      hostStatus:{isApproved:p.supported && isConsumer(p.a) && isApprovedHost(p.b)}};
+      hostStatus:{isApproved:host},
+      ...(host ? {hostProfile:{videoRateCredits:Number.isSafeInteger(rate) && rate>0 ? rate : null}} : {})};
   };
   const call = async (uid, callId) => {
     if (!id(callId)) fail('invalid-argument','Invalid call identifier.');

@@ -1,6 +1,7 @@
 import {useSessionGuard} from '../../hooks/useSessionGuard';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Coins } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { creditWalletService } from '../../services/creditWalletService';

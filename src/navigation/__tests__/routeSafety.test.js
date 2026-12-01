@@ -39,7 +39,7 @@ const options = { routeNames: ['MainTabs', 'ChatDetail', 'UserProfile', 'VideoCa
 const stateFor = routes => router.getRehydratedState({ stale: true, routes, index: routes.length - 1 }, options);
 test('in-call chat keeps the call mounted and repeated taps reuse the overlay', () => {
   let state = stateFor([{ name: 'MainTabs' }, { name: 'ChatDetail', params: { userId: 'host' } }, { name: 'VideoCall', params: { call: { callId: 'call-1' } } }]);
-  const action = CommonActions.navigate('ChatDetail', { userId: 'host', activeCallId: 'call-1' });
+  const action = CommonActions.navigate('ChatDetail', { userId: 'host', activeCallId: 'call-1' }, { pop: true });
   state = router.getStateForAction(state, action, options);
   expect(state.routes.map(route => route.name)).toEqual(['MainTabs', 'ChatDetail', 'VideoCall', 'ChatDetail']);
   const overlayKey = state.routes[3].key;
@@ -63,15 +63,15 @@ test('ending beneath a chat/profile overlay removes obsolete call routes and sum
 
 test('profile to the same conversation returns to the existing chat', () => {
   const state = stateFor([{ name: 'MainTabs' }, { name: 'ChatDetail', params: { userId: 'host' } }, { name: 'UserProfile', params: { userId: 'host' } }]);
-  const next = router.getStateForAction(state, CommonActions.navigate('ChatDetail', { userId: 'host' }), options);
+  const next = router.getStateForAction(state, CommonActions.navigate('ChatDetail', { userId: 'host' }, { pop: true }), options);
   expect(next.routes.map(route => route.name)).toEqual(['MainTabs', 'ChatDetail']);
 });
 
 test('in-call chat to profile and back cannot pop a call started on that profile', () => {
   let state = stateFor([{ name: 'MainTabs' }, { name: 'UserProfile', params: { userId: 'host' } }, { name: 'VideoCall' }, { name: 'ChatDetail', params: { userId: 'host', activeCallId: 'call-1' } }]);
-  state = router.getStateForAction(state, CommonActions.navigate('UserProfile', { userId: 'host', activeCallId: 'call-1' }), options);
+  state = router.getStateForAction(state, CommonActions.navigate('UserProfile', { userId: 'host', activeCallId: 'call-1' }, { pop: true }), options);
   expect(state.routes.map(route => route.name)).toEqual(['MainTabs', 'UserProfile', 'VideoCall', 'ChatDetail', 'UserProfile']);
-  state = router.getStateForAction(state, CommonActions.navigate('ChatDetail', { userId: 'host', activeCallId: 'call-1' }), options);
+  state = router.getStateForAction(state, CommonActions.navigate('ChatDetail', { userId: 'host', activeCallId: 'call-1' }, { pop: true }), options);
   expect(state.routes.map(route => route.name)).toEqual(['MainTabs', 'UserProfile', 'VideoCall', 'ChatDetail']);
 });
 

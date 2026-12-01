@@ -70,6 +70,30 @@ beforeEach(() => {mockNewSession();
 });
 afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
 
+test('RTC join receives an authorized renewal fetcher bound to the current call', async () => {
+  const screen = await open();
+  const [, isCurrent, renewCredentials] = mockRtc.joinSession.mock.calls[0];
+  expect(isCurrent()).toBe(true);
+  mockCalls.getRtcCredentials.mockClear();
+  await renewCredentials();
+  expect(mockCalls.getRtcCredentials).toHaveBeenCalledWith('call-1');
+  screen.unmount();
+  expect(isCurrent()).toBe(false);
+});
+
+test('renewal failure uses existing safe teardown and cannot continue connected heartbeats', async () => {
+  const screen = await open();
+  const listener = mockRtc.subscribe.mock.calls[0][0];
+  await act(async () => listener({ type: 'error', code: 'rtc/token-renewal-failed' }));
+  await flush();
+  expect(mockRtc.leaveSession).toHaveBeenCalled();
+  expect(mockCalls.end).toHaveBeenCalledWith('call-1', 'rtc_failure');
+  const reports = mockCalls.reportConnection.mock.calls.length;
+  await act(async () => jest.advanceTimersByTime(15000));
+  expect(mockCalls.reportConnection).toHaveBeenCalledTimes(reports);
+  screen.unmount();
+});
+
 test('consumer sees captured rate with no second confirmation and restores only after persisted automatic paid state', async () => {
   const call = pendingCall(), screen = await open(call);
   expect(screen.queryByText('Continue Paid')).toBeNull();
@@ -107,7 +131,7 @@ test('connected Consumer opens the unified authoritative tray without remounting
  fireEvent.press(screen.getByLabelText('Authoritative Gift Tray'));expect(screen.getByText('Fixture Gift sent')).toBeTruthy();await act(async()=>jest.advanceTimersByTime(2500));expect(screen.queryByText('Fixture Gift sent')).toBeNull();expect(mockCalls.settleIncrement).not.toHaveBeenCalled();screen.unmount();
 });
 
-test('Gift control is absent while reconnecting and call Chat uses the existing conversation route',async()=>{const call={...pendingCall(),status:'reconnecting'},screen=await open(call);expect(screen.queryByLabelText('Send Gift')).toBeNull();expect(screen.getByLabelText('Open Call Chat')).toBeDisabled();await act(async()=>mockListener({...call,status:'connected'}));fireEvent.press(screen.getByLabelText('Open Call Chat'));expect(navigation.navigate).toHaveBeenCalledWith('ChatDetail',{userId:'host',name:'Host',activeCallId:'call-1'});screen.unmount();});
+test('Gift control is absent while reconnecting and call Chat uses the existing conversation route',async()=>{const call={...pendingCall(),status:'reconnecting'},screen=await open(call);expect(screen.queryByLabelText('Send Gift')).toBeNull();expect(screen.getByLabelText('Open Call Chat')).toBeDisabled();await act(async()=>mockListener({...call,status:'connected'}));fireEvent.press(screen.getByLabelText('Open Call Chat'));expect(navigation.navigate).toHaveBeenCalledWith('ChatDetail',{userId:'host',name:'Host',activeCallId:'call-1'},{pop:true});screen.unmount();});
 
 test('automatic continuation screen has no manual spending control and still allows consumer to end', async () => {
   const screen = await open();

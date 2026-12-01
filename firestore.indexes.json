@@ -9,6 +9,20 @@
       { "fieldPath": "createdAt", "order": "DESCENDING" }
     ]},
     { "collectionGroup": "calls", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "participantIds", "arrayConfig": "CONTAINS" },
+      { "fieldPath": "receiverId", "order": "ASCENDING" },
+      { "fieldPath": "status", "order": "ASCENDING" },
+      { "fieldPath": "createdAt", "order": "DESCENDING" }
+    ]},
+    { "collectionGroup": "requests", "queryScope": "COLLECTION_GROUP", "fields": [
+      { "fieldPath": "offeredHostId", "order": "ASCENDING" },
+      { "fieldPath": "status", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "users", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "hostStatus.isApproved", "order": "ASCENDING" },
+      { "fieldPath": "hostStatus.availability", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "calls", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "receiverId", "order": "ASCENDING" },
       { "fieldPath": "status", "order": "ASCENDING" },
       { "fieldPath": "createdAt", "order": "DESCENDING" }

@@ -199,7 +199,8 @@ const VideoCallScreen = ({ route, navigation }) => {
               if (!active || !sessionCurrent() || endedRef.current || rtcDetached.current) return;
               const credentials = await callService.getRtcCredentials(next.callId || next.id);
               if (!active || !sessionCurrent() || endedRef.current || rtcDetached.current) return;
-              await rtcService.joinSession(credentials, () => active && sessionCurrent() && !endedRef.current && !rtcDetached.current);
+              await rtcService.joinSession(credentials, () => active && sessionCurrent() && !endedRef.current && !rtcDetached.current,
+                () => callService.getRtcCredentials(next.callId || next.id));
               if (active && sessionCurrent() && !endedRef.current && !rtcDetached.current) setRtcReady(true);
 
             } catch (error) {
@@ -334,7 +335,7 @@ const VideoCallScreen = ({ route, navigation }) => {
         {muted || paymentPaused ? <MicOff color="white" /> : <Mic color="white" />}
       </TouchableOpacity>
       <TouchableOpacity style={styles.control} onPress={() => rtcService.switchCamera()}><RefreshCw color="white" /></TouchableOpacity>
-      <TouchableOpacity disabled={phase!=='connected'} style={styles.control} onPress={()=>navigation.navigate('ChatDetail',{userId:remoteProfile?.uid || (user?.uid === call?.callerId ? call?.receiverId : call?.callerId),name:remoteProfile?.username,activeCallId:call?.callId || call?.id})} accessibilityLabel="Open Call Chat"><MessageCircle color="white" /></TouchableOpacity>
+      <TouchableOpacity disabled={phase!=='connected'} style={styles.control} onPress={()=>navigation.navigate('ChatDetail',{userId:remoteProfile?.uid || (user?.uid === call?.callerId ? call?.receiverId : call?.callerId),name:remoteProfile?.username,activeCallId:call?.callId || call?.id},{pop:true})} accessibilityLabel="Open Call Chat"><MessageCircle color="white" /></TouchableOpacity>
       {isConsumer&&phase==='connected'&&<TouchableOpacity style={styles.control} onPress={()=>setGiftOpen(true)} accessibilityLabel="Send Gift"><Gift color="white" /></TouchableOpacity>}
       <TouchableOpacity style={styles.control} onPress={safety} accessibilityLabel="Call safety"><Flag color="white" /></TouchableOpacity>
       <TouchableOpacity style={[styles.control, styles.hangup]} onPress={() => finish()} accessibilityLabel="End Call"><PhoneOff color="white" /></TouchableOpacity>

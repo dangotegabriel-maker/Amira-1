@@ -12,7 +12,7 @@ const createQuickMatchService=({db,FieldValue,Timestamp,HttpsError,clock=()=>Dat
   const offerDeadline=(request,now)=>Math.min(now+Q.OFFER_SECONDS*1000,request.expiresAtMs);
   const expirationPatch=()=>({status:'expired',fundingStatus:'released',endedAt:FieldValue.serverTimestamp(),endReason:'request_expired'});
   const publicHost=(profile,uid)=>({uid,username:profile?.username||'Host',profilePic:profile?.profilePic||null,countryName:profile?.countryName||null});
-  const candidatePool=async()=>{const snap=await db.collection('users').where('role','==','host').where('hostStatus.isApproved','==',true).where('hostStatus.availability','==','online').limit(40).get();return snap.docs.map(doc=>({uid:doc.id,...doc.data()}));};
+  const candidatePool=async()=>{const snap=await db.collection('users').where('hostStatus.isApproved','==',true).where('hostStatus.availability','==','online').limit(40).get();return snap.docs.map(doc=>({uid:doc.id,...doc.data()}));};
   const start=async(uid,input={})=>{
     if(!input||typeof input.requestId!=='string'||!/^[A-Za-z0-9_-]{8,128}$/.test(input.requestId)||input.termsVersion!=='automatic-paid-v3'||Object.keys(input).some(k=>!['requestId','termsVersion'].includes(k)))fail('invalid-argument','A stable requestId and current automatic paid terms are required.');
     const hosts=await candidatePool(), now=clock(), ref=requestRef(uid,input.requestId);

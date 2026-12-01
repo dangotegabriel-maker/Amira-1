@@ -1,0 +1,17 @@
+RECOMMENDED IMPLEMENTATION ROADMAP
+
+[PROPOSAL] Planning estimate only: roughly 18–26 weeks to a staged paid pilot with overlapping work, assuming two Android engineers, two backend engineers, a designer and dedicated QA, plus part-time operations/security and staffed moderation. This is not a quote or guaranteed launch date. A smaller team, multi-region launch or creator payouts expands scope and time.
+
+[PROPOSAL] Phase 0 · Product decisions and original design · 1–2 weeks. Owner/designer define audience, regions, consent model, safety policy, screen flows and MVP exclusions. Engineering defines data retention, API contracts, provider trials and cost scenarios. Exit: reviewable original wireframes, signed-off scope and testable charging policy. No need to resolve every Cherry unknown to design independently.
+
+[PROPOSAL] Phase 1 · Foundations · 2–3 weeks. Backend/mobile establish accounts, sessions, database migrations, media boundaries, staging, CI checks and monitoring. Exit: real test accounts sign in securely, access only their records, and recover from session expiry; backup restoration works. This is the prerequisite for all social features.
+
+[PROPOSAL] Phase 2 · Social and chat slice · 3–4 weeks. Build profile/discovery, consent-based matching, durable text chat, push, block/report and basic moderation. Exit: two devices exchange messages, offline history recovers without duplication, and blocking is enforced by the server across every entry point.
+
+[PROPOSAL] Phase 3 · Free voice/video pilot · 3–4 weeks. Integrate RTC through a provider adapter, call state machine, token service, audio route controls and reconnect. Exit: real-device Wi-Fi/mobile tests cover permissions, busy/no-answer, app backgrounding, network changes and blocked contact. Collect baseline call success before introducing charges.
+
+[PROPOSAL] Phase 4 · Wallet, purchases and paid calls · 4–6 weeks. Backend/QA/finance implement ledger, store verification, pending recovery, caps/holds, reconciliation and receipts; then add gifts. Depends on stable call events from Phase 3. Exit: store sandbox replay/refund tests, concurrent spending tests and a zero-drift ledger reconciliation pass; failed calls remain free.
+
+[PROPOSAL] Phase 5 · Release readiness and staged rollout · 3–4 weeks. QA/security/operations test accessibility, performance, deletion, moderation response, device matrix, outage recovery and release rollback. Suggested launch targets: at least 99.5% crash-free sessions and 98% call connection success for eligible answered calls in the defined test network; no unresolved critical security issue or unexplained ledger mismatch. These are proposed targets, not achieved measurements.
+
+[PROPOSAL] Phase 6 · Optional expansion · separately estimated after pilot. Prioritize attachment chat/feed from actual demand; then consider VIP/rewards/rooms. Validate costs and moderation capacity before growth. Treat AI experiences, cash-out and alternate payment channels as separate product projects. At every gate, owner approval concerns scope/budget for future work; this task only produces the plan.

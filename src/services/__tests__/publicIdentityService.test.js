@@ -4,6 +4,12 @@ import {invokeSocial} from '../socialBackend';
 jest.mock('../firebaseService',()=>({auth:{currentUser:{uid:'owner'}}}));
 jest.mock('../socialBackend',()=>({invokeSocial:jest.fn()}));
 beforeEach(()=>{jest.resetAllMocks();auth.currentUser={uid:'owner'};});
+
+test('message identity retains backend call disclosure rate for the chat entry point',async()=>{
+ invokeSocial.mockResolvedValue({identity:{uid:'h',username:'Host'},hostStatus:{isApproved:true},hostProfile:{videoRateCredits:37},canInteract:true});
+ expect(await publicIdentityService.message('h')).toMatchObject({uid:'h',hostProfile:{videoRateCredits:37}});
+ expect(invokeSocial).toHaveBeenCalledWith('getMessageIdentity',{targetUid:'h'});
+});
 test('calls hydrate sequential batches of at most 30, without UID directory requests',async()=>{
  invokeSocial.mockImplementation(async(_name,{callIds})=>({participants:callIds.map(callId=>({callId,identity:{uid:'target'}}))}));
  const result=await publicIdentityService.calls(Array.from({length:65},(_,i)=>`call${i}`));

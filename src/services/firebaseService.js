@@ -1,6 +1,7 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
+  connectAuthEmulator,
   GoogleAuthProvider,
   getAuth,
   getReactNativePersistence,
@@ -27,6 +28,8 @@ import {
 } from 'firebase/firestore';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
+import { getStorage, connectStorageEmulator } from 'firebase/storage';
 import {
   DEFAULT_EARNINGS,
   DEFAULT_HOST_STATUS,
@@ -72,9 +75,16 @@ if (
   process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === 'true'
 ) {
   const emulatorHost =
-    process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST || '10.37.182.53';
+    process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST;
 
+  if (!emulatorHost) {
+    throw new Error('Set EXPO_PUBLIC_FIREBASE_EMULATOR_HOST to your development computer hostname or LAN address.');
+  }
+
+  connectAuthEmulator(auth, `http://${emulatorHost}:9099`);
   connectFirestoreEmulator(db, emulatorHost, 8080);
+  connectFunctionsEmulator(getFunctions(app, 'us-central1'), emulatorHost, 5001);
+  connectStorageEmulator(getStorage(app, `gs://${firebaseConfig.storageBucket}`), emulatorHost, 9199);
 
   console.log(`DEV: Firestore emulator connected at ${emulatorHost}:8080`);
 }

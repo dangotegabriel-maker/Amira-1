@@ -11,7 +11,7 @@ export const publicIdentityService = {
   relationship: targetUid => invoke('getRelationshipCapability', {targetUid}),
   message: async targetUid => {
     const result = await invoke('getMessageIdentity', {targetUid});
-    return {...result.identity, hostStatus:result.hostStatus, canInteract:result.canInteract};
+    return {...result.identity, hostStatus:result.hostStatus, hostProfile:result.hostProfile, canInteract:result.canInteract};
   },
   calls: async callIds => {
     const participants=[];

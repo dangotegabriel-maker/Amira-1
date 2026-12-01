@@ -144,7 +144,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
             navigation.navigate('UserProfile', {
               userId: receiverId,
               ...(route.params?.activeCallId ? { activeCallId: route.params.activeCallId } : {}),
-            })
+            }, { pop: true })
           }
         >
           <Text
@@ -361,12 +361,12 @@ const ChatDetailScreen = ({ route, navigation }) => {
   };
 
   const bottomPadding = Math.max(
-    insets.bottom,
+    keyboard.visible ? 0 : insets.bottom,
     10
   );
 
   return (
-    <View ref={keyboard.viewport} onLayout={keyboard.measure} style={styles.container}>
+    <View testID="chat-viewport" ref={keyboard.viewport} collapsable={false} onLayout={keyboard.measure} style={styles.container}>
     <KeyboardAvoidingView
       style={[styles.container, { paddingBottom: keyboard.overlap }]}
       behavior={
@@ -386,11 +386,12 @@ const ChatDetailScreen = ({ route, navigation }) => {
       </View> : null}
       {loading ? (
         <ActivityIndicator
-          style={{ marginTop: 70 }}
+          style={{ flex: 1 }}
           color={COLORS.primary}
         />
       ) : (
         <FlatList
+          style={{ flex: 1 }}
           ref={list}
           data={messages}
           keyExtractor={(item) => item.id}
@@ -449,6 +450,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
 
       {isConsumer(user) && !blocked.blocked && <Text style={{ color: COLORS.textSecondary, fontSize: 12, paddingHorizontal: 14, paddingVertical: 6 }}>{chatAccessLabel(access)}</Text>}
       <View
+        testID="chat-composer"
         style={[
           styles.composer,
           {
@@ -592,6 +594,7 @@ const styles = StyleSheet.create({
   },
 
   composer: {
+    flexShrink: 0,
     backgroundColor: 'white',
     paddingTop: 10,
     paddingHorizontal: 10,

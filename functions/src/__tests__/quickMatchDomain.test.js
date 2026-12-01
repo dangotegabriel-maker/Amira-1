@@ -3,7 +3,23 @@ const Q=require('../quickMatchDomain');
 const consumer={role:'consumer',uid:'c',countryCode:'GH',preferences:{interests:['music']}};
 const host=(uid,extra={})=>({uid,role:'host',hostStatus:{isApproved:true,availability:'online'},hostProfile:{interests:[]},...extra});
 test('consumer and pending applicant are eligible',()=>{expect(Q.eligibleConsumer(consumer)).toBe(true);expect(Q.eligibleConsumer({...consumer,creatorApplication:{status:'pending'}})).toBe(true)});
-test('approved host and demo cannot start',()=>{expect(Q.eligibleConsumer({role:'host'})).toBe(false);expect(Q.eligibleConsumer({...consumer,isDemo:true})).toBe(false)});
+test('approved host and demo cannot start',()=>{expect(Q.eligibleConsumer(host('h'))).toBe(false);expect(Q.eligibleConsumer({...consumer,isDemo:true})).toBe(false)});
+
+test.each(['consumer','host',undefined])('approval is authoritative with legacy role %s',role=>{
+ const approved=host('h',{role});
+ expect(Q.eligibleHost(approved)).toBe(true);
+ expect(Q.eligibleConsumer(approved)).toBe(false);
+ expect(Q.rankCandidates([approved],consumer)).toEqual(['h']);
+ const pending={role,hostStatus:{isApproved:false,availability:'online'},creatorApplication:{status:'approved'}};
+ expect(Q.eligibleHost(pending)).toBe(false);
+ expect(Q.eligibleConsumer(pending)).toBe(true);
+});
+test('missing profiles, demos, busy/offline Hosts and locked Hosts stay ineligible',()=>{
+ for(const p of [null,undefined]){expect(Q.eligibleHost(p)).toBe(false);expect(Q.eligibleConsumer(p)).toBe(false);}
+ expect(Q.eligibleHost(host('h',{isDemo:true}))).toBe(false);
+ for(const availability of ['busy','offline'])expect(Q.eligibleHost(host('h',{hostStatus:{isApproved:true,availability}}))).toBe(false);
+ expect(Q.eligibleHost(host('h'),true)).toBe(false);
+});
 test('reservation is distinct from consumption',()=>{expect(Q.reserve({quickMatchCount:2})).toEqual({quickMatchCount:2,quickMatchReserved:1})});
 test('release restores availability without minting',()=>{expect(Q.release({quickMatchCount:2,quickMatchReserved:1})).toEqual({quickMatchCount:2,quickMatchReserved:0})});
 test('commit consumes exactly one reserved entitlement',()=>{expect(Q.consume({quickMatchCount:2,quickMatchReserved:1})).toEqual({quickMatchCount:1,quickMatchReserved:0})});

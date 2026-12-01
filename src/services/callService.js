@@ -2,7 +2,6 @@ import { collection, doc, limit, onSnapshot, orderBy, query, where } from 'fireb
 import {
   getFunctions,
   httpsCallable,
-  connectFunctionsEmulator,
 } from 'firebase/functions';
 import { app, auth, db } from './firebaseService';
 import { DEV_FEATURES } from '../config/devFeatures';
@@ -10,17 +9,6 @@ import { validateCallEligibility } from './callDomain';
 
 const functions = getFunctions(app, 'us-central1');
 
-if (
-  __DEV__ &&
-  process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === 'true'
-) {
-  const emulatorHost =
-    process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST || '10.37.182.53';
-
-  connectFunctionsEmulator(functions, emulatorHost, 5001);
-
-  console.log(`DEV: Functions emulator connected at ${emulatorHost}:5001`);
-}
 const invoke = async (name, data) => {
   try { return (await httpsCallable(functions, name)(data)).data; }
   catch (error) {

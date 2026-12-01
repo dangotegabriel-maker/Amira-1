@@ -19,7 +19,19 @@ test.each(['left','right'])('bidirectional %s block suppresses message identity 
  expect(await api.relationship('c',{targetUid:'h'})).toEqual({valid:false});await expect(api.message('c',{targetUid:'h'})).rejects.toMatchObject({code:'permission-denied'});
 });
 test('message projection exposes only tiny identity and protected header capability',async()=>{
- const result=await api.message('c',{targetUid:'h'});expect(Object.keys(result).sort()).toEqual(['canInteract','hostStatus','identity']);expect(result.hostStatus).toEqual({isApproved:true});expect(JSON.stringify(result)).not.toMatch(/SECRET|987654|123456789|AMR-/);
+ const result=await api.message('c',{targetUid:'h'});expect(Object.keys(result).sort()).toEqual(['canInteract','hostProfile','hostStatus','identity']);expect(result.hostStatus).toEqual({isApproved:true});expect(JSON.stringify(result)).not.toMatch(/SECRET|987654|123456789|AMR-/);
+});
+
+test('message call disclosure projects only persisted Host rate, never private Host fields',async()=>{
+ docs.get('users/h').hostProfile={videoRateCredits:37,privateDocument:'SECRET',rateTier:'PRIVATE'};
+ expect((await api.message('c',{targetUid:'h'})).hostProfile).toEqual({videoRateCredits:37});
+ expect(await api.message('h',{targetUid:'c'})).not.toHaveProperty('hostProfile');
+ docs.get('users/h').hostStatus.isApproved=false;docs.set('conversations/c__h',{participantIds:['c','h']});
+ expect(await api.message('c',{targetUid:'h'})).not.toHaveProperty('hostProfile');
+});
+test.each([undefined,0,-1,1.5,'25',Number.MAX_SAFE_INTEGER+1])('invalid rate %p is unavailable, never a default price',async rate=>{
+ docs.get('users/h').hostProfile={videoRateCredits:rate};
+ expect((await api.message('c',{targetUid:'h'})).hostProfile).toEqual({videoRateCredits:null});
 });
 test('historical conversation survives role change without granting Host actions',async()=>{
  docs.get('users/h').hostStatus.isApproved=false;docs.set('conversations/c__h',{participantIds:['c','h']});expect((await api.message('c',{targetUid:'h'})).canInteract).toBe(false);

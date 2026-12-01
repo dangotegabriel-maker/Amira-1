@@ -1,4 +1,5 @@
 'use strict';
+const {isApprovedHost,isConsumer}=require('./accountRole');
 
 const INTRO_SECONDS = 20;
 const OFFER_SECONDS = 25;
@@ -15,10 +16,9 @@ const TRANSITIONS = Object.freeze({
 });
 const canTransition = (from, to) => TRANSITIONS[from]?.has(to) === true;
 const isActive = (status) => ACTIVE.has(status);
-const eligibleConsumer = (profile) => profile?.isDemo !== true && profile?.role === 'consumer'
-  && profile?.creatorApplication?.status !== 'approved';
-const eligibleHost = (profile, locked = false) => profile?.isDemo !== true && profile?.role === 'host'
-  && profile?.hostStatus?.isApproved === true && profile?.hostStatus?.availability === 'online' && !locked;
+const eligibleConsumer = (profile) => isConsumer(profile) && profile.isDemo !== true;
+const eligibleHost = (profile, locked = false) => isApprovedHost(profile) && profile.isDemo !== true
+  && profile.hostStatus.availability === 'online' && !locked;
 const normalizeReward = (reward) => ({
   available: Math.max(0, Number.isSafeInteger(reward?.quickMatchCount) ? reward.quickMatchCount : 0),
   reserved: Math.max(0, Number.isSafeInteger(reward?.quickMatchReserved) ? reward.quickMatchReserved : 0),
