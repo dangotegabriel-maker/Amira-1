@@ -41,7 +41,7 @@ const HostEarningsScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F7F9', padding: 20, paddingTop: 60 },
+  container: { flex: 1, backgroundColor: '#FFF7F8', padding: 20, paddingTop: 60 },
   title: { color: COLORS.text, fontSize: 28, fontWeight: '900', marginBottom: 22 },
   card: { backgroundColor: COLORS.white, borderRadius: 20, padding: 24 },
   label: { color: COLORS.textSecondary, fontSize: 15 },

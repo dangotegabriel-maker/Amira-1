@@ -578,7 +578,7 @@ const styles = StyleSheet.create({
   safetyDismiss: { color: '#8A4B00', fontWeight: '700' },
   container: {
     flex: 1,
-    backgroundColor: '#F7F7F9',
+    backgroundColor: '#FFF7F8',
   },
 
   list: {

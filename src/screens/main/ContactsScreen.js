@@ -75,7 +75,7 @@ const ContactsScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F7F9' },
+  container: { flex: 1, backgroundColor: '#FFF7F8' },
   tabs: { flexDirection: 'row', backgroundColor: 'white', paddingHorizontal: 10, paddingTop: 6 },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 13, borderBottomWidth: 3, borderBottomColor: 'transparent' },
   activeTab: { borderBottomColor: COLORS.primary },

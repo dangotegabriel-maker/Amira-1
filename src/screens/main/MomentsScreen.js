@@ -15,7 +15,7 @@ const MomentsScreen = () => (
 );
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F7F9' },
+  container: { flex: 1, backgroundColor: '#FFF7F8' },
   header: { paddingTop: 60, paddingBottom: 16, paddingHorizontal: 20, backgroundColor: 'white' },
   title: { color: COLORS.text, fontSize: 24, fontWeight: '900' },
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 36, paddingBottom: 90 },

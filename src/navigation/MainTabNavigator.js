@@ -12,6 +12,7 @@ import HostDashboardScreen from '../screens/host/HostDashboardScreen';
 import HostActivityScreen from '../screens/host/HostActivityScreen';
 import { useUser } from '../context/UserContext';
 import { isApprovedHost } from '../models/userModel';
+import { COLORS } from '../theme/COLORS';
 
 const Tab = createBottomTabNavigator();
 
@@ -39,8 +40,11 @@ const MainTabNavigator = () => {
             return <User color={color} size={size} />;
           }
         },
-        tabBarActiveTintColor: '#FF2D55',
-        tabBarInactiveTintColor: 'gray',
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: '#8A8290',
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
+        tabBarStyle: { backgroundColor: COLORS.surface, borderTopColor: COLORS.divider },
+        tabBarBadgeStyle: { backgroundColor: COLORS.primary, fontSize: 10 },
         headerShown: false,
       })}
     >

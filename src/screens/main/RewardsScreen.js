@@ -128,7 +128,7 @@ const RewardsScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F7F9' }, content: { padding: 18, paddingBottom: 32 },
+  container: { flex: 1, backgroundColor: '#FFF7F8' }, content: { padding: 18, paddingBottom: 32 },
   title: { color: COLORS.text, fontSize: 26, fontWeight: '900' }, subtitle: { color: COLORS.textSecondary, lineHeight: 20, marginTop: 8, marginBottom: 18 },
   balances: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   balance: { backgroundColor: 'white', width: '48%', borderRadius: 18, padding: 16, marginBottom: 12 },
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: 'white', borderRadius: 20, padding: 18, marginTop: 16 },
   heading: { color: COLORS.text, fontSize: 20, fontWeight: '800' }, body: { color: COLORS.textSecondary, lineHeight: 20, marginTop: 8 },
   note: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 18, marginTop: 8 },
-  strip: { marginVertical: 14 }, day: { width: 112, padding: 12, borderRadius: 14, backgroundColor: '#F7F7F9', marginRight: 8, borderWidth: 1, borderColor: '#E9E9ED' },
+  strip: { marginVertical: 14 }, day: { width: 112, padding: 12, borderRadius: 14, backgroundColor: '#FFF7F8', marginRight: 8, borderWidth: 1, borderColor: '#E9E9ED' },
   selectedDay: { borderColor: COLORS.primary, backgroundColor: '#FFF1F4' }, dayTitle: { color: COLORS.text, fontWeight: '800' },
   claim: { backgroundColor: COLORS.primary, borderRadius: 24, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
   claimText: { color: 'white', fontWeight: '800' }, link: { color: COLORS.primary, fontWeight: '800', marginTop: 12 },
