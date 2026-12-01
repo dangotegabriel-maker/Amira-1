@@ -37,7 +37,7 @@ import {sponsoredInviteService} from '../../services/sponsoredInviteService';
 import ChatOptionsSheet from '../../components/ChatOptionsSheet';
 import { conversationPrefsService } from '../../services/conversationPrefsService';
 import { DEFAULT_PREFS, visibleAfterClear } from '../../utils/conversationPrefs';
-import { hasIncomingOffPlatformRisk, offPlatformRisk, OFF_PLATFORM_WARNING } from '../../utils/offPlatformSafety';
+import { hasIncomingOffPlatformRisk, offPlatformRisk, OFF_PLATFORM_SENDER_NOTE, OFF_PLATFORM_WARNING } from '../../utils/offPlatformSafety';
 
 const toMillis = (value) => {
   if (!value) return 0;
@@ -64,10 +64,12 @@ const ChatDetailScreen = ({ route, navigation }) => {
   const current = useSessionGuard(route.params?.userId, focused);
   const runAction = useActionLock(current);
   const sendLock = useRef(false);
+  const confirmedRisk = useRef(null);
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   useEffect(() => { const sub = AppState.addEventListener('change', (state) => setAppActive(state === 'active')); return () => sub.remove(); }, []);
   const activity = useMessageActivity();
-  const keyboard = useAndroidKeyboardOverlap();
+  const insets = useSafeAreaInsets();
+  const keyboard = useAndroidKeyboardOverlap(insets.bottom);
   const [recipientRecord, setRecipientRecord] = useState(null);
   const recipient = recipientRecord?.actorUid === user?.uid && recipientRecord?.actorHost === isApprovedHost(user) && recipientRecord?.targetUid === route.params?.userId ? recipientRecord.profile : null;
   const setRecipient = profile => setRecipientRecord(profile ? {actorUid:user?.uid,actorHost:isApprovedHost(user),targetUid:receiverId,profile} : null);
@@ -75,7 +77,6 @@ const ChatDetailScreen = ({ route, navigation }) => {
   const [identityVersion,setIdentityVersion]=useState(0);
   const [access, setAccess] = useState(null);
   const [accessVersion, setAccessVersion] = useState(0);
-  const insets = useSafeAreaInsets();
 
   const receiverId = route.params?.userId;
   const name = recipient?.uid === receiverId ? recipient.username || 'Identity unavailable' : 'Conversation';
@@ -274,6 +275,14 @@ const ChatDetailScreen = ({ route, navigation }) => {
 
   const send = async () => {
     if (!current() || sendLock.current || !text.trim()) return;
+    const risk = offPlatformRisk(text);
+    if (risk && confirmedRisk.current !== text) {
+      Alert.alert('Keep it on Amira?', OFF_PLATFORM_SENDER_NOTE[risk], [
+        { text: 'Edit message', style: 'cancel' },
+        { text: 'Send anyway', style: 'destructive', onPress: () => { confirmedRisk.current = text; send(); } },
+      ]);
+      return;
+    }
     sendLock.current = true;
 
     setSending(true);

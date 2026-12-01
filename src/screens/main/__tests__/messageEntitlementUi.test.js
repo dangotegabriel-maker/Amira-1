@@ -216,3 +216,17 @@ test('chat options pin the conversation for this user only',async()=>{
  await act(async()=>screen.UNSAFE_getAllByProps({accessibilityLabel:'Pin chat'}).find(node=>typeof node.props.onPress==='function').props.onPress());
  expect(prefs.update).toHaveBeenCalledWith('c__h',expect.objectContaining({pinned:false}),{pinned:true});
 });
+test('sender is asked before an off-app message goes out and can edit or send anyway',async()=>{
+ mockMessaging.sendText.mockResolvedValue('c__h');
+ const screen=await open();fireEvent.changeText(screen.getByPlaceholderText('Type a message...'),"let's move off the app");
+ await act(async()=>fireEvent.press(screen.getByLabelText('Send message')));
+ expect(mockMessaging.sendText).not.toHaveBeenCalled();
+ const [title,,buttons]=Alert.alert.mock.calls.at(-1);
+ expect(title).toBe('Keep it on Amira?');
+ expect(buttons.map(button=>button.text)).toEqual(['Edit message','Send anyway']);
+ expect(screen.getByPlaceholderText('Type a message...').props.value).toBe("let's move off the app");
+ await act(async()=>buttons[1].onPress());
+ expect(mockMessaging.sendText).toHaveBeenCalledTimes(1);
+ expect(mockMessaging.sendText.mock.calls[0][1]).toBe("let's move off the app");
+ screen.unmount();
+});
