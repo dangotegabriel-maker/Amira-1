@@ -123,13 +123,23 @@ exports.listOwnedBlockedIdentities=onCall(callable,request=>publicIdentity.block
 exports.sendTextMessage=onCall(callable,(request)=>socialMessaging.sendText(requireAuth(request),request.data));
 exports.trackProfileView=onCall(callable,async(request)=>{const uid=requireAuth(request),data=request.data;if(!data||data.context!=='full_profile'||Object.keys(data).some(key=>!['ownerUid','context'].includes(key)))throw new HttpsError('invalid-argument','Invalid profile view request.');return socialMessaging.trackProfileView(uid,data.ownerUid);});
 exports.listProfileViews=onCall(callable,async(request)=>{const uid=requireAuth(request);if(request.data&&Object.keys(request.data).length)throw new HttpsError('invalid-argument','Profile view information is private.');return socialMessaging.listProfileViews(uid);});
-exports.syncFriendship=onCall(callable,(request)=>socialMessaging.syncFriendship(requireAuth(request),request.data?.targetUid));
+const socialHub=require('./socialHub').createSocialHub({db,FieldValue,HttpsError});
+// Friend notices are best-effort: a notice failure never undoes the friendship.
+const announceFriendship=async(a,b,result)=>{if(result?.created){try{await socialHub.notifyFriendship(a,b);}catch(error){console.warn('friendship notice failed',error?.code||error?.message);}}return result;};
+exports.syncFriendship=onCall(callable,async(request)=>{const uid=requireAuth(request),targetUid=request.data?.targetUid;return announceFriendship(uid,targetUid,await socialMessaging.syncFriendship(uid,targetUid));});
 // Trigger retries and out-of-order deliveries re-read both current follow records.
 const {onDocumentWritten}=require('firebase-functions/v2/firestore');
 exports.onFollowFriendship=onDocumentWritten({region,document:'users/{uid}/following/{targetUid}',retry:true},async(event)=>{
-  try { await socialMessaging.syncFriendship(event.params.uid,event.params.targetUid); }
+  try { await announceFriendship(event.params.uid,event.params.targetUid,await socialMessaging.syncFriendship(event.params.uid,event.params.targetUid)); }
   catch(error) { if(!['not-found','permission-denied','invalid-argument'].includes(error.code)) throw error; }
+  if(event.data?.after?.exists) await socialHub.notifyFollow(event.params.uid,event.params.targetUid);
 });
+exports.listContacts=onCall(callable,(request)=>socialHub.listContacts(requireAuth(request),request.data));
+exports.listGiftHistory=onCall(callable,(request)=>socialHub.giftHistory(requireAuth(request),request.data));
+exports.getTopGifters=onCall(callable,(request)=>socialHub.topGifters(requireAuth(request)));
+exports.requestAccountDeletion=onCall(callable,(request)=>socialHub.requestAccountDeletion(requireAuth(request),request.data));
+exports.cancelAccountDeletion=onCall(callable,(request)=>socialHub.cancelAccountDeletion(requireAuth(request)));
+exports.getAccountDeletionStatus=onCall(callable,(request)=>socialHub.accountDeletionStatus(requireAuth(request)));
 
 exports.getChatAccess=onCall(callable,(request)=>socialMessaging.getChatAccess(requireAuth(request),request.data?.otherUid));
 exports.getGiftCatalog=onCall(callable,request=>giftService.catalog(requireAuth(request),request.data||{}));

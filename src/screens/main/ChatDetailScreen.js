@@ -34,6 +34,10 @@ import { reportService } from '../../services/reportService';
 import ReportUserModal from '../../components/ReportUserModal';
 import GiftTray from '../../components/GiftTray';
 import {sponsoredInviteService} from '../../services/sponsoredInviteService';
+import ChatOptionsSheet from '../../components/ChatOptionsSheet';
+import { conversationPrefsService } from '../../services/conversationPrefsService';
+import { DEFAULT_PREFS, visibleAfterClear } from '../../utils/conversationPrefs';
+import { hasIncomingOffPlatformRisk, offPlatformRisk, OFF_PLATFORM_SENDER_NOTE, OFF_PLATFORM_WARNING } from '../../utils/offPlatformSafety';
 
 const toMillis = (value) => {
   if (!value) return 0;
@@ -60,10 +64,12 @@ const ChatDetailScreen = ({ route, navigation }) => {
   const current = useSessionGuard(route.params?.userId, focused);
   const runAction = useActionLock(current);
   const sendLock = useRef(false);
+  const confirmedRisk = useRef(null);
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   useEffect(() => { const sub = AppState.addEventListener('change', (state) => setAppActive(state === 'active')); return () => sub.remove(); }, []);
   const activity = useMessageActivity();
-  const keyboard = useAndroidKeyboardOverlap();
+  const insets = useSafeAreaInsets();
+  const keyboard = useAndroidKeyboardOverlap(insets.bottom);
   const [recipientRecord, setRecipientRecord] = useState(null);
   const recipient = recipientRecord?.actorUid === user?.uid && recipientRecord?.actorHost === isApprovedHost(user) && recipientRecord?.targetUid === route.params?.userId ? recipientRecord.profile : null;
   const setRecipient = profile => setRecipientRecord(profile ? {actorUid:user?.uid,actorHost:isApprovedHost(user),targetUid:receiverId,profile} : null);
@@ -71,7 +77,6 @@ const ChatDetailScreen = ({ route, navigation }) => {
   const [identityVersion,setIdentityVersion]=useState(0);
   const [access, setAccess] = useState(null);
   const [accessVersion, setAccessVersion] = useState(0);
-  const insets = useSafeAreaInsets();
 
   const receiverId = route.params?.userId;
   const name = recipient?.uid === receiverId ? recipient.username || 'Identity unavailable' : 'Conversation';
@@ -100,6 +105,10 @@ const ChatDetailScreen = ({ route, navigation }) => {
 
   const [reportOpen, setReportOpen] = useState(false);
   const [giftOpen,setGiftOpen]=useState(false);
+  const [optionsOpen,setOptionsOpen]=useState(false);
+  const [prefsRecord,setPrefsRecord]=useState(null);
+  const prefs = prefsRecord?.id === conversationId ? prefsRecord.value : DEFAULT_PREFS;
+  const [safetyDismissed,setSafetyDismissed]=useState('');
 
   const list = useRef(null);
   const pendingSend = useRef(null);
@@ -131,6 +140,24 @@ const ChatDetailScreen = ({ route, navigation }) => {
     }).catch(() => { if (alive && current()) setAccess(null); });
     return () => { alive = false; clearTimeout(timer); };
   }, [focused, receiverId, user?.role, accessVersion, blocked.blocked, current]);
+  useEffect(() => {
+    if (!current() || !conversationId) return undefined;
+    let alive = true;
+    const stop = conversationPrefsService.subscribe(conversationId, (value) => { if (alive && current()) setPrefsRecord({ id: conversationId, value }); }, () => {});
+    return () => { alive = false; stop(); };
+  }, [conversationId, current]);
+  const updatePrefs = (patch, failure) => runAction('prefs', async () => {
+    if (!current()) return;
+    try { const value = await conversationPrefsService.update(conversationId, prefs, patch); if (current()) setPrefsRecord({ id: conversationId, value }); }
+    catch (_) { if (current()) Alert.alert(failure, 'Please try again.'); }
+  });
+  const clearHistory = () => Alert.alert('Clear chat history?', 'Messages are hidden on this phone for your account only. The other person still sees them, and reports can still use them.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Clear', style: 'destructive', onPress: () => updatePrefs({ clearedAtMs: Date.now() }, 'Chat history not cleared') },
+  ]);
+  const shownMessages = visibleAfterClear(messages, prefs);
+  const riskKind = (() => { const hit = [...shownMessages].reverse().find((item) => item?.senderId && item.senderId !== user?.uid && offPlatformRisk(item.text)); return hit ? offPlatformRisk(hit.text) : null; })();
+  const showSafety = Boolean(riskKind) && safetyDismissed !== conversationId && hasIncomingOffPlatformRisk(shownMessages, user?.uid);
   const hostActions = isConsumer(user) && recipient?.uid === receiverId && isApprovedHost(recipient) && !blocked.blocked;
   const sponsoredAction=isApprovedHost(user)&&recipient?.uid===receiverId&&isConsumer(recipient)&&!blocked.blocked;
   const invite=()=>runAction('invite',async()=>{if(!current())return;try{const value=await sponsoredInviteService.send(receiverId,'messages');if(!current())return;Alert.alert(value.idempotent?'Invite already pending':'Invite sent',`${value.sponsoredSeconds} sponsored connected seconds. The Consumer must accept the disclosed terms.`);}catch(e){if(current())Alert.alert('Unable to invite',e.message);}});
@@ -167,23 +194,8 @@ const ChatDetailScreen = ({ route, navigation }) => {
         </>}
         {sponsoredAction&&<TouchableOpacity accessibilityLabel="Video Call Invite" onPress={invite}><Video color={COLORS.primary}/></TouchableOpacity>}
         <TouchableOpacity
-          onPress={() =>
-            Alert.alert(name, 'Choose an action.', [
-              {
-                text: blocked.blockedByMe ? 'Unblock' : 'Block',
-                style: 'destructive',
-                onPress: () => toggleBlock(),
-              },
-              {
-                text: 'Report',
-                onPress: () => setReportOpen(true),
-              },
-              {
-                text: 'Cancel',
-                style: 'cancel',
-              },
-            ])
-          }
+          accessibilityLabel="Chat options"
+          onPress={() => setOptionsOpen(true)}
         >
           <MoreVertical color={COLORS.text} />
         </TouchableOpacity></View>
@@ -263,6 +275,14 @@ const ChatDetailScreen = ({ route, navigation }) => {
 
   const send = async () => {
     if (!current() || sendLock.current || !text.trim()) return;
+    const risk = offPlatformRisk(text);
+    if (risk && confirmedRisk.current !== text) {
+      Alert.alert('Keep it on Amira?', OFF_PLATFORM_SENDER_NOTE[risk], [
+        { text: 'Edit message', style: 'cancel' },
+        { text: 'Send anyway', style: 'destructive', onPress: () => { confirmedRisk.current = text; send(); } },
+      ]);
+      return;
+    }
     sendLock.current = true;
 
     setSending(true);
@@ -393,7 +413,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
         <FlatList
           style={{ flex: 1 }}
           ref={list}
-          data={messages}
+          data={shownMessages}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
@@ -448,6 +468,13 @@ const ChatDetailScreen = ({ route, navigation }) => {
         />
       )}
 
+      {showSafety && <View accessibilityRole="alert" style={styles.safety}>
+        <Text style={styles.safetyText}>{OFF_PLATFORM_WARNING[riskKind]}</Text>
+        <View style={styles.safetyActions}>
+          <TouchableOpacity accessibilityLabel="Report this chat" onPress={() => setReportOpen(true)}><Text style={styles.safetyLink}>Report</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityLabel="Dismiss safety tip" onPress={() => setSafetyDismissed(conversationId)}><Text style={styles.safetyDismiss}>Got it</Text></TouchableOpacity>
+        </View>
+      </View>}
       {isConsumer(user) && !blocked.blocked && <Text style={{ color: COLORS.textSecondary, fontSize: 12, paddingHorizontal: 14, paddingVertical: 6 }}>{chatAccessLabel(access)}</Text>}
       <View
         testID="chat-composer"
@@ -501,6 +528,13 @@ const ChatDetailScreen = ({ route, navigation }) => {
         )}
       </View>
 
+    <ChatOptionsSheet visible={optionsOpen} title={name} onClose={() => setOptionsOpen(false)} actions={[
+      conversationExists && { label: prefs.pinned ? 'Unpin chat' : 'Pin chat', detail: 'Pinned chats stay at the top of Messages', onPress: () => updatePrefs({ pinned: !prefs.pinned }, 'Pin not saved') },
+      conversationExists && { label: prefs.muted ? 'Unmute chat' : 'Mute chat', detail: 'Muted chats show no unread badge', onPress: () => updatePrefs({ muted: !prefs.muted }, 'Mute not saved') },
+      conversationExists && { label: 'Clear chat history', detail: 'Hides messages for you only', onPress: clearHistory },
+      { label: 'Report', onPress: () => setReportOpen(true) },
+      { label: blocked.blockedByMe ? 'Unblock' : 'Block', destructive: true, onPress: () => toggleBlock() },
+    ]} />
     <GiftTray visible={giftOpen} onClose={()=>setGiftOpen(false)} hostUid={receiverId} source="messages"/>
     <ReportUserModal key={receiverId} targetKey={receiverId}
         visible={reportOpen}
@@ -537,6 +571,11 @@ const ChatDetailScreen = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  safety: { marginHorizontal: 12, marginBottom: 6, padding: 12, borderRadius: 14, backgroundColor: '#FFF4E5', borderWidth: 1, borderColor: '#FFD8A8' },
+  safetyText: { color: '#8A4B00', fontSize: 13, lineHeight: 18 },
+  safetyActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 18, marginTop: 8 },
+  safetyLink: { color: '#E5484D', fontWeight: '800' },
+  safetyDismiss: { color: '#8A4B00', fontWeight: '700' },
   container: {
     flex: 1,
     backgroundColor: '#F7F7F9',

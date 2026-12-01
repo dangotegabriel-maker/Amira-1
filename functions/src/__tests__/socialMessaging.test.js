@@ -261,3 +261,10 @@ test('approved host with historical consumer role cannot claim consumer rewards'
 });
 
 test('unsupported Consumer-to-Consumer and Host-to-Host profile view directions are rejected',async()=>{await expect(api.trackProfileView('c','c2')).rejects.toMatchObject({code:'permission-denied'});docs.set('users/h2',clone(host));await expect(api.trackProfileView('h','h2')).rejects.toMatchObject({code:'permission-denied'});expect(matching('/profileViews/')).toHaveLength(0);});
+test('off-platform attempts are delivered but queued for moderator review once',async()=>{
+ await send('c','plain','Hello'); expect(matching('safetyFlags/')).toHaveLength(0);
+ const {messageId}=await send('c','away',"let's move off the app");
+ expect(docs.get(`safetyFlags/${messageId}`)).toMatchObject({kind:'contact',reason:'off_platform',senderId:'c',receiverId:'h',conversationId:'c__h',status:'open'});
+ await send('c','away',"let's move off the app"); expect(matching('safetyFlags/')).toHaveLength(1);
+ expect(matching('/messages/')).toHaveLength(2);
+});

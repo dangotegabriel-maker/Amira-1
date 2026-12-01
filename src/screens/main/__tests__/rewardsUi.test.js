@@ -92,7 +92,7 @@ test('approved Profile hides consumer shortcuts despite historical Consumer data
  mockUser={uid:'h',role:'consumer',hostStatus:{isApproved:true},wallet:{creditBalance:123},vip:{tier:'VIP_3',status:'active'}};
  const screen=render(<MyProfileScreen navigation={{navigate:jest.fn()}}/>);await flush();
  for(const text of ['AMIRA CREDITS','Recharge','Rewards & Tasks','Who Viewed Me','Amira VIP','Switch back to Consumer'])expect(screen.queryByText(text)).toBeNull();
- expect(screen.getByText('Earnings')).toBeTruthy();expect(screen.getByText('Manage consumers you follow')).toBeTruthy();screen.unmount();
+ expect(screen.getByText('Earnings')).toBeTruthy();expect(screen.getByText('Fans, following and friends')).toBeTruthy();expect(screen.getByText('Top supporters')).toBeTruthy();screen.unmount();
  const rewards=render(<RewardsScreen/>);await flush();expect(rewards.toJSON()).toBeNull();expect(mockRewards.getDashboard).not.toHaveBeenCalled();rewards.unmount();
 });
 test('old pending Host role can still access Consumer rewards',async()=>{

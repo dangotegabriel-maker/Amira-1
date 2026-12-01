@@ -37,3 +37,29 @@ test('hide invalidates outstanding native measurements and restores closed-keybo
   expect(hook.result.current.visible).toBe(false);
   hook.unmount();
 });
+test('keyboard top falls back to keyboard height when the reported frame ignores the keyboard',()=>{
+  const { keyboardTopFrom } = require('../useAndroidKeyboardOverlap');
+  expect(keyboardTopFrom({screenY:800,height:300},800,48)).toBe(452);
+  expect(keyboardTopFrom({screenY:452,height:300},800,48)).toBe(452);
+  expect(keyboardTopFrom({screenY:500},800,48)).toBe(500);
+  expect(keyboardTopFrom({height:300},800,0)).toBe(500);
+  expect(keyboardTopFrom(undefined,800,0)).toBe(null);
+});
+test('edge-to-edge phone whose window never resizes lifts the composer above the keyboard',()=>{
+  jest.useFakeTimers();
+  jest.spyOn(require('react-native').Dimensions,'get').mockReturnValue({width:400,height:800});
+  const hook=renderHook(()=>useAndroidKeyboardOverlap(48));
+  hook.result.current.viewport.current={measureInWindow:callback=>measurements.push(callback)};
+  act(()=>events.keyboardDidShow({endCoordinates:{screenY:800,height:300}}));
+  act(()=>measurements[0](0,0,400,800));
+  expect(hook.result.current.overlap).toBe(348);
+  act(()=>jest.advanceTimersByTime(400));
+  expect(measurements).toHaveLength(3);
+  act(()=>measurements[2](0,0,400,452));
+  expect(hook.result.current.overlap).toBe(0);
+  act(()=>events.keyboardDidHide());
+  act(()=>jest.advanceTimersByTime(400));
+  expect(measurements).toHaveLength(3);
+  hook.unmount();
+  jest.useRealTimers();
+});

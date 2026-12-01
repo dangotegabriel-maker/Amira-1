@@ -13,6 +13,8 @@ jest.mock('../../../context/UserContext', () => ({ useUser: () => ({authenticate
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => false }));
 jest.mock('../../../components/AmiraIdentity', () => ({ AmiraIdentity: () => null }));
 jest.mock('../../../services/profileViewService', () => ({ profileViewService: {} }));
+jest.mock('../../../services/socialHubService', () => ({ socialHubService: { deletionStatus: async () => ({ status: 'none' }) } }));
+jest.mock('../../../services/supportService', () => ({ SUPPORT_CATEGORIES: [], validateTicket: () => '', supportService: {} }));
 jest.mock('../../../services/hostApplicationService', () => ({ hostApplicationService: {} }));
 
 const Moments = require('../MomentsScreen').default;
@@ -140,14 +142,14 @@ test('Profile credit history and VIP status are reachable',()=>{
  expect(navigation.navigate).toHaveBeenCalledWith('VIPStore');
 });
 
-test('unfinished support destinations are truthfully disabled',()=>{
+test('support FAQ expands in place and safety opens the community rules',()=>{
  const Support=require('../HelpSupportScreen').default,navigation={navigate:jest.fn()};
  const screen=render(<Support navigation={navigation}/>);
- for(const title of ['Frequently Asked Questions','Contact Live Support','Safety & Privacy Guide']){
-  const row=screen.getByLabelText(`${title}, not available yet`);
-  expect(row.props.accessibilityState).toEqual({disabled:true});fireEvent.press(row);
- }
- expect(navigation.navigate).not.toHaveBeenCalled();
+ expect(screen.queryByText(/Ringing time is never charged/)).toBeNull();
+ fireEvent.press(screen.getByText('How are video calls charged?'));
+ expect(screen.getByText(/Ringing time is never charged/)).toBeTruthy();
+ fireEvent.press(screen.getByText('Community rules and safety tips'));
+ expect(navigation.navigate).toHaveBeenCalledWith('CommunityGuidelines');
 });
 
 test('OTP direct entry without params explains unavailability and returns to sign in',()=>{
