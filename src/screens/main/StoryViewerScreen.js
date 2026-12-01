@@ -54,7 +54,9 @@ const StoryViewerScreen = ({ route = {}, navigation }) => {
   useEffect(() => { setIndex(0); }, [stories]);
 
   const selectedStory = stories[index];
-  const currentStory = Number.isFinite(selectedStory?.expiresAtMs) && selectedStory.expiresAtMs > now ? selectedStory : null;
+  // Moments are past stories, so they play without the 24-hour check.
+  const moments = route.params?.moments === true;
+  const currentStory = selectedStory && (moments || (Number.isFinite(selectedStory.expiresAtMs) && selectedStory.expiresAtMs > now)) ? selectedStory : null;
   useEffect(() => {
     const update = () => setNow(Date.now());
     update();

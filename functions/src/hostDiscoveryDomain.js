@@ -17,13 +17,15 @@ const ageFromDob = (dob, now) => {
 const projectHost = (uid, profile, application, now=Date.now()) => {
  const photos=publicPhotos(profile), rate=profile.hostProfile?.videoRateCredits;
  const approvalMs=application?.status==='approved' ? millis(application.approvedAt) : NaN;
+ // Live stories show for 24 hours; once expired they become Moments.
  const stories=publicMedia(profile.stories,now,true);
+ const expiredStories=(Array.isArray(profile.stories)?profile.stories:[]).filter(item=>Number.isFinite(millis(item?.expiresAt))&&millis(item.expiresAt)<=now).sort((a,b)=>(millis(b.createdAt)||0)-(millis(a.createdAt)||0));
  return {uid,username:typeof (profile.username||profile.name)==='string'?(profile.username||profile.name):'',role:'host',profilePic:photos[0]||'',
  countryCode:typeof (profile.countryCode||profile.country_code)==='string'?(profile.countryCode||profile.country_code):'',age:ageFromDob(profile.dob,now),
  languages:(Array.isArray(profile.hostProfile?.languages)?profile.hostProfile.languages:Array.isArray(profile.languages)?profile.languages:[]).filter(value=>typeof value==='string' && value.length<=60).slice(0,10),
  hostApprovedAt:Number.isFinite(approvalMs)&&approvalMs<=now?approvalMs:null,
  hostStatus:{isApproved:true,availability:['online','offline','busy'].includes(profile.hostStatus?.availability)?profile.hostStatus.availability:'offline'},
  hostProfile:{bio:typeof profile.hostProfile?.bio==='string'?profile.hostProfile.bio:typeof profile.bio==='string'?profile.bio:'',interests:controlledInterests(profile.hostProfile?.interests||profile.interests),gallery:photos,videoRateCredits:Number.isSafeInteger(rate)&&rate>0?rate:null,introVideoUrl:publicUrl(profile.hostProfile?.introVideoUrl)},
- stories,hasActiveStory:stories.length>0,storyThumbnail:stories.find(item=>item.type==='image')?.uri||photos[0]||'',moments:publicMedia(profile.moments,now,false)};
+ stories,hasActiveStory:stories.length>0,storyThumbnail:stories.find(item=>item.type==='image')?.uri||photos[0]||'',moments:publicMedia([...expiredStories,...(Array.isArray(profile.moments)?profile.moments:[])],now,false)};
 };
 module.exports={INTERESTS,controlledInterests,publicPhotos,projectHost,ageFromDob};

@@ -8,7 +8,7 @@ const VIDEO_LIMIT = 40 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
 const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'];
 const MIME_BY_EXTENSION = Object.freeze({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' });
-const PUBLIC_CATEGORIES = new Set(['profile', 'gallery', 'intro-video']);
+const PUBLIC_CATEGORIES = new Set(['profile', 'gallery', 'intro-video', 'stories']);
 const isDevelopment = typeof __DEV__ !== 'undefined' && __DEV__ === true;
 
 const extensionFromAsset = (asset, kind) => {

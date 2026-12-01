@@ -134,6 +134,10 @@ exports.onFollowFriendship=onDocumentWritten({region,document:'users/{uid}/follo
   catch(error) { if(!['not-found','permission-denied','invalid-argument'].includes(error.code)) throw error; }
   if(event.data?.after?.exists) await socialHub.notifyFollow(event.params.uid,event.params.targetUid);
 });
+const storyService=require('./storyDomain').createStoryService({db,HttpsError});
+exports.postStory=onCall(callable,(request)=>storyService.postStory(requireAuth(request),request.data));
+exports.deleteStory=onCall(callable,(request)=>storyService.deleteStory(requireAuth(request),request.data));
+exports.getMyStories=onCall(callable,(request)=>storyService.myStories(requireAuth(request)));
 exports.listContacts=onCall(callable,(request)=>socialHub.listContacts(requireAuth(request),request.data));
 exports.listGiftHistory=onCall(callable,(request)=>socialHub.giftHistory(requireAuth(request),request.data));
 exports.getTopGifters=onCall(callable,(request)=>socialHub.topGifters(requireAuth(request)));

@@ -3,7 +3,7 @@ import {AmiraIdentity} from '../../components/AmiraIdentity';
 import { useIsFocused } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ChevronRight, Coins, Crown, Eye, Gift, Headphones, LogOut, Pencil, Settings, ShieldCheck, Sparkles, Users } from 'lucide-react-native';
+import { ChevronRight, Coins, Crown, Eye, Gift, Headphones, Images, LogOut, Pencil, Settings, ShieldCheck, Sparkles, Users } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
 import { getCountryByCode } from '../../data/countries';
@@ -60,7 +60,7 @@ const MyProfileScreen = ({ navigation }) => {
 
     {isConsumer(user) && <Section title="REWARDS"><Row icon={Sparkles} label="My Level" detail="Your Amira Level" onPress={() => navigation.navigate('MyLevel')} /><Row icon={Gift} label="Rewards & Tasks" detail="Your rewards and Daily Check-In" onPress={() => navigation.navigate('Rewards')} /></Section>}
 
-    <Section title="SOCIAL"><Row icon={Users} label="Contacts" detail="Fans, following and friends" onPress={() => navigation.navigate('Contacts')} /><Row icon={Gift} label="Gift history" detail={approvedHost ? "Gifts you've received" : "Gifts you've sent"} onPress={() => navigation.navigate('GiftLedger')} />{approvedHost && <Row icon={Crown} label="Top supporters" detail="Who sends you the most gifts" onPress={() => navigation.navigate('Leaderboard')} />}{!approvedHost && <><Row icon={Eye} label="Who Viewed Me" detail={profileViewCount===null?'Profile views':`${profileViewCount} recent profile viewers`} onPress={() => navigation.navigate('WhoViewedMe')} /><Row icon={Crown} label="Amira VIP" detail="Explore VIP access and benefits" onPress={() => navigation.navigate('VipInfo')} /></>}</Section>
+    <Section title="SOCIAL"><Row icon={Users} label="Contacts" detail="Fans, following and friends" onPress={() => navigation.navigate('Contacts')} /><Row icon={Gift} label="Gift history" detail={approvedHost ? "Gifts you've received" : "Gifts you've sent"} onPress={() => navigation.navigate('GiftLedger')} />{approvedHost && <Row icon={Images} label="Stories and Moments" detail="Post a story that lasts 24 hours" onPress={() => navigation.navigate('MyStories')} />}{approvedHost && <Row icon={Crown} label="Top supporters" detail="Who sends you the most gifts" onPress={() => navigation.navigate('Leaderboard')} />}{!approvedHost && <><Row icon={Eye} label="Who Viewed Me" detail={profileViewCount===null?'Profile views':`${profileViewCount} recent profile viewers`} onPress={() => navigation.navigate('WhoViewedMe')} /><Row icon={Crown} label="Amira VIP" detail="Explore VIP access and benefits" onPress={() => navigation.navigate('VipInfo')} /></>}</Section>
 
     <View style={styles.opportunity}><View style={styles.opportunityIcon}><Sparkles color="white" size={25}/></View><Text style={styles.opportunityTitle}>{approvedHost ? 'Creator Connect' : creatorCopy.title}</Text><Text style={styles.opportunityText}>{creatorCopy.description}</Text><TouchableOpacity style={styles.opportunityButton} disabled={creatorState==='pending'} onPress={()=>approvedHost?navigation.navigate('Connect'):navigation.navigate('HostApplication')}><Text style={styles.opportunityButtonText}>{approvedHost ? 'Open Connect' : creatorCopy.cta}</Text><ChevronRight color="white" size={18}/></TouchableOpacity></View>
 
