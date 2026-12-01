@@ -230,3 +230,13 @@ test('sender is asked before an off-app message goes out and can edit or send an
  expect(mockMessaging.sendText.mock.calls[0][1]).toBe("let's move off the app");
  screen.unmount();
 });
+test('incoming translated message shows the translation with a way back to the original',async()=>{
+ mockMessaging.subscribeMessages.mockImplementation((id,cb)=>{cb(mockMessages);return()=>{};});
+ mockMessages=[{id:'t1',senderId:'h',text:'Bonjour',translation:{lang:'en',from:'fr',text:'Hello'}}];
+ const screen=await open();
+ expect(screen.getByText('Hello')).toBeTruthy();
+ expect(screen.getByText('Translated from French · Show original')).toBeTruthy();
+ fireEvent.press(screen.getByLabelText('Show original message'));
+ expect(screen.getByText('Bonjour')).toBeTruthy();
+ screen.unmount();
+});
