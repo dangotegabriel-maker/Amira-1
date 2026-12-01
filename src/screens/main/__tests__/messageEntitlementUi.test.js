@@ -23,6 +23,7 @@ jest.mock('../../../services/messagingService',()=>({messagingService:mockMessag
 jest.mock('../../../services/blockService',()=>({blockService:{getRelationship:jest.fn(async()=>({blocked:false})),block:jest.fn(),unblock:jest.fn()}}));
 jest.mock('../../../services/reportService',()=>({reportService:{}}));
 jest.mock('../../../components/ReportUserModal',()=>()=>null);
+jest.mock('../../../services/conversationPrefsService',()=>({conversationPrefsService:{subscribe:()=>()=>{},update:jest.fn()}}));
 jest.mock('../../../components/GiftTray',()=>({visible})=>visible?require('react').createElement(require('react-native').Text,null,'Authoritative Gift Tray'):null);
 jest.mock('lucide-react-native',()=>({MoreVertical:()=>null,Send:()=>null,Video:()=>null,Gift:()=>null}));
 const Chat=require('../ChatDetailScreen').default;
@@ -154,12 +155,12 @@ test('chat block is single-flight and unblock reloads both sides instead of gran
  const service=require('../../../services/blockService').blockService;
  let resolve;service.block.mockReturnValueOnce(new Promise(done=>{resolve=done;}));service.unblock.mockResolvedValueOnce(undefined);
  const screen=await open();
- const openActions=()=>{const header=render(navigation.setOptions.mock.calls.at(-1)[0].headerRight());fireEvent.press(header.UNSAFE_getAllByType(require('react-native').TouchableOpacity).at(-1));return Alert.alert.mock.calls.at(-1)[2];};
- const block=openActions().find(action=>action.text==='Block').onPress;
+ const openActions=()=>{const header=render(navigation.setOptions.mock.calls.at(-1)[0].headerRight());act(()=>fireEvent.press(header.getByLabelText('Chat options')));return label=>screen.UNSAFE_getAllByProps({accessibilityLabel:label}).find(node=>typeof node.props.onPress==='function').props.onPress;};
+ const block=openActions()('Block');
  act(()=>{block();block();});expect(service.block).toHaveBeenCalledTimes(1);
  await act(async()=>resolve());
  service.getRelationship.mockResolvedValueOnce({blockedByMe:false,blockedMe:true,blocked:true});
- const unblock=openActions().find(action=>action.text==='Unblock').onPress;
+ const unblock=openActions()('Unblock');
  await act(async()=>unblock());expect(service.unblock).toHaveBeenCalledTimes(1);
  expect(screen.queryByPlaceholderText('Type a message...')).toBeNull();
 });
@@ -188,4 +189,30 @@ test('composer removes bottom safe inset while keyboard is visible and message v
  expect(StyleSheet.flatten(screen.getByTestId('chat-composer').props.style).paddingBottom).toBe(10);
  expect(StyleSheet.flatten(screen.UNSAFE_getByType(FlatList).props.style).flex).toBe(1);
  screen.unmount();
+});
+
+test('incoming off-app payment request shows a safety tip with report, and it can be dismissed',async()=>{
+ mockMessaging.subscribeMessages.mockImplementation((id,cb)=>{cb(mockMessages);return()=>{};});
+ mockMessages=[{id:'a',senderId:'h',text:'send me momo first 0241234567'}];
+ const screen=await open();
+ expect(screen.getByText(/never send money outside Amira/)).toBeTruthy();
+ fireEvent.press(screen.getByLabelText('Dismiss safety tip'));
+ expect(screen.queryByText(/never send money outside Amira/)).toBeNull();
+});
+
+test('own risky message does not trigger the safety tip',async()=>{
+ mockMessaging.subscribeMessages.mockImplementation((id,cb)=>{cb(mockMessages);return()=>{};});
+ mockMessages=[{id:'a',senderId:'c',text:'whatsapp me'}];
+ const screen=await open();
+ expect(screen.queryByText(/Stay safe/)).toBeNull();
+});
+
+test('chat options pin the conversation for this user only',async()=>{
+ const prefs=require('../../../services/conversationPrefsService').conversationPrefsService;
+ prefs.update.mockResolvedValueOnce({pinned:true,muted:false,clearedAtMs:0});
+ const screen=await open();
+ const header=render(navigation.setOptions.mock.calls.at(-1)[0].headerRight());
+ act(()=>fireEvent.press(header.getByLabelText('Chat options')));
+ await act(async()=>screen.UNSAFE_getAllByProps({accessibilityLabel:'Pin chat'}).find(node=>typeof node.props.onPress==='function').props.onPress());
+ expect(prefs.update).toHaveBeenCalledWith('c__h',expect.objectContaining({pinned:false}),{pinned:true});
 });

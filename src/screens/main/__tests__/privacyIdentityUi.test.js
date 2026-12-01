@@ -16,6 +16,7 @@ jest.mock('../../../services/blockService',()=>({blockService:mockBlock}));
 jest.mock('../../../services/callService',()=>({callService:mockCall}));
 jest.mock('../../../services/callHistoryService',()=>({callHistoryService:mockHistory}));
 jest.mock('../../../services/messagingService',()=>({messagingService:{subscribeInbox:(...args)=>mockInboxSubscribe(...args)}}));
+jest.mock('../../../services/conversationPrefsService',()=>({conversationPrefsService:{subscribeAll:()=>()=>{}}}));
 jest.mock('../../../services/noticeService',()=>({noticeService:{subscribe:(...args)=>mockNoticesSubscribe(...args),markRead:mockNoticeRead}}));
 jest.mock('../../../services/presenceService',()=>({presenceService:{get:async()=>null,isOnline:()=>false}}));
 jest.mock('lucide-react-native',()=>({Bell:()=>null,MessageCircle:()=>null,Phone:()=>null}));

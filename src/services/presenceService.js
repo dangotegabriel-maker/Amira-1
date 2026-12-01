@@ -3,6 +3,8 @@ import { AppState } from 'react-native';
 import { auth, db } from './firebaseService';
 import { isPresenceFresh, PRESENCE_FRESHNESS_MS } from '../utils/socialDomain';
 let owner = null;
+// Refresh well inside the freshness window so an open app never reads as offline.
+export const PRESENCE_HEARTBEAT_MS = 60 * 1000;
 export const presenceService = {
   freshnessMs: PRESENCE_FRESHNESS_MS, isOnline: isPresenceFresh,
   start: session => {
@@ -17,14 +19,20 @@ export const presenceService = {
       setDoc(doc(db, 'presence', authUser.uid), { uid: authUser.uid, state,
         lastSeenAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
     };
+    const setHeartbeat = online => {
+      if (token.heartbeat) { clearInterval(token.heartbeat); token.heartbeat = null; }
+      if (online && current()) token.heartbeat = setInterval(() => write('online'), PRESENCE_HEARTBEAT_MS);
+    };
+    const apply = state => { const online = state === 'active'; write(online ? 'online' : 'offline'); setHeartbeat(online); };
     token.stop = () => {
       if (!token.active) return;
+      setHeartbeat(false);
       write('offline'); token.active = false; token.subscription?.remove();
       if (owner === token) owner = null;
     };
     owner = token;
-    write(AppState.currentState === 'active' ? 'online' : 'offline');
-    token.subscription = AppState.addEventListener('change', state => write(state === 'active' ? 'online' : 'offline'));
+    apply(AppState.currentState);
+    token.subscription = AppState.addEventListener('change', apply);
     return token.stop;
   },
   stop: () => owner?.stop(),

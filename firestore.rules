@@ -86,6 +86,14 @@ service cloud.firestore {
         allow create, delete: if admin();
         allow update: if admin() || (owns(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']) && request.resource.data.isRead == true);
       }
+      // Per-user inbox preferences: pin, mute and "clear history" never touch the shared conversation.
+      match /conversationPrefs/{conversationId} {
+        allow read, delete: if owns(uid);
+        allow create, update: if owns(uid) && conversationId.matches('^[A-Za-z0-9_-]+__[A-Za-z0-9_-]+$') && uid in conversationId.split('__')
+          && request.resource.data.keys().hasOnly(['pinned', 'muted', 'clearedAtMs', 'updatedAt'])
+          && request.resource.data.get('pinned', false) is bool && request.resource.data.get('muted', false) is bool
+          && request.resource.data.get('clearedAtMs', 0) is int && request.resource.data.updatedAt == request.time;
+      }
       match /entitlements/{entitlementId} {
         allow read: if owns(uid);
         allow write: if admin();
@@ -123,6 +131,17 @@ service cloud.firestore {
       }
     }
 
+    match /supportTickets/{ticketId} {
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid', 'category', 'message', 'contactConsent', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open' && request.resource.data.createdAt == request.time
+        && request.resource.data.category in ['account', 'payment', 'call', 'safety', 'host', 'feedback', 'other']
+        && request.resource.data.message is string && request.resource.data.message.size() >= 10 && request.resource.data.message.size() <= 2000
+        && request.resource.data.contactConsent is bool;
+      allow get: if signedIn() && resource.data.uid == request.auth.uid;
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update, delete: if admin();
+    }
+    match /accountDeletionRequests/{uid} { allow read, write: if false; }
     match /reports/{reportId} {
       allow create: if signedIn() && request.resource.data.reporterId == request.auth.uid && request.resource.data.reportedUserId != request.auth.uid && request.resource.data.status == 'submitted' && request.resource.data.createdAt == request.time;
       allow read: if admin();

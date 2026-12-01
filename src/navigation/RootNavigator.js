@@ -29,6 +29,8 @@ import EditProfileScreen from '../screens/main/EditProfileScreen';
 import RechargeHubScreen from '../screens/main/RechargeHubScreen';
 import LeaderboardScreen from '../screens/main/LeaderboardScreen';
 import GiftLedgerScreen from '../screens/main/GiftLedgerScreen';
+import ContactsScreen from '../screens/main/ContactsScreen';
+import CommunityGuidelinesScreen from '../screens/main/CommunityGuidelinesScreen';
 import CallSummaryScreen from '../screens/main/CallSummaryScreen';
 import HelpSupportScreen from '../screens/main/HelpSupportScreen';
 import PaymentScreen from '../screens/main/PaymentScreen';
@@ -106,8 +108,10 @@ const RootNavigator = () => {
           {!approvedHost && <Stack.Screen name="Payment" component={PaymentScreen} />}
           <Stack.Screen name="StoryViewer" component={StoryViewerScreen} />
           <Stack.Screen name="Moments" component={MomentsScreen} options={{ headerShown: true, title: 'Moments' }} />
-          <Stack.Screen name="Leaderboard" component={LeaderboardScreen} options={{ headerShown: true, title: 'Leaderboard' }} />
-          {!approvedHost && <Stack.Screen name="GiftLedger" component={GiftLedgerScreen} options={{ headerShown: false }} />}
+          <Stack.Screen name="Leaderboard" component={LeaderboardScreen} options={{ headerShown: true, title: approvedHost ? 'Top Supporters' : 'Supporters' }} />
+          <Stack.Screen name="Contacts" component={ContactsScreen} options={{ headerShown: true, title: 'Contacts' }} />
+          <Stack.Screen name="CommunityGuidelines" component={CommunityGuidelinesScreen} options={{ headerShown: true, title: 'Community Rules' }} />
+          <Stack.Screen name="GiftLedger" component={GiftLedgerScreen} options={{ headerShown: false }} />
           <Stack.Screen name="CallSummary" component={CallSummaryScreen} />
           <Stack.Screen name="HelpSupport" component={HelpSupportScreen} options={{ headerShown: true, title: 'Help & Support' }} />
           {!approvedHost && <Stack.Screen name="HostApplication" component={HostApplicationScreen} />}
