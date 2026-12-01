@@ -17,7 +17,7 @@ jest.mock('../../../services/firebaseService', () => ({ authService: { signOut: 
 jest.mock('../../../services/socketService', () => ({ socketService: {} }));
 jest.mock('../../../services/profileViewService', () => ({ profileViewService: { getAggregateCount: async () => 0 } }));
 jest.mock('../../../services/hostApplicationService', () => ({ hostApplicationService: { getApplication: async () => null } }));
-jest.mock('lucide-react-native', () => Object.fromEntries(['ChevronRight', 'Coins', 'Crown', 'Eye', 'Gift', 'Headphones', 'LogOut', 'Settings', 'ShieldCheck', 'Sparkles', 'Users'].map((key) => [key, () => null])));
+jest.mock('lucide-react-native', () => Object.fromEntries(['ChevronRight', 'Coins', 'Crown', 'Eye', 'Gift', 'Headphones', 'LogOut', 'Pencil', 'Settings', 'ShieldCheck', 'Sparkles', 'Users'].map((key) => [key, () => null])));
 const RewardsScreen = require('../RewardsScreen').default;
 const MyProfileScreen = require('../MyProfileScreen').default;
 const balances = { freeMessages: 0, freeVideoSeconds: 10, quickMatchCount: 0 };
@@ -76,7 +76,7 @@ test.each(['consumer', 'host'])('Profile rewards entry is scoped correctly for %
     expect(navigation.navigate).toHaveBeenCalledWith('Rewards');
   } else {
     expect(screen.getByText('Earnings')).toBeTruthy();
-    expect(screen.queryByText('AMIRA CREDITS')).toBeNull();
+    expect(screen.queryByText('Credits')).toBeNull();
   }
   screen.unmount();
 });
@@ -85,13 +85,13 @@ test.each(['consumer', 'host'])('Profile rewards entry is scoped correctly for %
 test.each(['submitted','pending','under_review'])('%s applicant keeps Consumer Profile entries',async(status)=>{
  mockUser={uid:'p',role:'host',hostStatus:{isApproved:false,hasApplied:true,verificationStatus:status}};
  const screen=render(<MyProfileScreen navigation={{navigate:jest.fn()}}/>);await flush();
- for(const text of ['AMIRA CREDITS','Rewards & Tasks','Who Viewed Me','Amira VIP','Application Under Review'])expect(screen.getByText(text)).toBeTruthy();
+ for(const text of ['Credits','Rewards & Tasks','Who Viewed Me','Amira VIP','Application Under Review'])expect(screen.getByText(text)).toBeTruthy();
  expect(screen.queryByText('Earnings')).toBeNull();screen.unmount();
 });
 test('approved Profile hides consumer shortcuts despite historical Consumer data',async()=>{
  mockUser={uid:'h',role:'consumer',hostStatus:{isApproved:true},wallet:{creditBalance:123},vip:{tier:'VIP_3',status:'active'}};
  const screen=render(<MyProfileScreen navigation={{navigate:jest.fn()}}/>);await flush();
- for(const text of ['AMIRA CREDITS','Recharge','Rewards & Tasks','Who Viewed Me','Amira VIP','Switch back to Consumer'])expect(screen.queryByText(text)).toBeNull();
+ for(const text of ['Credits','Recharge','Rewards & Tasks','Who Viewed Me','Amira VIP','Switch back to Consumer'])expect(screen.queryByText(text)).toBeNull();
  expect(screen.getByText('Earnings')).toBeTruthy();expect(screen.getByText('Fans, following and friends')).toBeTruthy();expect(screen.getByText('Top supporters')).toBeTruthy();screen.unmount();
  const rewards=render(<RewardsScreen/>);await flush();expect(rewards.toJSON()).toBeNull();expect(mockRewards.getDashboard).not.toHaveBeenCalled();rewards.unmount();
 });

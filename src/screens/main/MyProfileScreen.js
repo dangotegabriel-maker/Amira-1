@@ -3,7 +3,7 @@ import {AmiraIdentity} from '../../components/AmiraIdentity';
 import { useIsFocused } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ChevronRight, Coins, Crown, Eye, Gift, Headphones, LogOut, Settings, ShieldCheck, Sparkles, Users } from 'lucide-react-native';
+import { ChevronRight, Coins, Crown, Eye, Gift, Headphones, LogOut, Pencil, Settings, ShieldCheck, Sparkles, Users } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
 import { getCountryByCode } from '../../data/countries';
@@ -14,9 +14,9 @@ import { CREATOR_CARD_COPY, getCreatorCardState } from '../../utils/creatorAppli
 
 const Row = ({ icon: Icon, label, detail, onPress, destructive = false }) => (
   <TouchableOpacity style={styles.row} onPress={onPress}>
-    <View style={styles.rowIcon}><Icon color={destructive ? '#DC2626' : COLORS.primary} size={21} /></View>
+    <View style={[styles.rowIcon, destructive && styles.rowIconDanger]}><Icon color={destructive ? '#B91C1C' : COLORS.primary} size={18} /></View>
     <View style={styles.rowText}><Text style={[styles.rowLabel, destructive && { color: '#DC2626' }]}>{label}</Text>{detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}</View>
-    <ChevronRight color="#B5B5BC" size={20} />
+    <ChevronRight color="#8A8290" size={18} />
   </TouchableOpacity>
 );
 
@@ -42,12 +42,18 @@ const MyProfileScreen = ({ navigation }) => {
   return <ScrollView style={styles.container} contentContainerStyle={styles.content}>
     <View style={styles.profileCard}>
       {user?.profilePic ? <Image source={{ uri: user.profilePic }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarPlaceholder]}><Text style={styles.avatarLetter}>{user?.username?.slice(0, 1)?.toUpperCase() || 'A'}</Text></View>}
-      <Text style={styles.name}>{user?.username || 'Amira User'}</Text>
-      <Text style={styles.country}>{country?.flag || ''} {user?.countryName || country?.name || 'Country not set'}</Text>
-      <AmiraIdentity own uid={user?.uid}/><TouchableOpacity style={styles.edit} onPress={() => navigation.navigate('EditProfile')}><Text style={styles.editText}>Edit Profile</Text></TouchableOpacity>
+      <View style={styles.identity}>
+        <Text style={styles.name} numberOfLines={1}>{user?.username || 'Amira User'}</Text>
+        <Text style={styles.country}>{country?.flag || ''} {user?.countryName || country?.name || 'Country not set'}</Text>
+        <AmiraIdentity own uid={user?.uid}/>
+      </View>
+      <TouchableOpacity accessibilityLabel="Edit Profile" style={styles.edit} onPress={() => navigation.navigate('EditProfile')}><Pencil color={COLORS.text} size={18}/></TouchableOpacity>
     </View>
 
-    {!approvedHost && <View style={styles.creditsCard}><Text style={styles.creditsLabel}>AMIRA CREDITS</Text><View style={styles.balanceRow}><Coins color="#FACC15" size={30} /><Text style={styles.balance}>{(user?.wallet?.creditBalance || 0).toLocaleString()}</Text></View><TouchableOpacity style={styles.recharge} onPress={() => navigation.navigate('RechargeHub')}><Text style={styles.rechargeText}>Recharge</Text></TouchableOpacity></View>}
+    {!approvedHost && <View style={styles.walletRow}>
+      <TouchableOpacity style={styles.creditsCard} onPress={() => navigation.navigate('RechargeHub')} accessibilityLabel={`Credits ${(user?.wallet?.creditBalance || 0).toLocaleString()}, Recharge`}><Text style={styles.creditsLabel}>Credits</Text><View style={styles.balanceRow}><Coins color="white" size={22} /><Text style={styles.balance}>{(user?.wallet?.creditBalance || 0).toLocaleString()}</Text></View><Text style={styles.rechargeText}>Recharge</Text></TouchableOpacity>
+      <TouchableOpacity style={styles.vipCard} onPress={() => navigation.navigate('VipInfo')}><Text style={styles.vipLabel}>VIP</Text><Crown color="#FDE68A" size={24} style={{marginTop:10}}/><Text style={styles.vipCta}>See benefits</Text></TouchableOpacity>
+    </View>}
 
     {!approvedHost && <Row icon={Coins} label="Credit history" detail="View Credit transactions" onPress={() => navigation.navigate('Wallet')} />}
     {approvedHost && <Section title="CREATOR"><Row icon={Coins} label="Earnings" detail="View pending earnings" onPress={() => navigation.navigate('HostEarnings')} /></Section>}
@@ -71,9 +77,9 @@ const MyProfileScreen = ({ navigation }) => {
 
 const Section = ({ title, children }) => <View style={styles.section}><Text style={styles.sectionTitle}>{title}</Text><View style={styles.sectionCard}>{children}</View></View>;
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF7F8' }, content: { paddingBottom: 110 }, profileCard: { backgroundColor: 'white', alignItems: 'center', paddingTop: 64, paddingBottom: 24, paddingHorizontal: 20 }, avatar: { width: 104, height: 104, borderRadius: 52 }, avatarPlaceholder: { backgroundColor: '#E9D5FF', justifyContent: 'center', alignItems: 'center' }, avatarLetter: { color: '#7C3AED', fontSize: 42, fontWeight: '900' }, name: { color: COLORS.text, fontSize: 25, fontWeight: '900', marginTop: 13 }, country: { color: COLORS.textSecondary, marginTop: 5 }, edit: { borderWidth: 1, borderColor: '#DDD', borderRadius: 18, paddingHorizontal: 20, paddingVertical: 9, marginTop: 14 }, editText: { color: COLORS.text, fontWeight: '800' },
-  creditsCard: { backgroundColor: '#241532', margin: 16, borderRadius: 22, padding: 22 }, creditsLabel: { color: '#C4B5FD', fontWeight: '900', letterSpacing: 1 }, balanceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 13 }, balance: { color: 'white', fontSize: 35, fontWeight: '900' }, recharge: { backgroundColor: COLORS.primary, minHeight: 48, borderRadius: 24, justifyContent: 'center', alignItems: 'center' }, rechargeText: { color: 'white', fontWeight: '900', fontSize: 16 },
-  section: { marginHorizontal: 16, marginTop: 14 }, sectionTitle: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '900', marginLeft: 5, marginBottom: 7, letterSpacing: 0.6 }, sectionCard: { backgroundColor: 'white', borderRadius: 18, overflow: 'hidden' }, row: { minHeight: 68, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E9E9ED' }, rowIcon: { width: 38 }, rowText: { flex: 1 }, rowLabel: { color: COLORS.text, fontSize: 16, fontWeight: '800' }, rowDetail: { color: COLORS.textSecondary, fontSize: 12, marginTop: 3, textTransform: 'capitalize' },
-  opportunity:{marginHorizontal:16,marginTop:18,borderRadius:22,padding:20,backgroundColor:'#241532'},opportunityIcon:{width:44,height:44,borderRadius:15,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},opportunityTitle:{color:'white',fontSize:21,fontWeight:'900',marginTop:14},opportunityText:{color:'#DDD6E8',lineHeight:20,marginTop:6},opportunityButton:{alignSelf:'flex-start',minHeight:43,borderRadius:22,backgroundColor:COLORS.primary,paddingHorizontal:17,marginTop:16,flexDirection:'row',alignItems:'center',gap:4},opportunityButtonText:{color:'white',fontWeight:'900'},invite:{marginHorizontal:16,marginTop:14,backgroundColor:'white',borderRadius:20,padding:17,flexDirection:'row',alignItems:'center',gap:12},inviteBody:{flex:1},inviteTitle:{fontSize:17,fontWeight:'900',color:COLORS.text},inviteText:{fontSize:12,color:COLORS.textSecondary,lineHeight:17,marginTop:3},inviteCta:{color:COLORS.primary,fontWeight:'900',fontSize:12},
+  container: { flex: 1, backgroundColor: COLORS.background }, content: { paddingBottom: 110 }, profileCard: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 60, paddingBottom: 8, paddingHorizontal: 16 }, avatar: { width: 72, height: 72, borderRadius: 36 }, avatarPlaceholder: { backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center' }, avatarLetter: { color: 'white', fontSize: 30, fontWeight: '900' }, identity: { flex: 1, minWidth: 0 }, name: { color: COLORS.text, fontSize: 21, fontWeight: '900' }, country: { color: COLORS.textSecondary, marginTop: 2, fontSize: 13 }, edit: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.surface, alignItems: 'center', justifyContent: 'center' }, editText: { color: COLORS.text, fontWeight: '800' },
+  walletRow: { flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 12 }, creditsCard: { flex: 1, backgroundColor: COLORS.primary, borderRadius: 16, padding: 14 }, creditsLabel: { color: 'white', fontWeight: '700', fontSize: 13, opacity: 0.92 }, balanceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 6 }, balance: { color: 'white', fontSize: 24, fontWeight: '900' }, rechargeText: { color: 'white', fontWeight: '800', fontSize: 12 }, vipCard: { flex: 1, backgroundColor: COLORS.plum, borderRadius: 16, padding: 14 }, vipLabel: { color: 'white', fontWeight: '700', fontSize: 13, opacity: 0.85 }, vipCta: { color: '#C9BCFF', fontWeight: '800', fontSize: 12, marginTop: 8 }, recharge: {},
+  section: { marginHorizontal: 16, marginTop: 16 }, sectionTitle: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '800', marginLeft: 4, marginBottom: 6, letterSpacing: 0.6 }, sectionCard: { backgroundColor: COLORS.surface, borderRadius: 16, overflow: 'hidden' }, row: { minHeight: 58, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: COLORS.divider }, rowIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' }, rowIconDanger: { backgroundColor: '#FDECEC' }, rowText: { flex: 1 }, rowLabel: { color: COLORS.text, fontSize: 15, fontWeight: '700' }, rowDetail: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
+  opportunity:{marginHorizontal:16,marginTop:18,borderRadius:18,padding:18,backgroundColor:COLORS.plum},opportunityIcon:{width:42,height:42,borderRadius:14,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},opportunityTitle:{color:'white',fontSize:19,fontWeight:'900',marginTop:12},opportunityText:{color:'#DDD6E8',lineHeight:20,marginTop:6},opportunityButton:{alignSelf:'flex-start',minHeight:44,borderRadius:22,backgroundColor:COLORS.primary,paddingHorizontal:17,marginTop:14,flexDirection:'row',alignItems:'center',gap:4},opportunityButtonText:{color:'white',fontWeight:'800'},invite:{marginHorizontal:16,marginTop:14,backgroundColor:COLORS.surface,borderRadius:16,padding:16,flexDirection:'row',alignItems:'center',gap:12},inviteBody:{flex:1},inviteTitle:{fontSize:16,fontWeight:'800',color:COLORS.text},inviteText:{fontSize:12,color:COLORS.textSecondary,lineHeight:17,marginTop:3},inviteCta:{color:COLORS.primary,fontWeight:'800',fontSize:13},
 });
 export default MyProfileScreen;
