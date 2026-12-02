@@ -234,7 +234,7 @@ const HostApplicationScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F7F9' }, center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  container: { flex: 1, backgroundColor: '#FFF7F8' }, center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: { paddingTop: 52, paddingHorizontal: 18, paddingBottom: 14, backgroundColor: 'white', flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerTitle: { color: COLORS.text, fontSize: 20, fontWeight: '900' }, progress: { color: COLORS.textSecondary, marginTop: 2 },
   content: { padding: 20, paddingBottom: 120 }, label: { color: COLORS.text, fontWeight: '800', marginTop: 16, marginBottom: 7 },

@@ -134,6 +134,19 @@ exports.onFollowFriendship=onDocumentWritten({region,document:'users/{uid}/follo
   catch(error) { if(!['not-found','permission-denied','invalid-argument'].includes(error.code)) throw error; }
   if(event.data?.after?.exists) await socialHub.notifyFollow(event.params.uid,event.params.targetUid);
 });
+const storyService=require('./storyDomain').createStoryService({db,HttpsError});
+exports.postStory=onCall(callable,(request)=>storyService.postStory(requireAuth(request),request.data));
+exports.deleteStory=onCall(callable,(request)=>storyService.deleteStory(requireAuth(request),request.data));
+exports.getMyStories=onCall(callable,(request)=>storyService.myStories(requireAuth(request)));
+const {onDocumentCreated}=require('firebase-functions/v2/firestore');
+const translation=require('./translationDomain');
+const chatTranslator=translation.createChatTranslator({db,FieldValue,translate:translation.googleTranslate({projectId:process.env.GCLOUD_PROJECT||process.env.GCP_PROJECT,getToken:async()=>(await require('firebase-admin/app').applicationDefault().getAccessToken()).access_token})});
+// Best effort: a failed translation never blocks or retries the message itself.
+exports.translateChatMessage=onDocumentCreated({region,document:'conversations/{conversationId}/messages/{messageId}'},async(event)=>{
+  try{await chatTranslator.translateNewMessage(event.params.conversationId,event.params.messageId,event.data?.data());}
+  catch(error){console.warn('Chat translation skipped',error?.message||error);}
+});
+exports.setChatLanguage=onCall(callable,async(request)=>{const uid=requireAuth(request);try{return await chatTranslator.setChatLanguage(uid,request.data);}catch(_){throw new HttpsError('invalid-argument','Choose a supported language.');}});
 exports.listContacts=onCall(callable,(request)=>socialHub.listContacts(requireAuth(request),request.data));
 exports.listGiftHistory=onCall(callable,(request)=>socialHub.giftHistory(requireAuth(request),request.data));
 exports.getTopGifters=onCall(callable,(request)=>socialHub.topGifters(requireAuth(request)));

@@ -37,6 +37,8 @@ import PaymentScreen from '../screens/main/PaymentScreen';
 import PaymentMethodScreen from '../screens/main/PaymentMethodScreen';
 import StoryViewerScreen from '../screens/main/StoryViewerScreen';
 import MomentsScreen from '../screens/main/MomentsScreen';
+import MyStoriesScreen from '../screens/main/MyStoriesScreen';
+import ChatLanguageScreen from '../screens/main/ChatLanguageScreen';
 import CountrySetupScreen from '../screens/onboarding/CountrySetupScreen';
 import HostApplicationScreen from '../screens/host/HostApplicationScreen';
 import FollowingScreen from '../screens/main/FollowingScreen';
@@ -108,6 +110,8 @@ const RootNavigator = () => {
           {!approvedHost && <Stack.Screen name="Payment" component={PaymentScreen} />}
           <Stack.Screen name="StoryViewer" component={StoryViewerScreen} />
           <Stack.Screen name="Moments" component={MomentsScreen} options={{ headerShown: true, title: 'Moments' }} />
+          <Stack.Screen name="ChatLanguage" component={ChatLanguageScreen} options={{ headerShown: true, title: 'Chat language' }} />
+          {isApprovedHost(user) && <Stack.Screen name="MyStories" component={MyStoriesScreen} options={{ headerShown: true, title: 'Stories and Moments' }} />}
           <Stack.Screen name="Leaderboard" component={LeaderboardScreen} options={{ headerShown: true, title: approvedHost ? 'Top Supporters' : 'Supporters' }} />
           <Stack.Screen name="Contacts" component={ContactsScreen} options={{ headerShown: true, title: 'Contacts' }} />
           <Stack.Screen name="CommunityGuidelines" component={CommunityGuidelinesScreen} options={{ headerShown: true, title: 'Community Rules' }} />

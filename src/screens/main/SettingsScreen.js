@@ -6,6 +6,7 @@ import { useUser } from '../../context/UserContext';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
 import { socialHubService } from '../../services/socialHubService';
+import { LANGUAGE_NAMES, chatLanguageFor } from '../../utils/chatLanguages';
 
 const UnavailableRow = ({ label }) => (
   <View style={[styles.item, styles.disabled]} accessibilityLabel={`${label}, not available yet`} accessibilityState={{ disabled: true }}>
@@ -21,7 +22,7 @@ const LinkRow = ({ label, detail, onPress, danger }) => (
 );
 
 const SettingsScreen = ({ navigation }) => {
-  const { terminateSession } = useUser();
+  const { terminateSession, user } = useUser();
   const current = useSessionGuard();
   const runAction = useActionLock(current);
   const [deletion, setDeletion] = useState('unknown');
@@ -49,6 +50,7 @@ const SettingsScreen = ({ navigation }) => {
 
   return <ScrollView style={styles.container}>
     <View style={styles.section}><Text style={styles.sectionTitle}>ACCOUNT</Text><View style={styles.itemList}><UnavailableRow label="Update Phone Number" /><UnavailableRow label="Email & Password" /></View></View>
+    <View style={styles.section}><Text style={styles.sectionTitle}>CHAT</Text><View style={styles.itemList}><LinkRow label="Chat language" detail={`${LANGUAGE_NAMES[chatLanguageFor(user)] || 'English'}${user?.autoTranslate === false ? ' · translation off' : ' · translate messages on'}`} onPress={() => navigation.navigate('ChatLanguage')} /></View></View>
     <View style={styles.section}><Text style={styles.sectionTitle}>PRIVACY</Text><View style={styles.itemList}><TouchableOpacity accessibilityLabel="Open Blocked Users" style={styles.item} onPress={() => navigation.navigate('BlockedUsers')}><Text style={styles.itemText}>Block List</Text><ChevronRight color="#B5B5BC" size={20} /></TouchableOpacity><LinkRow label="Community rules" detail="What is allowed and how to stay safe" onPress={() => navigation.navigate('CommunityGuidelines')} /></View></View>
     <View style={styles.section}><Text style={styles.sectionTitle}>SUPPORT</Text><View style={styles.itemList}><LinkRow label="Help & Customer Service" detail="FAQ, report a problem, send feedback" onPress={() => navigation.navigate('HelpSupport')} /></View></View>
     <View style={styles.section}><Text style={styles.sectionTitle}>DATA</Text><View style={styles.itemList}>{deletion === 'pending'
@@ -59,7 +61,7 @@ const SettingsScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F8F8' }, section: { marginTop: 25 }, sectionTitle: { fontSize: 13, fontWeight: 'bold', color: COLORS.textSecondary, marginLeft: 20, marginBottom: 10 },
+  container: { flex: 1, backgroundColor: COLORS.background }, section: { marginTop: 25 }, sectionTitle: { fontSize: 13, fontWeight: 'bold', color: COLORS.textSecondary, marginLeft: 20, marginBottom: 10 },
   itemList: { backgroundColor: 'white', borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#EEE' }, item: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#F5F5F5' },
   disabled: { opacity: 0.62 }, itemText: { fontSize: 16, color: COLORS.text }, danger: { color: '#E5484D' }, detail: { color: COLORS.textSecondary, fontSize: 12, marginTop: 3 }, logoutBtn: { backgroundColor: 'white', marginTop: 40, padding: 18, alignItems: 'center', borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#EEE' }, logoutText: { color: '#FF3B30', fontWeight: 'bold', fontSize: 16 },
 });

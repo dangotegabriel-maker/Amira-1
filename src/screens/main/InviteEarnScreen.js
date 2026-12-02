@@ -12,7 +12,7 @@ const InviteEarnScreen = () => (
 );
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F7F9', alignItems: 'center', justifyContent: 'center', padding: 32 },
+  container: { flex: 1, backgroundColor: '#FFF7F8', alignItems: 'center', justifyContent: 'center', padding: 32 },
   icon: { width: 76, height: 76, borderRadius: 38, backgroundColor: '#FCE7F3', alignItems: 'center', justifyContent: 'center' },
   title: { color: COLORS.text, fontSize: 26, fontWeight: '900', marginTop: 18 },
   body: { color: COLORS.textSecondary, fontSize: 16, lineHeight: 23, marginTop: 10, textAlign: 'center' },

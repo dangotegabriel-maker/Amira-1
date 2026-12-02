@@ -81,6 +81,6 @@ export const MessageActivityProvider = ({ children }) => {
   </Context.Provider>;
 };
 const styles = StyleSheet.create({
-  banner: { position: 'absolute', left: 12, right: 12, backgroundColor: 'white', borderColor: '#FF2D55', borderWidth: 1, borderRadius: 16, padding: 16, elevation: 8, zIndex: 100 },
-  name: { fontWeight: '800', color: '#FF2D55', marginBottom: 4 },
+  banner: { position: 'absolute', left: 12, right: 12, backgroundColor: 'white', borderColor: '#D61F4B', borderWidth: 1, borderRadius: 16, padding: 16, elevation: 8, zIndex: 100 },
+  name: { fontWeight: '800', color: '#D61F4B', marginBottom: 4 },
 });

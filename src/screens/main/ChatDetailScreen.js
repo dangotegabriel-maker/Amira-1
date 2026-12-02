@@ -37,6 +37,7 @@ import {sponsoredInviteService} from '../../services/sponsoredInviteService';
 import ChatOptionsSheet from '../../components/ChatOptionsSheet';
 import { conversationPrefsService } from '../../services/conversationPrefsService';
 import { DEFAULT_PREFS, visibleAfterClear } from '../../utils/conversationPrefs';
+import { LANGUAGE_NAMES } from '../../utils/chatLanguages';
 import { hasIncomingOffPlatformRisk, offPlatformRisk, OFF_PLATFORM_SENDER_NOTE, OFF_PLATFORM_WARNING } from '../../utils/offPlatformSafety';
 
 const toMillis = (value) => {
@@ -156,7 +157,10 @@ const ChatDetailScreen = ({ route, navigation }) => {
     { text: 'Clear', style: 'destructive', onPress: () => updatePrefs({ clearedAtMs: Date.now() }, 'Chat history not cleared') },
   ]);
   const shownMessages = visibleAfterClear(messages, prefs);
-  const riskKind = (() => { const hit = [...shownMessages].reverse().find((item) => item?.senderId && item.senderId !== user?.uid && offPlatformRisk(item.text)); return hit ? offPlatformRisk(hit.text) : null; })();
+  const riskOf = (item) => offPlatformRisk(item?.text) || offPlatformRisk(item?.translation?.text);
+  const riskKind = (() => { const hit = [...shownMessages].reverse().find((item) => item?.senderId && item.senderId !== user?.uid && riskOf(item)); return hit ? riskOf(hit) : null; })();
+  const [showOriginal, setShowOriginal] = useState(() => new Set());
+  const toggleOriginal = (id) => setShowOriginal((value) => { const next = new Set(value); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const showSafety = Boolean(riskKind) && safetyDismissed !== conversationId && hasIncomingOffPlatformRisk(shownMessages, user?.uid);
   const hostActions = isConsumer(user) && recipient?.uid === receiverId && isApprovedHost(recipient) && !blocked.blocked;
   const sponsoredAction=isApprovedHost(user)&&recipient?.uid===receiverId&&isConsumer(recipient)&&!blocked.blocked;
@@ -460,8 +464,13 @@ const ChatDetailScreen = ({ route, navigation }) => {
                     </Text>
                   )}
 
-                  {item.text}
+                  {!mine && item.translation?.text && !showOriginal.has(item.id) ? item.translation.text : item.text}
                 </Text>
+                {!mine && item.translation?.text ? (
+                  <TouchableOpacity accessibilityLabel={showOriginal.has(item.id) ? 'Show translation' : 'Show original message'} onPress={() => toggleOriginal(item.id)} hitSlop={8}>
+                    <Text style={styles.translated}>{showOriginal.has(item.id) ? 'Show translation' : `Translated${languageName(item.translation.from) ? ` from ${languageName(item.translation.from)}` : ''} · Show original`}</Text>
+                  </TouchableOpacity>
+                ) : null}
               </View>
             );
           }}
@@ -570,15 +579,18 @@ const ChatDetailScreen = ({ route, navigation }) => {
   );
 };
 
+const languageName = (code) => LANGUAGE_NAMES[code] || '';
+
 const styles = StyleSheet.create({
+  translated: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', marginTop: 5 },
   safety: { marginHorizontal: 12, marginBottom: 6, padding: 12, borderRadius: 14, backgroundColor: '#FFF4E5', borderWidth: 1, borderColor: '#FFD8A8' },
-  safetyText: { color: '#8A4B00', fontSize: 13, lineHeight: 18 },
+  safetyText: { color: '#5C2E00', fontSize: 13, lineHeight: 18 },
   safetyActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 18, marginTop: 8 },
-  safetyLink: { color: '#E5484D', fontWeight: '800' },
-  safetyDismiss: { color: '#8A4B00', fontWeight: '700' },
+  safetyLink: { color: '#9A4A00', fontWeight: '800' },
+  safetyDismiss: { color: '#5C2E00', fontWeight: '700' },
   container: {
     flex: 1,
-    backgroundColor: '#F7F7F9',
+    backgroundColor: '#FFF7F8',
   },
 
   list: {
@@ -598,26 +610,26 @@ const styles = StyleSheet.create({
   bubble: {
     maxWidth: '78%',
     paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingVertical: 10,
     borderRadius: 18,
-    marginBottom: 9,
+    marginBottom: 8,
   },
 
   mine: {
     alignSelf: 'flex-end',
     backgroundColor: COLORS.primary,
-    borderBottomRightRadius: 5,
+    borderBottomRightRadius: 6,
   },
 
   theirs: {
     alignSelf: 'flex-start',
-    backgroundColor: 'white',
-    borderBottomLeftRadius: 5,
+    backgroundColor: COLORS.surface,
+    borderBottomLeftRadius: 6,
   },
 
   body: {
     color: COLORS.text,
-    fontSize: 16,
+    fontSize: 15,
     lineHeight: 21,
   },
 
@@ -634,8 +646,10 @@ const styles = StyleSheet.create({
 
   composer: {
     flexShrink: 0,
-    backgroundColor: 'white',
-    paddingTop: 10,
+    backgroundColor: COLORS.surface,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.divider,
+    paddingTop: 8,
     paddingHorizontal: 10,
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -646,7 +660,9 @@ const styles = StyleSheet.create({
     flex: 1,
     maxHeight: 110,
     minHeight: 44,
-    backgroundColor: '#F1F1F4',
+    backgroundColor: COLORS.background,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     borderRadius: 22,
     paddingHorizontal: 15,
     paddingVertical: 11,

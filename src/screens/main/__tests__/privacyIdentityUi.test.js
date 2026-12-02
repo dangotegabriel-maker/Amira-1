@@ -19,7 +19,7 @@ jest.mock('../../../services/messagingService',()=>({messagingService:{subscribe
 jest.mock('../../../services/conversationPrefsService',()=>({conversationPrefsService:{subscribeAll:()=>()=>{}}}));
 jest.mock('../../../services/noticeService',()=>({noticeService:{subscribe:(...args)=>mockNoticesSubscribe(...args),markRead:mockNoticeRead}}));
 jest.mock('../../../services/presenceService',()=>({presenceService:{get:async()=>null,isOnline:()=>false}}));
-jest.mock('lucide-react-native',()=>({Bell:()=>null,MessageCircle:()=>null,Phone:()=>null}));
+jest.mock('lucide-react-native',()=>({Bell:()=>null,MessageCircle:()=>null,Phone:()=>null,Users:()=>null}));
 const Incoming=require('../../../components/IncomingCallCard').default;
 const Blocked=require('../BlockedUsersScreen').default;
 const Messages=require('../MessageHomeScreen').default;
@@ -67,7 +67,7 @@ test('blocked projection error is distinct from empty and can retry',async()=>{
 });
 test('Calls tab displays initial page failure with working first-page retry instead of empty history',async()=>{
  mockHistory.listPage.mockRejectedValueOnce(new Error('Offline')).mockResolvedValue({records:[historyRecord],cursor:null,hasMore:false});
- const screen=render(<Messages navigation={navigation} route={{params:{}}}/>);await act(async()=>{});fireEvent.press(screen.getByText('CALLS'));
+ const screen=render(<Messages navigation={navigation} route={{params:{}}}/>);await act(async()=>{});fireEvent.press(screen.getByText('Calls'));
  expect(screen.getByText("Couldn't load call history.")).toBeTruthy();expect(screen.queryByText('No video calls yet.')).toBeNull();
  await act(async()=>fireEvent.press(screen.getByText('Retry')));expect(mockHistory.listPage.mock.calls.slice(0,2)).toEqual([[],[]]);expect(screen.getByText('Real caller')).toBeTruthy();screen.unmount();
 });
@@ -76,7 +76,7 @@ test('older-page failure keeps rows, retries the same cursor, clears on success,
  const cursor1={id:'cursor-1'},cursor2={id:'cursor-2'};
  mockHistory.listPage.mockReset().mockResolvedValueOnce({records:[historyRecord],cursor:cursor1,hasMore:true}).mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce({records:[older],cursor:cursor2,hasMore:true}).mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce({records:[historyRecord],cursor:null,hasMore:false});
  mockIdentity.calls.mockImplementation(async ids=>ids.map(callId=>({callId,identity:{uid:'target',username:callId==='older'?'Older participant':'Current participant',profilePic:''},canInteract:true})));
- const screen=render(<Messages navigation={navigation} route={{params:{}}}/>);await act(async()=>{});fireEvent.press(screen.getByText('CALLS'));expect(screen.getByText('Current participant')).toBeTruthy();
+ const screen=render(<Messages navigation={navigation} route={{params:{}}}/>);await act(async()=>{});fireEvent.press(screen.getByText('Calls'));expect(screen.getByText('Current participant')).toBeTruthy();
  const list=()=>screen.UNSAFE_getByType(require('react-native').FlatList);
  await act(async()=>list().props.onEndReached());expect(screen.getByText('Current participant')).toBeTruthy();expect(screen.getByText('Unable to load more call history.')).toBeTruthy();
  await act(async()=>fireEvent.press(screen.getByText('Retry older calls')));expect(mockHistory.listPage.mock.calls.slice(0,3)).toEqual([[],[{cursor:cursor1}],[{cursor:cursor1}]]);expect(screen.getByText('Older participant')).toBeTruthy();expect(screen.queryByText('Unable to load more call history.')).toBeNull();
@@ -85,12 +85,12 @@ test('older-page failure keeps rows, retries the same cursor, clears on success,
 });
 test('blocked historical call contacts cannot navigate to a new chat',async()=>{
  mockHistory.listPage.mockResolvedValue({records:[historyRecord],cursor:null,hasMore:false});mockIdentity.calls.mockResolvedValue([{callId:'call',identity:{uid:'target',username:'Historical participant'},canInteract:false}]);
- const screen=render(<Messages navigation={navigation} route={{params:{}}}/>);await act(async()=>{});fireEvent.press(screen.getByText('CALLS'));expect(screen.getByText(/Video call · 3:42/)).toBeTruthy();expect(screen.queryByText(/Credits|billed|rate/i)).toBeNull();fireEvent.press(screen.getByText('Historical participant'));expect(navigation.navigate).not.toHaveBeenCalled();screen.unmount();
+ const screen=render(<Messages navigation={navigation} route={{params:{}}}/>);await act(async()=>{});fireEvent.press(screen.getByText('Calls'));expect(screen.getByText(/Video call · 3:42/)).toBeTruthy();expect(screen.queryByText(/Credits|billed|rate/i)).toBeNull();fireEvent.press(screen.getByText('Historical participant'));expect(navigation.navigate).not.toHaveBeenCalled();screen.unmount();
 });
 
 
 test('old call-history page cannot request identities or populate a replacement session',async()=>{
- let resolve;mockHistory.listPage.mockReturnValueOnce(new Promise(done=>{resolve=done;}));const screen=render(<Messages navigation={navigation} route={{params:{}}}/>);mockNewSession();screen.rerender(<Messages navigation={navigation} route={{params:{}}}/>);await act(async()=>{});mockIdentity.calls.mockClear();await act(async()=>resolve({records:[historyRecord],cursor:null,hasMore:false}));expect(mockIdentity.calls).not.toHaveBeenCalled();fireEvent.press(screen.getByText('CALLS'));expect(screen.queryByText('Real caller')).toBeNull();
+ let resolve;mockHistory.listPage.mockReturnValueOnce(new Promise(done=>{resolve=done;}));const screen=render(<Messages navigation={navigation} route={{params:{}}}/>);mockNewSession();screen.rerender(<Messages navigation={navigation} route={{params:{}}}/>);await act(async()=>{});mockIdentity.calls.mockClear();await act(async()=>resolve({records:[historyRecord],cursor:null,hasMore:false}));expect(mockIdentity.calls).not.toHaveBeenCalled();fireEvent.press(screen.getByText('Calls'));expect(screen.queryByText('Real caller')).toBeNull();
 });
 test('late unblock failure after unmount is silent',async()=>{
  const alert=jest.spyOn(require('react-native').Alert,'alert').mockImplementation(()=>{});let reject;mockBlock.unblock.mockReturnValueOnce(new Promise((_done,fail)=>{reject=fail;}));const screen=render(<Blocked/>);await act(async()=>{});act(()=>{fireEvent.press(screen.getByText('Unblock'));});screen.unmount();await act(async()=>reject(new Error('old')));expect(alert).not.toHaveBeenCalled();alert.mockRestore();
@@ -113,7 +113,7 @@ test('notice read failure is visible without local success',async()=>{
  mockNotices=[{id:'notice',title:'A notice',body:'Message',isRead:false}];mockNoticeRead.mockRejectedValueOnce(new Error('offline'));
  const alert=jest.spyOn(require('react-native').Alert,'alert').mockImplementation(()=>{});
  const screen=render(<Messages route={{params:{}}} navigation={{}}/>);await act(async()=>{});
- fireEvent.press(screen.getByText('NOTICES'));await act(async()=>fireEvent.press(screen.getByText('A notice')));
+ fireEvent.press(screen.getByText('Notices'));await act(async()=>fireEvent.press(screen.getByText('A notice')));
  expect(mockNoticeRead).toHaveBeenCalledWith('notice');expect(alert).toHaveBeenCalledWith('Notice not marked read','Please try again.');
  mockNotices=[];alert.mockRestore();
 });
@@ -123,7 +123,7 @@ test.each(['inbox','notices'])('%s failure is visible, retry cleans up, and obso
  const records=[],subscribe=kind==='inbox'?mockInboxSubscribe:mockNoticesSubscribe;
  subscribe.mockImplementation((value,error)=>{const stop=jest.fn();records.push({value,error,stop});return stop;});
  const screen=render(<Messages navigation={navigation} route={{params:{}}}/>);await act(async()=>{});
- if(kind==='notices')fireEvent.press(screen.getByText('NOTICES'));
+ if(kind==='notices')fireEvent.press(screen.getByText('Notices'));
  act(()=>records[0].error(new Error('offline')));
  expect(screen.queryByText(kind==='inbox'?'No conversations yet.':'No notices yet.')).toBeNull();
  fireEvent.press(screen.getByText('Retry updates'));
