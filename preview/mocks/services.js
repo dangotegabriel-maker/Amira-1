@@ -21,6 +21,10 @@ const EVENTS = [
 
 const PACKAGES = require('../../functions/src/creditPackages').DEFAULT_CREDIT_PACKAGES;
 const services = {
+  hostEarningsService: { subscribe: (onValue) => { setTimeout(() => onValue({ pendingCreditsEquivalent: 2480 }), 0); return () => {}; } },
+  hostPayoutService: { terms: () => later({ pesewasPerCredit: 10, minimumCredits: 500, currency: 'GHS', networks: ['MTN', 'Telecel', 'AirtelTigo'] }), list: () => later({ payouts: [{ id: 'p0', status: 'paid', amountMinor: 8000, currency: 'GHS', network: 'MTN', numberLast4: '4567' }] }) },
+  referralService: { summary: () => later({ code: 'AMR-204816', rewardCredits: 50, invited: 3, rewarded: 1, earnedCredits: 50, canEnterCode: true, enteredCode: null }) },
+  vipService: { state: () => later({ state: 'FREE', active: false }), plans: () => later({ available: true, plans: [{ planId: 'vip_3_day', amountMinor: 1500, currency: 'GHS' }, { planId: 'vip_7_day', amountMinor: 3000, currency: 'GHS' }, { planId: 'vip_30_day', amountMinor: 9000, currency: 'GHS' }] }) },
   creditWalletService: { getWallet: () => later({ totalCredits: 120 }), listPackages: () => later({ packages: Object.entries(PACKAGES).map(([id, value]) => ({ id, ...value })) }), initializeRecharge: () => later({}), verifyRecharge: () => later({}) },
   discoveryService: { getConsumersForHosts: () => later(FANS), getFollowingConsumers: () => later(FANS.slice(0, 1)), getBestMatch: (hosts, _user, skipped = []) => (hosts || []).find((item) => !skipped.includes(item.uid)) || null, getApprovedHosts: () => later(HOSTS), getNewHosts: () => later(HOSTS.slice(2)), getFollowingHosts: () => later(HOSTS.slice(0, 3)), isNewHost: () => false },
   hostProfileService: { get: (uid) => later({ ...host(uid), social: { liked: false, following: false, followers: 1240, followingCount: 12, likes: 3200 } }), setLiked: (uid, liked) => later({ liked }), hide: () => later({}) },

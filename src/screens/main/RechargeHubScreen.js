@@ -8,13 +8,9 @@ import { ChevronLeft, Coins, ShieldCheck, Smartphone, CreditCard } from 'lucide-
 import { COLORS } from '../../theme/COLORS';
 import { creditWalletService } from '../../services/creditWalletService';
 import { paystackCheckoutEnabled } from '../../utils/paymentsConfig';
+import { formatPrice } from '../../utils/formatPrice';
 
 
-export const formatPrice = (amountMinor, currency) => {
-  const major = (Number(amountMinor) || 0) / 100;
-  const symbol = currency === 'GHS' ? 'GH₵' : `${currency} `;
-  return `${symbol}${major % 1 === 0 ? major.toFixed(0) : major.toFixed(2)}`;
-};
 
 const notPaidYet = (error) => /verif|not.*success|Provider did not/i.test(error?.message || '');
 

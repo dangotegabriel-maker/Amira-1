@@ -129,8 +129,11 @@ exports.paystackWebhook=onRequest({region,secrets:[PAYSTACK_SECRET_KEY]},async(r
   if(req.method!=='POST'){res.status(405).send('Method not allowed');return;}
   if(!paystack.validSignature(req.rawBody,req.get('x-paystack-signature'))){res.status(401).send('Invalid signature');return;}
   const event=req.body||{},reference=event.data?.reference;
-  if(event.event==='charge.success'&&typeof reference==='string'&&reference.startsWith('amr_')){
-    try{await creditService.verifyByReference(reference,paystack.verify);}catch(error){console.error('paystack webhook settle failed',reference,error.message);}
+  if(event.event==='charge.success'&&typeof reference==='string'){
+    try{
+      if(reference.startsWith('amr_'))await creditService.verifyByReference(reference,paystack.verify);
+      else if(reference.startsWith('vip_')){const attempt=await db.doc(`vipPaymentAttempts/${textId(reference,'reference')}`).get();if(attempt.exists)await vipService.verify(attempt.data().ownerUid,{reference},paystack.verify);}
+    }catch(error){console.error('paystack webhook settle failed',reference,error.message);}
   }
   res.status(200).send('ok');
 });
@@ -138,6 +141,14 @@ exports.paystackWebhook=onRequest({region,secrets:[PAYSTACK_SECRET_KEY]},async(r
 exports.paystackReturn=onRequest({region},(req,res)=>{
   res.set('Content-Type','text/html; charset=utf-8').status(200).send('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amira</title></head><body style="font-family:system-ui,sans-serif;background:#FFF7F8;color:#1F1A24;display:flex;min-height:90vh;align-items:center;justify-content:center;text-align:center;padding:24px"><div><h1 style="color:#D61F4B">Payment received</h1><p>Close this window to go back to Amira. Your Credits will show in a moment.</p></div></body></html>');
 });
+const hostPayouts=require('./hostPayouts').createHostPayouts({db,FieldValue,HttpsError});
+exports.getHostPayoutTerms=onCall(callable,request=>{requireAuth(request);return hostPayouts.terms();});
+exports.requestHostWithdrawal=onCall(callable,request=>hostPayouts.request(requireAuth(request),request.data||{}));
+exports.listHostWithdrawals=onCall(callable,request=>hostPayouts.list(requireAuth(request)));
+exports.cancelHostWithdrawal=onCall(callable,request=>hostPayouts.cancel(requireAuth(request),request.data||{}));
+const referrals=require('./referrals').createReferrals({db,FieldValue,HttpsError,creditService});
+exports.getReferralSummary=onCall(callable,request=>referrals.summary(requireAuth(request)));
+exports.applyReferralCode=onCall(callable,request=>referrals.apply(requireAuth(request),request.data||{}));
 exports._test={mapError};
 
 const publicIdentity=require('./publicIdentity').createPublicIdentity({db,HttpsError});
@@ -186,8 +197,16 @@ exports.sendGift=onCall(callable,request=>giftService.send(requireAuth(request),
 exports.getPublicHostGifts=onCall(callable,request=>{requireAuth(request);return giftService.publicAggregates(request.data?.hostUid);});
 exports.getVipState=onCall(callable,request=>vipService.state(requireAuth(request),request.data||{}));
 exports.getVipPlans=onCall(callable,request=>vipService.plans(requireAuth(request),request.data||{}));
-exports.initializeVipPurchase=onCall(callable,request=>vipService.initialize(requireAuth(request),request.data||{}));
-exports.verifyVipPurchase=onCall(callable,request=>vipService.verify(requireAuth(request),request.data||{},async()=>{throw new HttpsError('failed-precondition','VIP payment verification is not configured.');}));
+exports.initializeVipPurchase=onCall(paystackCallable,async request=>{
+  const uid=requireAuth(request),attempt=await vipService.initialize(uid,request.data||{}),ref=db.doc(`vipPaymentAttempts/${attempt.reference}`);
+  try{
+    const checkout=await paystack.initialize({reference:attempt.reference,email:checkoutEmail(request),amountMinor:attempt.amountMinor,currency:attempt.currency,
+      callbackUrl:`https://${region}-${process.env.GCLOUD_PROJECT}.cloudfunctions.net/paystackReturn`,metadata:{ownerUid:uid,planId:attempt.planId}});
+    await ref.update({provider:'paystack',checkoutUrl:checkout.authorizationUrl,updatedAt:FieldValue.serverTimestamp()});
+    return {...attempt,provider:'paystack',checkoutAvailable:true,checkoutUrl:checkout.authorizationUrl};
+  }catch(error){await ref.update({status:'failed',failureReason:'checkout_unavailable',updatedAt:FieldValue.serverTimestamp()}).catch(()=>{});console.error('paystack VIP initialize failed',error.message);throw new HttpsError('unavailable','Payment checkout could not be started. Please try again.');}
+});
+exports.verifyVipPurchase=onCall(paystackCallable,request=>vipService.verify(requireAuth(request),request.data||{},paystack.verify));
 exports.authorizeVipContent=onCall(callable,request=>vipService.contentAccess(requireAuth(request),request.data||{}));
 exports.authorizePhotoMessage=onCall(callable,request=>vipService.photoAccess(requireAuth(request),request.data||{}));
 exports.startQuickMatch=onCall(callable,request=>quickMatchService.start(requireAuth(request),request.data||{}));
@@ -233,3 +252,9 @@ exports.getHostConnectToday=onCall(callable,async request=>hostConnect.today(req
 
 const amiraIdentity=require('./amiraIdentity').createAmiraIdentity({db,FieldValue,HttpsError});
 exports.ensureAmiraId=onCall(callable,async request=>{const uid=requireAuth(request);if(request.data!==undefined&&(!request.data||typeof request.data!=='object'||Array.isArray(request.data)||Object.keys(request.data).length))throw new HttpsError('invalid-argument','Invalid identity request.');return amiraIdentity.ensure(uid);});
+
+// Invite & Earn: the first verified purchase by an invited Consumer rewards the inviter once.
+exports.rewardReferralOnPurchase=onDocumentCreated({region,document:'creditWallets/{uid}/ledger/{entryId}'},async(event)=>{
+  if(event.data?.data()?.type!=='recharge')return;
+  try{await referrals.onPurchase(event.params.uid);}catch(error){console.error('referral reward failed',event.params.uid,error.message);}
+});

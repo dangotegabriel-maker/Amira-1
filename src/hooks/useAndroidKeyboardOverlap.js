@@ -20,17 +20,28 @@ const SETTLE_DELAYS_MS = [120, 360, 700];
 
 // Measure the outer viewport, not the composer. Native adjustResize therefore
 // produces zero; only an actual residual occlusion receives compensation.
+// Second opinion that ignores coordinate spaces: how much the keyboard covers,
+// minus how much the window already shrank for it. Guards against phones that
+// report window coordinates offset from screen coordinates.
+export const heightOverlap = (keyboardHeight, bottomInset, baselineHeight, currentHeight) => {
+  if (!Number.isFinite(keyboardHeight) || keyboardHeight <= 0 || !Number.isFinite(baselineHeight) || !Number.isFinite(currentHeight)) return 0;
+  const shrink = Math.max(0, baselineHeight - currentHeight);
+  return Math.max(0, keyboardHeight + Math.max(0, bottomInset || 0) - shrink);
+};
+
 export const useAndroidKeyboardOverlap = (bottomInset = 0) => {
-  const viewport = useRef(null), keyboardTop = useRef(null), inset = useRef(bottomInset), timers = useRef([]);
+  const viewport = useRef(null), keyboardTop = useRef(null), keyboardHeight = useRef(null), baseline = useRef(null), inset = useRef(bottomInset), timers = useRef([]);
   inset.current = bottomInset;
   const [overlap, setOverlap] = useState(0);
   const [visible, setVisible] = useState(false);
   const measurement = useRef(0);
   const measure = useCallback(() => {
     if (Platform.OS !== 'android') return;
-    const request = ++measurement.current, top = keyboardTop.current;
+    const request = ++measurement.current, top = keyboardTop.current, kbHeight = keyboardHeight.current;
     viewport.current?.measureInWindow((_x, y, _width, height) => {
-      if (request === measurement.current) setOverlap(keyboardOverlap(y + height, top));
+      if (request !== measurement.current) return;
+      if (top == null) { baseline.current = height; return; }
+      setOverlap(Math.max(keyboardOverlap(y + height, top), heightOverlap(kbHeight, inset.current, baseline.current, height)));
     });
   }, []);
   useEffect(() => {
@@ -38,12 +49,13 @@ export const useAndroidKeyboardOverlap = (bottomInset = 0) => {
     const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
     const show = Keyboard.addListener('keyboardDidShow', (event) => {
       keyboardTop.current = keyboardTopFrom(event?.endCoordinates, Dimensions.get('screen')?.height, inset.current);
+      keyboardHeight.current = event?.endCoordinates?.height;
       setVisible(true);
       measure();
       clearTimers();
       timers.current = SETTLE_DELAYS_MS.map((delay) => setTimeout(measure, delay));
     });
-    const hide = Keyboard.addListener('keyboardDidHide', () => { clearTimers(); measurement.current++; keyboardTop.current = null; setVisible(false); setOverlap(0); });
+    const hide = Keyboard.addListener('keyboardDidHide', () => { clearTimers(); measurement.current++; keyboardTop.current = null; keyboardHeight.current = null; setVisible(false); setOverlap(0); });
     return () => { clearTimers(); measurement.current++; show.remove(); hide.remove(); };
   }, [measure]);
   return { viewport, overlap, visible, measure };

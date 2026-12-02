@@ -8,6 +8,7 @@ const mockDiscovery={getFollowingConsumers:jest.fn(),getFollowingHosts:jest.fn()
 const mockUnfollow=jest.fn();
 jest.mock('../../../context/UserContext',()=>({useUser:()=>({authenticatedSession:mockAuthenticatedSession,user:mockUser})}));
 jest.mock('../../../services/hostEarningsService',()=>({hostEarningsService:{subscribe:mockSubscribe}}));
+jest.mock('../../../services/hostPayoutService',()=>({hostPayoutService:{terms:()=>new Promise(()=>{}),list:()=>new Promise(()=>{}),request:jest.fn(),cancel:jest.fn()}}));
 jest.mock('../../../services/discoveryService',()=>({discoveryService:mockDiscovery}));
 jest.mock('../../../services/followService',()=>({followService:{unfollowHost:mockUnfollow}}));
 jest.mock('@react-navigation/native',()=>({useIsFocused:()=>true,useFocusEffect:callback=>require('react').useEffect(callback,[callback])}));
@@ -24,7 +25,7 @@ test('Earnings shows only authoritative pending credit equivalent and unsubscrib
  await act(async()=>mockEarningsListener({pendingCreditsEquivalent:12.5}));
  expect(screen.getByText('12.5 credit equivalent')).toBeTruthy();expect(screen.getByText('Pending Earnings')).toBeTruthy();
  for(const text of ['GHS 999','Available balance','Withdraw','Lifetime Earnings'])expect(screen.queryByText(text)).toBeNull();
- expect(screen.getByText('Internal accounting only. Cash conversion and withdrawals are not available.')).toBeTruthy();screen.unmount();expect(mockStop).toHaveBeenCalledTimes(1);
+screen.unmount();expect(mockStop).toHaveBeenCalledTimes(1);
 });
 test.each(['consumer','pending'])('%s cannot subscribe to Host earnings',async(state)=>{
  mockUser={uid:'p',role:state==='pending'?'host':'consumer',hostStatus:{isApproved:false}};

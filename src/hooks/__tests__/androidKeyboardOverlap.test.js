@@ -63,3 +63,22 @@ test('edge-to-edge phone whose window never resizes lifts the composer above the
   hook.unmount();
   jest.useRealTimers();
 });
+
+test('window coordinates offset by the status bar still lift the composer fully',()=>{
+  jest.spyOn(require('react-native').Dimensions,'get').mockReturnValue({width:400,height:800});
+  const hook=renderHook(()=>useAndroidKeyboardOverlap(48));
+  hook.result.current.viewport.current={measureInWindow:callback=>measurements.push(callback)};
+  act(()=>hook.result.current.measure());
+  act(()=>measurements[0](0,-30,400,800));
+  act(()=>events.keyboardDidShow({endCoordinates:{screenY:800,height:300}}));
+  act(()=>measurements[1](0,-30,400,800));
+  expect(hook.result.current.overlap).toBe(348);
+  hook.unmount();
+});
+test('a window that resized for the keyboard gets no extra padding from the height check',()=>{
+  const { heightOverlap } = require('../useAndroidKeyboardOverlap');
+  expect(heightOverlap(300,48,800,452)).toBe(0);
+  expect(heightOverlap(300,48,800,800)).toBe(348);
+  expect(heightOverlap(300,48,null,800)).toBe(0);
+  expect(heightOverlap(undefined,48,800,800)).toBe(0);
+});
