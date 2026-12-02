@@ -211,3 +211,29 @@ test.each(['connected','completed'])('sponsored %s replay only enters a live cal
  await act(async()=>{fireEvent.press(screen.getByText('Accept'));fireEvent.press(screen.getByText('Accept'));});
  expect(navigation.navigate).toHaveBeenCalledTimes(status==='connected'?1:0);screen.unmount();
 });
+
+test('Quick Match shows the free daily count, history, and points to Rewards when none are left',async()=>{
+ const service=require('../../../services/quickMatchService').quickMatchService;
+ service.summary=jest.fn().mockResolvedValueOnce({available:1,dailyAllowance:1,vipActive:false,history:[{requestId:'q1',status:'completed'}]})
+  .mockResolvedValueOnce({available:0,dailyAllowance:3,vipActive:true,history:[]});
+ const nav={navigate:jest.fn()};let screen=render(<Match navigation={nav}/>);await flush();
+ expect(screen.getByText(/1 Quick Match left · 1 free daily/)).toBeTruthy();
+ fireEvent.press(screen.getByLabelText('Match history'));
+ expect(nav.navigate).toHaveBeenCalledWith('QuickMatchHistory',{history:[{requestId:'q1',status:'completed'}]});screen.unmount();
+ screen=render(<Match navigation={nav}/>);await flush();
+ expect(screen.getByText(/No Quick Matches left · 3 free daily with VIP/)).toBeTruthy();
+ expect(screen.queryByText('Start Quick Match')).toBeNull();
+ fireEvent.press(screen.getByText('Earn more in Rewards, or come back tomorrow'));expect(nav.navigate).toHaveBeenCalledWith('Rewards');
+ delete service.summary;screen.unmount();
+});
+
+test('region chips filter Home to one country and All clears it',async()=>{
+ setSessionDiscoveryFilters(EMPTY_DISCOVERY_FILTERS);
+ mockDiscovery.getApprovedHosts.mockResolvedValue([{...host('Akosua'),countryCode:'GH'},{...host('Abena'),countryCode:'GH'},{...host('Chioma'),countryCode:'NG'}]);
+ const screen=render(<Home navigation={{navigate:jest.fn()}}/>);await flush();
+ expect(screen.getAllByText('Akosua').length).toBeGreaterThan(0);expect(screen.getAllByText('Chioma').length).toBeGreaterThan(0);
+ await act(async()=>fireEvent.press(screen.getByLabelText('Show Hosts in Nigeria')));
+ expect(screen.queryAllByText('Akosua').length).toBe(0);expect(screen.getAllByText('Chioma').length).toBeGreaterThan(0);
+ await act(async()=>fireEvent.press(screen.getByLabelText('Show Hosts in all regions')));
+ expect(screen.getAllByText('Akosua').length).toBeGreaterThan(0);screen.unmount();
+});

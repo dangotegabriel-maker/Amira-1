@@ -1,7 +1,7 @@
 import { useActionLock } from '../../hooks/useActionLock';
 import {useSessionGuard} from '../../hooks/useSessionGuard';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Alert, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Alert, ActivityIndicator, Switch } from "react-native";
 import { COLORS } from '../../theme/COLORS';
 import { ChevronLeft, Camera, Check } from 'lucide-react-native';
 import { useUser } from '../../context/UserContext';
@@ -11,6 +11,13 @@ import { Image } from 'expo-image';
 import { COUNTRIES } from '../../data/countries';
 import { validateUsername } from '../../utils/usernameValidation';
 import { mediaService } from '../../services/mediaService';
+import { isApprovedHost } from '../../models/userModel';
+const {INTERESTS}=require('../../../functions/src/hostDiscoveryDomain');
+
+export const PROFILE_LANGUAGES = ['English', 'French', 'Twi', 'Ewe', 'Ga', 'Hausa', 'Yoruba', 'Igbo', 'Pidgin', 'Swahili', 'Arabic', 'Portuguese', 'Spanish', 'German', 'Italian', 'Chinese'];
+const MAX_INTERESTS = 5;
+const strings = (value) => (Array.isArray(value) ? value.filter((item) => typeof item === 'string') : []);
+const toggle = (list, value, max) => list.includes(value) ? list.filter((item) => item !== value) : list.length >= max ? list : [...list, value];
 
 const EditProfileScreen = ({ navigation }) => {
   const { user, refreshUser } = useUser();
@@ -21,6 +28,12 @@ const EditProfileScreen = ({ navigation }) => {
   const country = COUNTRIES.find((item) => item.cca2 === user?.countryCode);
   const [loading, setLoading] = useState(false);
   const [profilePic, setProfilePic] = useState(user?.profilePic || '');
+  const host = isApprovedHost(user);
+  const savedLanguages = strings(host ? user?.hostProfile?.languages || user?.languages : user?.languages);
+  const [primaryLanguage, setPrimaryLanguage] = useState(savedLanguages[0] || '');
+  const [secondLanguage, setSecondLanguage] = useState(savedLanguages[1] || '');
+  const [interests, setInterests] = useState(strings(host ? user?.hostProfile?.interests : user?.interests).filter((item) => INTERESTS.includes(item)));
+  const [showGifts, setShowGifts] = useState(user?.privacy?.showGiftsReceived !== false);
 
   const updatePhoto = () => runAction('profile', async () => {
     if(!current())return;
@@ -64,9 +77,12 @@ const EditProfileScreen = ({ navigation }) => {
 
       await authService.updateUserProfile({ displayName: validation.value });
       if(!current())return;
+      const languages = [primaryLanguage, secondLanguage].filter(Boolean).filter((item, index, all) => all.indexOf(item) === index);
       await dbService.updateUserProfile(currentAuthUser.uid, {
         username: validation.value,
         bio,
+        languages,
+        ...(host ? { hostProfile: { languages, interests }, privacy: { showGiftsReceived: showGifts } } : { interests }),
         updatedAt: new Date(),
       });
       if(!current())return;
@@ -99,7 +115,7 @@ const EditProfileScreen = ({ navigation }) => {
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.content}>
+      <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: 40 }}>
         <TouchableOpacity style={styles.photoButton} onPress={updatePhoto} disabled={loading}>
           {profilePic ? <Image source={{ uri: profilePic }} style={styles.profilePhoto} /> : <View style={[styles.profilePhoto, styles.photoPlaceholder]}><Camera color={COLORS.primary} size={30} /></View>}
           <Text style={styles.photoText}>Change profile photo</Text>
@@ -129,6 +145,30 @@ const EditProfileScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
+          <Text style={styles.label}>Main language</Text>
+          <View style={styles.chips}>{PROFILE_LANGUAGES.map((item) => <TouchableOpacity key={item} accessibilityRole="button" accessibilityState={{ selected: primaryLanguage === item }} accessibilityLabel={`Main language ${item}`} style={[styles.chip, primaryLanguage === item && styles.chipOn]} onPress={() => { setPrimaryLanguage(item); if (secondLanguage === item) setSecondLanguage(''); }}><Text style={[styles.chipText, primaryLanguage === item && styles.chipTextOn]}>{item}</Text></TouchableOpacity>)}</View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.label}>Second language (optional)</Text>
+          <View style={styles.chips}>{PROFILE_LANGUAGES.filter((item) => item !== primaryLanguage).map((item) => <TouchableOpacity key={item} accessibilityRole="button" accessibilityState={{ selected: secondLanguage === item }} accessibilityLabel={`Second language ${item}`} style={[styles.chip, secondLanguage === item && styles.chipOn]} onPress={() => setSecondLanguage(secondLanguage === item ? '' : item)}><Text style={[styles.chipText, secondLanguage === item && styles.chipTextOn]}>{item}</Text></TouchableOpacity>)}</View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.label}>Interests (up to {MAX_INTERESTS})</Text>
+          <View style={styles.chips}>{INTERESTS.map((item) => <TouchableOpacity key={item} accessibilityRole="button" accessibilityState={{ selected: interests.includes(item) }} accessibilityLabel={`Interest ${item}`} style={[styles.chip, interests.includes(item) && styles.chipOn]} onPress={() => setInterests((list) => toggle(list, item, MAX_INTERESTS))}><Text style={[styles.chipText, interests.includes(item) && styles.chipTextOn]}>{item}</Text></TouchableOpacity>)}</View>
+          <Text style={styles.countryMeta}>{host ? 'Members with the same interests are matched with you more often.' : 'Used to find Hosts who share your interests.'}</Text>
+        </View>
+
+        {host ? <View style={[styles.section, styles.switchRow]}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.switchTitle}>Show gifts received</Text>
+            <Text style={styles.countryMeta}>Show the gifts you have received on your public profile.</Text>
+          </View>
+          <Switch accessibilityLabel="Show gifts received" value={showGifts} onValueChange={setShowGifts} trackColor={{ true: COLORS.primary }} />
+        </View> : null}
+
+        <View style={styles.section}>
           <Text style={styles.label}>Country</Text>
           <View style={styles.countryButton} accessibilityLabel="Country, read only">
             <Text style={styles.countryButtonText}>{country?.flag} {country?.name || user?.countryCode || 'Unavailable'}</Text>
@@ -151,6 +191,13 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 8, fontWeight: '600' },
   input: { fontSize: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border, paddingVertical: 10, color: COLORS.text },
   bioInput: { height: 100, textAlignVertical: 'top' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { paddingHorizontal: 13, height: 34, borderRadius: 17, borderWidth: 1, borderColor: COLORS.border, justifyContent: 'center', backgroundColor: '#FAFAFB' },
+  chipOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  chipText: { color: COLORS.text, fontWeight: '700', fontSize: 13 },
+  chipTextOn: { color: '#FFFFFF' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  switchTitle: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
   countryButton: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, padding: 15, backgroundColor: '#FAFAFB' },
   countryButtonText: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
   countryMeta: { color: COLORS.textSecondary, marginTop: 4 },

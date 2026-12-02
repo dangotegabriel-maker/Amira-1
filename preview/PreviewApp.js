@@ -11,6 +11,12 @@ import RechargeHubScreen from '../src/screens/main/RechargeHubScreen';
 import HostEarningsScreen from '../src/screens/host/HostEarningsScreen';
 import InviteEarnScreen from '../src/screens/main/InviteEarnScreen';
 import VIPStoreScreen from '../src/screens/main/VIPStoreScreen';
+import ContactsScreen from '../src/screens/main/ContactsScreen';
+import FindByIdScreen from '../src/screens/main/FindByIdScreen';
+import WalletScreen from '../src/screens/main/WalletScreen';
+import EditProfileScreen from '../src/screens/main/EditProfileScreen';
+import SettingsScreen from '../src/screens/main/SettingsScreen';
+import QuickMatchHistoryScreen from '../src/screens/main/QuickMatchHistoryScreen';
 import { UserProvider } from '../src/context/UserContext';
 
 const Stack = createNativeStackNavigator();
@@ -28,6 +34,16 @@ export default function PreviewApp() {
       <Stack.Screen name="HostEarnings" component={HostEarningsScreen} options={{ headerShown: true, title: 'Earnings' }} />
       <Stack.Screen name="InviteEarn" component={InviteEarnScreen} options={{ headerShown: true, title: 'Invite & Earn' }} />
       <Stack.Screen name="VIPStore" component={VIPStoreScreen} options={{ headerShown: true, title: 'VIP' }} />
+      <Stack.Screen name="Contacts" component={ContactsScreen} initialParams={{ tab: params.get('ctab') || 'close' }} options={{ headerShown: true, title: 'Contacts' }} />
+      <Stack.Screen name="FindById" component={FindByIdScreen} options={{ headerShown: true, title: 'Find by Amira ID' }} />
+      <Stack.Screen name="Wallet" component={WalletScreen} options={{ headerShown: true, title: 'Wallet' }} />
+      <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+      <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: true, title: 'Settings' }} />
+      <Stack.Screen name="QuickMatchHistory" component={QuickMatchHistoryScreen} initialParams={{ history: [
+        { requestId: 'q3', status: 'completed', createdAtMs: Date.now() - 3600000, host: { uid: 'h1', username: 'Esi', profilePic: 'https://preview.amira.local/img/p1.png' } },
+        { requestId: 'q2', status: 'no_match', createdAtMs: Date.now() - 86400000 },
+        { requestId: 'q1', status: 'completed', createdAtMs: Date.now() - 2 * 86400000, host: { uid: 'h2', username: 'Abena', profilePic: 'https://preview.amira.local/img/p2.png' } },
+      ] }} options={{ headerShown: true, title: 'Match history' }} />
     </Stack.Navigator>
   </NavigationContainer></UserProvider></SafeAreaProvider>;
 }

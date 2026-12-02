@@ -21,5 +21,6 @@ export const publicIdentityService = {
     }
     return participants;
   },
+  findByAmiraId: code => invoke('findByAmiraId', {code}),
   blocked: async () => (await invoke('listOwnedBlockedIdentities', {})).people,
 };

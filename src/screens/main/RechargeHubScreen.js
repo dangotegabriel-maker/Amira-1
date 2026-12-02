@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
-import { ChevronLeft, Coins, ShieldCheck, Smartphone, CreditCard } from 'lucide-react-native';
+import { ChevronLeft, Coins, ShieldCheck, Smartphone, CreditCard, Gift } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { creditWalletService } from '../../services/creditWalletService';
 import { paystackCheckoutEnabled } from '../../utils/paymentsConfig';
@@ -22,6 +22,7 @@ const RechargeHubScreen = ({ navigation }) => {
   const [error, setError] = useState('');
   const [packages, setPackages] = useState(null);
   const [packagesError, setPackagesError] = useState(false);
+  const [firstRecharge, setFirstRecharge] = useState(null);
   const [busy, setBusy] = useState('');
   const [pending, setPending] = useState(null);
 
@@ -33,7 +34,11 @@ const RechargeHubScreen = ({ navigation }) => {
   useEffect(() => {
     if (!enabled || !creditWalletService.listPackages) return;
     setPackagesError(false);
-    creditWalletService.listPackages().then((value) => { if (current()) setPackages(Array.isArray(value?.packages) ? value.packages : []); })
+    creditWalletService.listPackages().then((value) => {
+      if (!current()) return;
+      setPackages(Array.isArray(value?.packages) ? value.packages : []);
+      setFirstRecharge(value?.firstRecharge?.eligible ? value.firstRecharge : null);
+    })
       .catch(() => { if (current()) setPackagesError(true); });
   }, [current, enabled]);
 
@@ -43,8 +48,10 @@ const RechargeHubScreen = ({ navigation }) => {
       const result = await creditWalletService.verifyRecharge(reference);
       if (!current()) return;
       setPending(null);
+      const bonusNote = firstRecharge && !result.idempotent ? ' Your first top-up bonus will be added in a moment.' : '';
+      setFirstRecharge(null);
       setWallet((value) => ({ ...(value || {}), totalCredits: result.totalCredits }));
-      Alert.alert('Credits added', `${Number(result.creditedCredits).toLocaleString()} Credits are now in your wallet.`);
+      Alert.alert('Credits added', `${Number(result.creditedCredits).toLocaleString()} Credits are now in your wallet.${bonusNote}`);
     } catch (e) {
       if (!current()) return;
       Alert.alert(notPaidYet(e) ? 'Payment not finished' : 'Could not confirm payment', notPaidYet(e)
@@ -91,10 +98,18 @@ const RechargeHubScreen = ({ navigation }) => {
             {busy === pending.reference ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.pendingButtonText}>Check payment</Text>}
           </TouchableOpacity>
         </View> : null}
+        {firstRecharge ? <View style={styles.offer}>
+          <Gift color={COLORS.primary} size={22} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.offerTitle}>First top-up bonus: +{firstRecharge.bonusPercent}%</Text>
+            <Text style={styles.offerText}>Your first purchase adds {firstRecharge.bonusPercent}% extra bonus Credits, up to {Number(firstRecharge.maxBonusCredits).toLocaleString()}.</Text>
+          </View>
+        </View> : null}
         <Text style={styles.section}>CHOOSE A PACKAGE</Text>
         {packagesError ? <Text style={styles.noticeText}>Packages could not be loaded. Go back and open Recharge again.</Text>
           : !packages ? <ActivityIndicator style={{ marginTop: 20 }} color={COLORS.primary} />
           : <View style={styles.grid}>{packages.map((item) => <TouchableOpacity key={item.id} accessibilityLabel={`Buy ${item.label} for ${formatPrice(item.amountMinor, item.currency)}`} disabled={Boolean(busy)} onPress={() => buy(item)} style={[styles.package, busy && busy !== item.id && { opacity: 0.6 }]}>
+            {item.bonusPercent ? <View style={styles.badge}><Text style={styles.badgeText}>+{item.bonusPercent}% extra</Text></View> : null}
             <Coins color={COLORS.primary} size={22} />
             <Text style={styles.packageCredits}>{Number(item.credits).toLocaleString()}</Text>
             <Text style={styles.packageLabel}>Credits</Text>
@@ -123,11 +138,16 @@ const styles = StyleSheet.create({
   noticeText: { color: COLORS.textSecondary, lineHeight: 21, marginTop: 8, marginHorizontal: 16 },
   section: { fontSize: 12, fontWeight: '800', color: COLORS.textSecondary, letterSpacing: 0.6, marginHorizontal: 18, marginTop: 20, marginBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12 },
-  package: { width: '46%', marginHorizontal: '2%', marginBottom: 12, backgroundColor: COLORS.surface, borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: COLORS.divider },
+  package: { width: '46%', marginHorizontal: '2%', marginBottom: 12, backgroundColor: COLORS.surface, borderRadius: 16, padding: 14, paddingTop: 30, alignItems: 'center', borderWidth: 1, borderColor: COLORS.divider },
   packageCredits: { fontSize: 24, fontWeight: '800', color: COLORS.text, marginTop: 6 },
   packageLabel: { fontSize: 12, color: COLORS.textSecondary, fontWeight: '600' },
   price: { marginTop: 10, alignSelf: 'stretch', height: 38, borderRadius: 19, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   priceText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
+  offer: { marginHorizontal: 16, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: '#FFF0F3', borderWidth: 1, borderColor: '#F7C6D2', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  offerTitle: { color: COLORS.text, fontWeight: '800', fontSize: 15 },
+  offerText: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 18, marginTop: 2 },
+  badge: { position: 'absolute', top: 7, alignSelf: 'center', backgroundColor: '#FFE3EA', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
+  badgeText: { color: COLORS.primary, fontSize: 11, fontWeight: '800' },
   pending: { marginHorizontal: 16, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: '#FFF4E5', borderWidth: 1, borderColor: '#F5D7A8', flexDirection: 'row', alignItems: 'center', gap: 10 },
   pendingText: { flex: 1, color: '#5C2E00', fontSize: 13, lineHeight: 18 },
   pendingButton: { height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#9A4A00', alignItems: 'center', justifyContent: 'center' },

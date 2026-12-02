@@ -112,7 +112,12 @@ exports.claimConsumerRewardTask=onCall(callable,async(request)=>{
 });
 exports.getCreditWallet=onCall(callable,request=>creditService.wallet(requireAuth(request),request.data||{}));
 exports.listCreditHistory=onCall(callable,request=>creditService.history(requireAuth(request),request.data||{}));
-exports.listCreditPackages=onCall(callable,request=>{requireAuth(request);return {packages:creditService.list()};});
+const purchaseHistory=require('./purchaseHistory').createPurchaseHistory({db,HttpsError});
+exports.listPurchaseHistory=onCall(callable,request=>purchaseHistory.list(requireAuth(request),request.data||{}));
+const {createOffers,packageBonusPercent}=require('./offers');
+const offers=createOffers({db,creditService});
+exports.listCreditPackages=onCall(callable,async request=>{const uid=requireAuth(request);
+  const {firstRecharge}=await offers.status(uid);return {packages:packageBonusPercent(creditService.list()),firstRecharge};});
 exports.initializeCreditRecharge=onCall(paystackCallable,async request=>{
   const uid=requireAuth(request),attempt=await creditService.initialize(uid,request.data||{});
   try{
@@ -151,7 +156,8 @@ exports.getReferralSummary=onCall(callable,request=>referrals.summary(requireAut
 exports.applyReferralCode=onCall(callable,request=>referrals.apply(requireAuth(request),request.data||{}));
 exports._test={mapError};
 
-const publicIdentity=require('./publicIdentity').createPublicIdentity({db,HttpsError});
+const publicIdentity=require('./publicIdentity').createPublicIdentity({db,HttpsError,FieldValue});
+exports.findByAmiraId=onCall(callable,request=>publicIdentity.findByAmiraId(requireAuth(request),request.data||{}));
 exports.getRelationshipCapability=onCall(callable,request=>publicIdentity.relationship(requireAuth(request),request.data));
 exports.getMessageIdentity=onCall(callable,request=>publicIdentity.message(requireAuth(request),request.data));
 exports.getCallParticipantIdentities=onCall(callable,request=>publicIdentity.calls(requireAuth(request),request.data));
@@ -214,6 +220,8 @@ exports.getQuickMatchState=onCall(callable,request=>quickMatchService.state(requ
 exports.getQuickMatchOffer=onCall(callable,request=>quickMatchService.offer(requireAuth(request),request.data||{}));
 exports.respondToQuickMatch=onCall(callable,request=>quickMatchService.respond(requireAuth(request),request.data||{}));
 exports.cancelQuickMatch=onCall(callable,request=>quickMatchService.cancel(requireAuth(request),request.data||{}));
+const quickMatchDaily=require('./quickMatchDaily').createQuickMatchDaily({db,FieldValue,HttpsError});
+exports.getQuickMatchSummary=onCall(callable,request=>quickMatchDaily.summary(requireAuth(request)));
 exports.sendSponsoredCallInvite=onCall(callable,request=>sponsoredInviteService.send(requireAuth(request),request.data||{}));
 exports.getSponsoredCallInvites=onCall(callable,request=>sponsoredInviteService.pending(requireAuth(request),request.data||{}));
 exports.respondToSponsoredCallInvite=onCall(callable,request=>sponsoredInviteService.respond(requireAuth(request),request.data||{}));
@@ -257,4 +265,9 @@ exports.ensureAmiraId=onCall(callable,async request=>{const uid=requireAuth(requ
 exports.rewardReferralOnPurchase=onDocumentCreated({region,document:'creditWallets/{uid}/ledger/{entryId}'},async(event)=>{
   if(event.data?.data()?.type!=='recharge')return;
   try{await referrals.onPurchase(event.params.uid);}catch(error){console.error('referral reward failed',event.params.uid,error.message);}
+});
+// First top-up bonus: the first verified recharge earns extra bonus Credits once.
+exports.grantFirstRechargeBonus=onDocumentCreated({region,document:'creditWallets/{uid}/ledger/{entryId}'},async(event)=>{
+  const entry=event.data?.data();if(entry?.type!=='recharge')return;
+  try{await offers.onRecharge(event.params.uid,entry.credits);}catch(error){console.error('first recharge bonus failed',event.params.uid,error.message);}
 });

@@ -1,4 +1,4 @@
-const {createSocialHub, buildContacts, rankGifters} = require('../socialHub');
+const {createSocialHub, buildContacts, rankGifters, warmthScores} = require('../socialHub');
 class HttpsError extends Error { constructor(code, message) { super(message); this.code = code; } }
 const FieldValue = {serverTimestamp: () => 'now'};
 let docs;
@@ -119,4 +119,25 @@ test('account deletion is a cancellable request, not an immediate delete', async
   expect(await hub.cancelAccountDeletion('c1')).toEqual({status: 'none'});
   expect(await hub.accountDeletionStatus('c1')).toEqual({status: 'none'});
   await expect(hub.requestAccountDeletion('c1', {reason: 'x'.repeat(501)})).rejects.toMatchObject({code: 'invalid-argument'});
+});
+
+test('warmth scores friendships from calls, gifts and recent chat', () => {
+  const now = Date.parse('2026-12-02T10:00:00Z');
+  const scores = warmthScores({uid: 'c1', friendIds: ['h1', 'h2', 'h3'], nowMs: now,
+    calls: [{participantIds: ['c1', 'h1'], connectedAtMs: 1}, {participantIds: ['c1', 'h1'], connectedAtMs: 2}, {participantIds: ['c1', 'h2']}, {participantIds: ['c1', 'x'], connectedAtMs: 3}],
+    gifts: [{consumerUid: 'c1', hostUid: 'h1', status: 'succeeded'}, {consumerUid: 'c1', hostUid: 'h2', status: 'failed'}],
+    conversations: [{participantIds: ['c1', 'h1'], lastMessageAt: now - 1000}, {participantIds: ['c1', 'h2'], lastMessageAt: now - 20 * 86400000}]});
+  expect(scores).toEqual({h1: 40, h2: 5, h3: 0});
+});
+
+test('Close friends lists only warm friends, warmest first', async () => {
+  docs.set('friendships/f1', {participantIds: ['c1', 'h1'], active: true, activatedAt: 4});
+  docs.set('friendships/f2', {participantIds: ['c1', 'h2'], active: true, activatedAt: 5});
+  docs.set('calls/k1', {participantIds: ['c1', 'h1'], connectedAtMs: 1});
+  docs.set('calls/k2', {participantIds: ['c1', 'h1'], connectedAtMs: 2});
+  docs.set('giftTransactions/g1', {consumerUid: 'c1', hostUid: 'h2', status: 'succeeded'});
+  const close = await hub.listContacts('c1', {tab: 'close'});
+  expect(close.items.map(item => [item.uid, item.warmth, item.closeFriend])).toEqual([['h1', 20, true]]);
+  const friends = await hub.listContacts('c1', {tab: 'friends'});
+  expect(friends.items.map(item => [item.uid, item.warmth])).toEqual([['h2', 5], ['h1', 20]]);
 });

@@ -23,6 +23,9 @@ import VideoCallScreen from '../screens/main/VideoCallScreen';
 import WalletScreen from '../screens/main/WalletScreen';
 import MyLevelScreen from '../screens/main/MyLevelScreen';
 import RewardsScreen from '../screens/main/RewardsScreen';
+import QuickMatchHistoryScreen from '../screens/main/QuickMatchHistoryScreen';
+import FindByIdScreen from '../screens/main/FindByIdScreen';
+import TermsPrivacyScreen from '../screens/main/TermsPrivacyScreen';
 import VIPStoreScreen from '../screens/main/VIPStoreScreen';
 import SettingsScreen from '../screens/main/SettingsScreen';
 import EditProfileScreen from '../screens/main/EditProfileScreen';
@@ -103,6 +106,7 @@ const RootNavigator = () => {
           {!approvedHost && <Stack.Screen name="Wallet" component={WalletScreen} options={{ headerShown: true, title: 'Wallet' }} />}
           {!approvedHost && <Stack.Screen name="MyLevel" component={MyLevelScreen} options={{headerShown:true,title:"My Level"}} />}
           {!approvedHost && <Stack.Screen name="Rewards" component={RewardsScreen} options={{ headerShown: true, title: 'Rewards & Tasks' }} />}
+          {!approvedHost && <Stack.Screen name="QuickMatchHistory" component={QuickMatchHistoryScreen} options={{ headerShown: true, title: 'Match history' }} />}
           {!approvedHost && <Stack.Screen name="VIPStore" component={VIPStoreScreen} options={{ headerShown: true, title: 'VIP Store' }} />}
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: true, title: 'Settings' }} />
           <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ headerShown: true, title: 'Edit Profile' }} />
@@ -116,6 +120,8 @@ const RootNavigator = () => {
           {isApprovedHost(user) && <Stack.Screen name="MyStories" component={MyStoriesScreen} options={{ headerShown: true, title: 'Stories and Moments' }} />}
           <Stack.Screen name="Leaderboard" component={LeaderboardScreen} options={{ headerShown: true, title: approvedHost ? 'Top Supporters' : 'Supporters' }} />
           <Stack.Screen name="Contacts" component={ContactsScreen} options={{ headerShown: true, title: 'Contacts' }} />
+          <Stack.Screen name="TermsPrivacy" component={TermsPrivacyScreen} options={{ headerShown: true, title: 'Terms and Privacy' }} />
+          <Stack.Screen name="FindById" component={FindByIdScreen} options={{ headerShown: true, title: 'Find by Amira ID' }} />
           <Stack.Screen name="CommunityGuidelines" component={CommunityGuidelinesScreen} options={{ headerShown: true, title: 'Community Rules' }} />
           <Stack.Screen name="GiftLedger" component={GiftLedgerScreen} options={{ headerShown: false }} />
           <Stack.Screen name="CallSummary" component={CallSummaryScreen} />

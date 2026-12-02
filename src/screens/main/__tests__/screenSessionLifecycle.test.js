@@ -134,3 +134,27 @@ test('confirmed profile save with failed refresh never reports failed mutation',
  await act(async()=>fireEvent.press(save));
  expect(Alert.alert).toHaveBeenLastCalledWith('Profile saved',expect.stringContaining('refresh'));
 });
+
+test('Edit Profile saves two languages and interests for a member',async()=>{
+ mockAuthUpdate.mockResolvedValueOnce();mockProfileUpdate.mockResolvedValueOnce();mockRefresh.mockResolvedValueOnce();
+ const screen=render(<Edit navigation={{goBack:jest.fn()}}/>);
+ fireEvent.press(screen.getByLabelText('Main language English'));fireEvent.press(screen.getByLabelText('Second language Twi'));
+ fireEvent.press(screen.getByLabelText('Interest Music'));fireEvent.press(screen.getByLabelText('Interest Travel'));fireEvent.press(screen.getByLabelText('Interest Music'));
+ expect(screen.queryByLabelText('Show gifts received')).toBeNull();
+ const save=screen.UNSAFE_getAllByType(TouchableOpacity).find(button=>button.props.onPress?.name==='handleSave');
+ await act(async()=>fireEvent.press(save));
+ expect(mockProfileUpdate).toHaveBeenCalledWith('c',expect.objectContaining({languages:['English','Twi'],interests:['Travel']}));
+});
+
+test('Wallet filters spending and shows purchases with prices',async()=>{
+ const service=require('../../../services/creditWalletService').creditWalletService;
+ service.listHistory=async()=>({entries:[{id:'a',type:'recharge',direction:'credit',credits:100},{id:'b',type:'video_call_increment',direction:'debit',credits:25},{id:'c',type:'bonus_grant',direction:'credit',credits:30}]});
+ service.listPurchases=jest.fn(async()=>({purchases:[{reference:'amr_1',product:'credits',credits:100,amountMinor:1000,currency:'GHS',status:'succeeded',createdAtMs:1}]}));
+ const screen=render(<Wallet navigation={{navigate:jest.fn()}}/>);await flush();
+ expect(screen.getByText('Credits purchased')).toBeTruthy();
+ fireEvent.press(screen.getByText('Spent'));expect(screen.getByText('Video call')).toBeTruthy();expect(screen.queryByText('Credits purchased')).toBeNull();
+ fireEvent.press(screen.getByText('Bonus'));expect(screen.getByText('Bonus Credits')).toBeTruthy();expect(screen.queryByText('Video call')).toBeNull();
+ await act(async()=>fireEvent.press(screen.getByText('Purchases')));
+ expect(screen.getByText('100 Credits')).toBeTruthy();expect(screen.getByText('GH₵10')).toBeTruthy();
+ service.listHistory=async()=>({entries:[]});delete service.listPurchases;
+});

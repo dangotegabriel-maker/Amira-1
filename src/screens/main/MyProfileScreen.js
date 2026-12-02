@@ -55,7 +55,7 @@ const MyProfileScreen = ({ navigation }) => {
       <TouchableOpacity style={styles.vipCard} onPress={() => navigation.navigate('VipInfo')}><Text style={styles.vipLabel}>VIP</Text><Crown color="#FDE68A" size={24} style={{marginTop:10}}/><Text style={styles.vipCta}>See benefits</Text></TouchableOpacity>
     </View>}
 
-    {!approvedHost && <Section title="WALLET"><Row icon={Coins} label="Credit history" detail="View Credit transactions" onPress={() => navigation.navigate('Wallet')} /></Section>}
+    {!approvedHost && <Section title="WALLET"><Row icon={Coins} label="Credit history" detail="Purchases, spending and bonuses" onPress={() => navigation.navigate('Wallet')} /></Section>}
     {approvedHost && <Section title="CREATOR"><Row icon={Coins} label="Earnings" detail="Earnings and cash-out" onPress={() => navigation.navigate('HostEarnings')} /></Section>}
 
     {isConsumer(user) && <Section title="REWARDS"><Row icon={Sparkles} label="My Level" detail="Your Amira Level" onPress={() => navigation.navigate('MyLevel')} /><Row icon={Gift} label="Rewards & Tasks" detail="Your rewards and Daily Check-In" onPress={() => navigation.navigate('Rewards')} /></Section>}

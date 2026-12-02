@@ -7,4 +7,5 @@ export const quickMatchService=Object.freeze({
   offer:()=>invokeSocial('getQuickMatchOffer',{}),
   respond:(offer,action)=>invokeSocial('respondToQuickMatch',{consumerUid:offer.consumerUid,requestId:offer.requestId,action}),
   cancel:(id)=>invokeSocial('cancelQuickMatch',{requestId:id}),
+  summary:()=>invokeSocial('getQuickMatchSummary',{}),
 });

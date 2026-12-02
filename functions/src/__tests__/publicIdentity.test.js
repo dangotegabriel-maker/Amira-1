@@ -68,3 +68,25 @@ test.each([[],Array(31).fill('call'),['call','call']].map(callIds=>[callIds]))('
 test.each(['message','relationship','calls','blockedProfiles'])('%s validates actor and input keys',async method=>{
  await expect(api[method]('',{})).rejects.toMatchObject({code:'unauthenticated'});await expect(api[method]('c',{ownerUid:'h'})).rejects.toMatchObject({code:'invalid-argument'});
 });
+
+describe('find by Amira ID',()=>{
+ const store=new Map();
+ const tdb={doc:path=>({path,get:async()=>snap(path)}),runTransaction:async work=>work({get:async ref=>({exists:store.has(ref.path),data:()=>store.get(ref.path)}),set:(ref,v)=>store.set(ref.path,v)})};
+ let now=0;const find=createPublicIdentity({db:tdb,HttpsError,clock:()=>now});
+ beforeEach(()=>{store.clear();docs.set('amiraIds/AMR-111111',{uid:'h'});docs.set('amiraIds/AMR-222222',{uid:'c2'});docs.set('amiraIds/AMR-333333',{uid:'c'});});
+ test('a Consumer finds a Host by ID, in any common spelling, with only the tiny identity',async()=>{
+  for(const code of ['AMR-111111','amr111111','111111']){const result=await find.findByAmiraId('c',{code});
+   expect(result).toEqual({code:'AMR-111111',person:{uid:'h',username:'h',profilePic:'https://example.test/photo.jpg',isHost:true}});}
+ });
+ test('same-role, own, unknown and blocked IDs all look the same',async()=>{
+  docs.set('users/h/blocked/c2',{blockedUid:'c2'});
+  for(const [uid,code] of [['c','AMR-222222'],['c','AMR-333333'],['c','AMR-999999'],['c2','AMR-111111']])
+   await expect(find.findByAmiraId(uid,{code})).rejects.toMatchObject({code:'not-found'});
+  await expect(find.findByAmiraId('c',{code:'hello'})).rejects.toMatchObject({code:'invalid-argument'});
+ });
+ test('searches are limited each hour',async()=>{
+  for(let i=0;i<20;i++)await find.findByAmiraId('c',{code:'AMR-111111'});
+  await expect(find.findByAmiraId('c',{code:'AMR-111111'})).rejects.toMatchObject({code:'resource-exhausted'});
+  now+=3600000;await expect(find.findByAmiraId('c',{code:'AMR-111111'})).resolves.toBeTruthy();
+ });
+});

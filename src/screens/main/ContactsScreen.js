@@ -11,7 +11,16 @@ export const CONTACT_TABS = [
   { key: 'fans', label: 'Fans', empty: 'No fans yet. People who follow you appear here.' },
   { key: 'following', label: 'Following', empty: "You aren't following anyone yet." },
   { key: 'friends', label: 'Friends', empty: 'Friends are people you follow who follow you back. Chat between friends is free.' },
+  { key: 'close', label: 'Close friends', empty: 'Close friends are the friends you call, chat with and gift the most. Keep in touch and they will show here.' },
 ];
+
+// Five small hearts that fill with how warm a friendship is (0 to 100).
+const Warmth = ({ value }) => {
+  const filled = Math.max(0, Math.min(5, Math.round(value / 20)));
+  return <View style={styles.warmth} accessibilityLabel={`Warmth ${value} of 100`}>
+    {[0, 1, 2, 3, 4].map((i) => <Text key={i} style={[styles.heart, i < filled && styles.heartOn]}>♥</Text>)}
+  </View>;
+};
 
 const ContactsScreen = ({ navigation, route }) => {
   const current = useSessionGuard();
@@ -53,7 +62,9 @@ const ContactsScreen = ({ navigation, route }) => {
       {item.profilePic ? <Image source={{ uri: item.profilePic }} style={styles.avatar} /> : <View style={styles.avatar} />}
       <View style={styles.body}>
         <Text style={styles.name} numberOfLines={1}>{item.username || 'Amira user'}</Text>
-        <Text style={styles.meta}>{item.isFriend ? 'Friends' : item.followsYou ? 'Follows you' : item.youFollow ? 'Following' : ''}</Text>
+        {typeof item.warmth === 'number' && item.warmth > 0 ? <View style={styles.metaRow}>
+          <Text style={styles.meta}>{item.closeFriend ? 'Close friend' : 'Friends'}</Text><Warmth value={item.warmth} />
+        </View> : <Text style={styles.meta}>{item.isFriend ? 'Friends' : item.followsYou ? 'Follows you' : item.youFollow ? 'Following' : ''}</Text>}
       </View>
       {!item.youFollow && item.followsYou
         ? <TouchableOpacity style={styles.followBack} accessibilityLabel={`Follow back ${item.username || ''}`.trim()} onPress={() => followBack(item)}><Text style={styles.followBackText}>Follow back</Text></TouchableOpacity>
@@ -75,6 +86,10 @@ const ContactsScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
+  warmth: { flexDirection: 'row', gap: 1 },
+  heart: { color: '#F3D9E0', fontSize: 12 },
+  heartOn: { color: COLORS.primary },
   container: { flex: 1, backgroundColor: '#FFF7F8' },
   tabs: { flexDirection: 'row', backgroundColor: 'white', paddingHorizontal: 10, paddingTop: 6 },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 13, borderBottomWidth: 3, borderBottomColor: 'transparent' },

@@ -45,3 +45,11 @@ test('gift history lists sent gifts with a total',async()=>{
   expect(screen.getByText('Rose to Esi')).toBeTruthy();
   expect(screen.getByText(/60 Credits spent/)).toBeTruthy();
 });
+
+test('Close friends tab shows warmth hearts for warm friends',async()=>{
+  mockContacts.mockResolvedValue({items:[{uid:'h1',username:'Esi',profilePic:'',youFollow:true,followsYou:true,isFriend:true,warmth:60,closeFriend:true}]});
+  const screen=render(<Contacts navigation={navigation} route={{params:{tab:'close'}}}/>);await act(async()=>{});
+  expect(mockContacts).toHaveBeenCalledWith('close');
+  expect(screen.getByText('Close friend')).toBeTruthy();
+  expect(screen.getByLabelText('Warmth 60 of 100')).toBeTruthy();
+});

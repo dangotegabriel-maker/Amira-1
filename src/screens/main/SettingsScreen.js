@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
@@ -7,6 +7,8 @@ import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
 import { socialHubService } from '../../services/socialHubService';
 import { LANGUAGE_NAMES, chatLanguageFor } from '../../utils/chatLanguages';
+import { dbService } from '../../services/firebaseService';
+import { isApprovedHost } from '../../models/userModel';
 
 const UnavailableRow = ({ label }) => (
   <View style={[styles.item, styles.disabled]} accessibilityLabel={`${label}, not available yet`} accessibilityState={{ disabled: true }}>
@@ -22,7 +24,13 @@ const LinkRow = ({ label, detail, onPress, danger }) => (
 );
 
 const SettingsScreen = ({ navigation }) => {
-  const { terminateSession, user } = useUser();
+  const { terminateSession, user, refreshUser } = useUser();
+  const [quiet, setQuiet] = useState(user?.doNotDisturb === true);
+  const setDoNotDisturb = (value) => runAction('dnd', async () => {
+    setQuiet(value);
+    try { await dbService.updateUserProfile(user?.uid, { doNotDisturb: value }); if (current()) refreshUser?.({ recoverOnFailure: true })?.catch?.(() => {}); }
+    catch (_) { if (current()) { setQuiet(!value); Alert.alert('Not saved', 'Please try again.'); } }
+  });
   const current = useSessionGuard();
   const runAction = useActionLock(current);
   const [deletion, setDeletion] = useState('unknown');
@@ -51,7 +59,8 @@ const SettingsScreen = ({ navigation }) => {
   return <ScrollView style={styles.container}>
     <View style={styles.section}><Text style={styles.sectionTitle}>ACCOUNT</Text><View style={styles.itemList}><UnavailableRow label="Update Phone Number" /><LinkRow label="Password" detail={user?.accountId ? `Account ID ${user.accountId}` : 'Change your login password'} onPress={() => navigation.navigate('ChangePassword')} /></View></View>
     <View style={styles.section}><Text style={styles.sectionTitle}>CHAT</Text><View style={styles.itemList}><LinkRow label="Chat language" detail={`${LANGUAGE_NAMES[chatLanguageFor(user)] || 'English'}${user?.autoTranslate === false ? ' · translation off' : ' · translate messages on'}`} onPress={() => navigation.navigate('ChatLanguage')} /></View></View>
-    <View style={styles.section}><Text style={styles.sectionTitle}>PRIVACY</Text><View style={styles.itemList}><TouchableOpacity accessibilityLabel="Open Blocked Users" style={styles.item} onPress={() => navigation.navigate('BlockedUsers')}><Text style={styles.itemText}>Block List</Text><ChevronRight color="#B5B5BC" size={20} /></TouchableOpacity><LinkRow label="Community rules" detail="What is allowed and how to stay safe" onPress={() => navigation.navigate('CommunityGuidelines')} /></View></View>
+    {!isApprovedHost(user) ? <View style={styles.section}><Text style={styles.sectionTitle}>NOTIFICATIONS</Text><View style={styles.itemList}><View style={styles.item}><View style={{ flex: 1 }}><Text style={styles.itemText}>Do not disturb</Text><Text style={styles.detail}>Hosts can't send you video call invites while this is on.</Text></View><Switch accessibilityLabel="Do not disturb" value={quiet} onValueChange={setDoNotDisturb} trackColor={{ true: COLORS.primary }} /></View></View></View> : null}
+    <View style={styles.section}><Text style={styles.sectionTitle}>PRIVACY</Text><View style={styles.itemList}><TouchableOpacity accessibilityLabel="Open Blocked Users" style={styles.item} onPress={() => navigation.navigate('BlockedUsers')}><Text style={styles.itemText}>Block List</Text><ChevronRight color="#B5B5BC" size={20} /></TouchableOpacity><LinkRow label="Community rules" detail="What is allowed and how to stay safe" onPress={() => navigation.navigate('CommunityGuidelines')} /><LinkRow label="Terms and Privacy" detail="How Amira works and how your data is used" onPress={() => navigation.navigate('TermsPrivacy')} /></View></View>
     <View style={styles.section}><Text style={styles.sectionTitle}>SUPPORT</Text><View style={styles.itemList}><LinkRow label="Help & Customer Service" detail="FAQ, report a problem, send feedback" onPress={() => navigation.navigate('HelpSupport')} /></View></View>
     <View style={styles.section}><Text style={styles.sectionTitle}>DATA</Text><View style={styles.itemList}>{deletion === 'pending'
       ? <LinkRow label="Cancel account deletion" detail="Deletion requested. Tap to keep your account." onPress={cancelDeletion} />
