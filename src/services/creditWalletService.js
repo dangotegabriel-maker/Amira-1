@@ -7,6 +7,7 @@ const invoke = async (name, data = {}) => (await httpsCallable(functions, name)(
 export const creditWalletService = Object.freeze({
   getWallet: () => invoke('getCreditWallet'),
   listHistory: () => invoke('listCreditHistory'),
+  listPackages: () => invoke('listCreditPackages'),
   initializeRecharge: (packageId) => invoke('initializeCreditRecharge', { packageId }),
   verifyRecharge: (reference) => invoke('verifyCreditRecharge', { reference }),
 });

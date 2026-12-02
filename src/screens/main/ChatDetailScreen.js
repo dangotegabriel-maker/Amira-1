@@ -39,6 +39,7 @@ import ChatOptionsSheet from '../../components/ChatOptionsSheet';
 import { conversationPrefsService } from '../../services/conversationPrefsService';
 import { DEFAULT_PREFS, visibleAfterClear } from '../../utils/conversationPrefs';
 import { LANGUAGE_NAMES } from '../../utils/chatLanguages';
+import { rechargeHint } from '../../utils/paymentsConfig';
 import { hasIncomingOffPlatformRisk, offPlatformRisk, OFF_PLATFORM_SENDER_NOTE, OFF_PLATFORM_WARNING } from '../../utils/offPlatformSafety';
 
 const toMillis = (value) => {
@@ -315,7 +316,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
         return;
       }
       if (error.details?.reason === 'insufficient_credits') {
-        Alert.alert('Not enough Credits', 'This message was not sent. Recharge is not available yet.', [
+        Alert.alert('Not enough Credits', `This message was not sent. ${rechargeHint()}`, [
           { text: 'View Recharge', onPress: () => current() && navigation.navigate('RechargeHub') },
           { text: 'Cancel', style: 'cancel' },
         ]);

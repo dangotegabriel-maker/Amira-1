@@ -73,6 +73,7 @@ jest.mock('firebase-admin/firestore', () => ({
 }));
 jest.mock('firebase-functions/v2/https', () => ({
   onCall: (_options, handler) => handler,
+  onRequest: (_options, handler) => handler,
   HttpsError: class extends Error { constructor(code, message, details) { super(message); this.code = code; this.details = details; } },
 }));
 jest.mock('firebase-functions/v2/scheduler', () => ({ onSchedule: (_options, handler) => handler }));

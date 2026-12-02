@@ -7,6 +7,8 @@ const {isConsumer} = require('./accountRole');
 const createCreditService = ({db, FieldValue, HttpsError, packages = {},
   createReference = () => `amr_${Date.now()}_${crypto.randomBytes(12).toString('hex')}`}) => {
   const catalog = D.packageCatalog(packages);
+  const list = () => Object.values(catalog).sort((a, b) => a.amountMinor - b.amountMinor)
+    .map(({ id, credits, amountMinor, currency, label }) => ({ id, credits, amountMinor, currency, label }));
   const fail = (code, message) => { throw new HttpsError(code, message); };
   const guard = (work, code = 'failed-precondition') => { try { return work(); } catch (error) { fail(code, error.message); } };
   const auth = (uid) => guard(() => D.text(uid, 'Owner UID'), 'unauthenticated');
@@ -40,6 +42,21 @@ const createCreditService = ({db, FieldValue, HttpsError, packages = {},
         creditGrant:selected.credits,status:'pending',createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp(),version:1};
       tx.create(attemptRef,attempt);return {reference,packageId:selected.id,status:'pending',amountMinor:selected.amountMinor,currency:selected.currency};
     });
+  };
+  // Records the processor's checkout link on a pending attempt, or marks the
+  // attempt failed when checkout could not be started.
+  const attachCheckout = async (uid, reference, checkout) => db.runTransaction(async tx => {
+    const ref = db.doc(`paymentAttempts/${reference}`), snap = await tx.get(ref);
+    if (!snap.exists || snap.data().ownerUid !== uid || snap.data().status !== 'pending') return;
+    tx.update(ref, checkout ? { provider: checkout.provider, checkoutUrl: checkout.authorizationUrl, updatedAt: FieldValue.serverTimestamp() }
+      : { status: 'failed', failureReason: 'checkout_unavailable', updatedAt: FieldValue.serverTimestamp() });
+  });
+  // Webhooks know only the reference; settle as the attempt's owner.
+  const verifyByReference = async (reference, providerVerify) => {
+    const id = guard(() => D.text(reference, 'Payment reference'), 'invalid-argument');
+    const snap = await db.doc(`paymentAttempts/${id}`).get();
+    if (!snap.exists) fail('not-found', 'Payment attempt not found.');
+    return verify(snap.data().ownerUid, { reference: id }, providerVerify);
   };
   const verifiedResult = attempt => ({reference:attempt.reference,status:'succeeded',creditedCredits:attempt.creditGrant,
     totalCredits:attempt.resultingTotalCredits,idempotent:true});
@@ -124,6 +141,6 @@ const createCreditService = ({db, FieldValue, HttpsError, packages = {},
       tx.update(attemptRef,{status:'reversed',reversalId,reversedAt:now,updatedAt:now});return {idempotent:false,status:'reversed',reference};
     });
   };
-  return {wallet,history,initialize,verify,grantBonus,reverse,catalog};
+  return {wallet,history,initialize,verify,verifyByReference,attachCheckout,grantBonus,reverse,catalog,list};
 };
 module.exports={createCreditService};

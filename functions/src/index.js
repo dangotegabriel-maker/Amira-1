@@ -1,7 +1,7 @@
 'use strict';
 const {initializeApp}=require('firebase-admin/app');
 const {getFirestore,FieldValue,Timestamp}=require('firebase-admin/firestore');
-const {onCall,HttpsError}=require('firebase-functions/v2/https');
+const {onCall,onRequest,HttpsError}=require('firebase-functions/v2/https');
 const {onSchedule}=require('firebase-functions/v2/scheduler');
 const {defineSecret,defineString}=require('firebase-functions/params');
 const {RtcTokenBuilder,RtcRole}=require('agora-token');
@@ -21,7 +21,11 @@ const recovery=require('./callRecovery').createCallRecovery({db,FieldValue,Https
 const paymentLifecycle=P.createCallPaymentLifecycle({db,FieldValue,HttpsError,recovery});
 const consumerRewards=createConsumerRewards({db,FieldValue,HttpsError});
 const consumerRewardTasks=require('./consumerRewardTasks').createConsumerRewardTasks({db,FieldValue,HttpsError});
-const creditService=require('./creditService').createCreditService({db,FieldValue,HttpsError,packages:{}});
+const PAYSTACK_SECRET_KEY=defineSecret('PAYSTACK_SECRET_KEY');
+const creditService=require('./creditService').createCreditService({db,FieldValue,HttpsError,packages:require('./creditPackages').DEFAULT_CREDIT_PACKAGES});
+const paystack=require('./paystack').createPaystack({secretKey:()=>PAYSTACK_SECRET_KEY.value()});
+const paystackCallable={...callable,secrets:[PAYSTACK_SECRET_KEY]};
+const checkoutEmail=(request)=>{const email=request.auth?.token?.email;return typeof email==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:`u${request.auth.uid.replace(/[^A-Za-z0-9]/g,'').slice(0,40).toLowerCase()}@example.com`;};
 const socialMessaging=require('./socialMessaging').createSocialMessaging({db,FieldValue,HttpsError});
 const giftService=require('./giftService').createGiftService({db,FieldValue,HttpsError});
 const vipService=require('./vipService').createVipService({db,FieldValue,Timestamp,HttpsError});
@@ -108,10 +112,32 @@ exports.claimConsumerRewardTask=onCall(callable,async(request)=>{
 });
 exports.getCreditWallet=onCall(callable,request=>creditService.wallet(requireAuth(request),request.data||{}));
 exports.listCreditHistory=onCall(callable,request=>creditService.history(requireAuth(request),request.data||{}));
-exports.initializeCreditRecharge=onCall(callable,request=>creditService.initialize(requireAuth(request),request.data||{}));
-exports.verifyCreditRecharge=onCall(callable,request=>creditService.verify(requireAuth(request),request.data||{},async()=>{
-  throw new HttpsError('failed-precondition','Recharge verification is not configured.');
-}));
+exports.listCreditPackages=onCall(callable,request=>{requireAuth(request);return {packages:creditService.list()};});
+exports.initializeCreditRecharge=onCall(paystackCallable,async request=>{
+  const uid=requireAuth(request),attempt=await creditService.initialize(uid,request.data||{});
+  try{
+    const checkout=await paystack.initialize({reference:attempt.reference,email:checkoutEmail(request),amountMinor:attempt.amountMinor,currency:attempt.currency,
+      callbackUrl:`https://${region}-${process.env.GCLOUD_PROJECT}.cloudfunctions.net/paystackReturn`,metadata:{ownerUid:uid,packageId:attempt.packageId}});
+    await creditService.attachCheckout(uid,attempt.reference,{provider:'paystack',...checkout});
+    return {...attempt,provider:'paystack',checkoutUrl:checkout.authorizationUrl};
+  }catch(error){await creditService.attachCheckout(uid,attempt.reference,null);console.error('paystack initialize failed',error.message);throw new HttpsError('unavailable','Payment checkout could not be started. Please try again.');}
+});
+exports.verifyCreditRecharge=onCall(paystackCallable,request=>creditService.verify(requireAuth(request),request.data||{},paystack.verify));
+// Paystack calls this after every charge. Only signed events are trusted, and
+// credits are granted only after re-verifying the transaction with Paystack.
+exports.paystackWebhook=onRequest({region,secrets:[PAYSTACK_SECRET_KEY]},async(req,res)=>{
+  if(req.method!=='POST'){res.status(405).send('Method not allowed');return;}
+  if(!paystack.validSignature(req.rawBody,req.get('x-paystack-signature'))){res.status(401).send('Invalid signature');return;}
+  const event=req.body||{},reference=event.data?.reference;
+  if(event.event==='charge.success'&&typeof reference==='string'&&reference.startsWith('amr_')){
+    try{await creditService.verifyByReference(reference,paystack.verify);}catch(error){console.error('paystack webhook settle failed',reference,error.message);}
+  }
+  res.status(200).send('ok');
+});
+// Paystack sends the buyer's browser here after checkout.
+exports.paystackReturn=onRequest({region},(req,res)=>{
+  res.set('Content-Type','text/html; charset=utf-8').status(200).send('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amira</title></head><body style="font-family:system-ui,sans-serif;background:#FFF7F8;color:#1F1A24;display:flex;min-height:90vh;align-items:center;justify-content:center;text-align:center;padding:24px"><div><h1 style="color:#D61F4B">Payment received</h1><p>Close this window to go back to Amira. Your Credits will show in a moment.</p></div></body></html>');
+});
 exports._test={mapError};
 
 const publicIdentity=require('./publicIdentity').createPublicIdentity({db,HttpsError});
