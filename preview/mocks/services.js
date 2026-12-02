@@ -19,7 +19,9 @@ const EVENTS = [
   { id: 'e4', type: 'Followers', timestampMs: minutesAgo(300), canInteract: true, actor: FANS[0] },
 ];
 
+const PACKAGES = require('../../functions/src/creditPackages').DEFAULT_CREDIT_PACKAGES;
 const services = {
+  creditWalletService: { getWallet: () => later({ totalCredits: 120 }), listPackages: () => later({ packages: Object.entries(PACKAGES).map(([id, value]) => ({ id, ...value })) }), initializeRecharge: () => later({}), verifyRecharge: () => later({}) },
   discoveryService: { getConsumersForHosts: () => later(FANS), getFollowingConsumers: () => later(FANS.slice(0, 1)), getBestMatch: (hosts, _user, skipped = []) => (hosts || []).find((item) => !skipped.includes(item.uid)) || null, getApprovedHosts: () => later(HOSTS), getNewHosts: () => later(HOSTS.slice(2)), getFollowingHosts: () => later(HOSTS.slice(0, 3)), isNewHost: () => false },
   hostProfileService: { get: (uid) => later({ ...host(uid), social: { liked: false, following: false, followers: 1240, followingCount: 12, likes: 3200 } }), setLiked: (uid, liked) => later({ liked }), hide: () => later({}) },
   hostActivityService: { getConsumer: () => later(CONSUMER), list: () => later({ events: EVENTS }) },
