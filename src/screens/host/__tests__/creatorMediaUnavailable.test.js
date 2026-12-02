@@ -8,7 +8,7 @@ jest.mock('../../../services/hostApplicationService',()=>({hostApplicationServic
 jest.mock('../../../services/mediaService',()=>({mediaService:{uploadUserMedia:mockUpload}}));
 jest.mock('../../../services/firebaseService',()=>({dbService:{}}));
 jest.mock('expo-image-picker',()=>({}));
-jest.mock('lucide-react-native',()=>Object.fromEntries(['Camera','CheckCircle2','ChevronLeft','ChevronRight','ImagePlus','Video','X'].map(name=>[name,()=>null])));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 const previousFlag=process.env.EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS,previousDev=global.__DEV__;
 process.env.EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS='false';global.__DEV__=false;
 const Application=require('../HostApplicationScreen').default;

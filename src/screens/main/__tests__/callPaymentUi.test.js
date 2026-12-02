@@ -36,11 +36,7 @@ jest.mock('../../../services/hapticService', () => ({ hapticService: { lightImpa
 jest.mock('../../../components/RtcVideoView', () => ({ LocalRtcVideoView: () => null, RemoteRtcVideoView: () => null }));
 jest.mock('../../../components/GiftTray',()=>({visible,hostUid,source,callId,onGiftSent})=>{if(!visible)return null;const React=require('react'),{Text,TouchableOpacity}=require('react-native');return <TouchableOpacity accessibilityLabel="Authoritative Gift Tray" onPress={()=>onGiftSent({giftId:'fixture',name:'Fixture Gift',asset:{kind:'emoji',key:'🎁'}},{transactionId:'t'})}><Text>{`${hostUid}:${source}:${callId}`}</Text></TouchableOpacity>;});
 jest.mock('expo-image', () => ({ Image: () => null }));
-jest.mock('lucide-react-native', () => ({
-  Flag: () => null, Mic: () => null, MicOff: () => null, PhoneOff: () => null, RefreshCw: () => null,
-  Gift:()=>null,MessageCircle:()=>null,
-  Star: () => null, UserPlus: () => null, Home: () => null, Check: () => null,
-}));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 
 const VideoCallScreen = require('../VideoCallScreen').default;
 const CallSummaryScreen = require('../CallSummaryScreen').default;

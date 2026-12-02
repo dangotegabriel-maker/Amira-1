@@ -4,7 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 let mockSession;
 jest.mock('../../context/UserContext', () => ({ useUser: () => ({ authenticatedSession: mockSession }) }));
 jest.mock('../../services/reportService', () => ({ reportService: { requestId: () => 'report-stable' } }));
-jest.mock('lucide-react-native', () => ({ X: () => null }));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 const Report = require('../ReportUserModal').default;
 beforeEach(() => { const token = { isCurrent: () => mockSession === token }; mockSession = token; });
 test('report stays open through failure, prevents double submit, and closes only after confirmed retry', async () => {

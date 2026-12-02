@@ -17,7 +17,7 @@ jest.mock('../../../services/firebaseService', () => ({ authService: { signOut: 
 jest.mock('../../../services/socketService', () => ({ socketService: {} }));
 jest.mock('../../../services/profileViewService', () => ({ profileViewService: { getAggregateCount: async () => 0 } }));
 jest.mock('../../../services/hostApplicationService', () => ({ hostApplicationService: { getApplication: async () => null } }));
-jest.mock('lucide-react-native', () => Object.fromEntries(['ChevronRight', 'Coins', 'Crown', 'Eye', 'Gift', 'Headphones', 'Images', 'LogOut', 'Pencil', 'Settings', 'ShieldCheck', 'Sparkles', 'Users'].map((key) => [key, () => null])));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 const RewardsScreen = require('../RewardsScreen').default;
 const MyProfileScreen = require('../MyProfileScreen').default;
 const balances = { freeMessages: 0, freeVideoSeconds: 10, quickMatchCount: 0 };

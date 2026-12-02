@@ -7,7 +7,7 @@ import {act,fireEvent,render} from '@testing-library/react-native';
 const mockRequestId=jest.fn(),mockCatalog=jest.fn(),mockSend=jest.fn(),mockNavigate=jest.fn();
 jest.mock('@react-navigation/native',()=>({useNavigation:()=>({navigate:mockNavigate})}));
 jest.mock('../../services/giftService',()=>({giftService:{catalog:mockCatalog,send:mockSend,requestId:mockRequestId}}));
-jest.mock('lucide-react-native',()=>({X:()=>null,Coins:()=>null}));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 const Tray=require('../GiftTray').default;const flush=async()=>act(async()=>{for(let i=0;i<10;i++)await Promise.resolve();});
 beforeEach(()=>{mockNewSession();jest.clearAllMocks();mockRequestId.mockReset().mockReturnValue("stable-request");jest.spyOn(Alert,'alert').mockImplementation(()=>{});});afterEach(()=>jest.restoreAllMocks());
 test('missing protected catalogue shows truthful unavailable state',async()=>{mockCatalog.mockResolvedValue({available:false,gifts:[]});const screen=render(<Tray visible hostUid="h" onClose={()=>{}}/>);await flush();expect(screen.getByText('Gifts are currently unavailable.')).toBeTruthy();screen.unmount();});

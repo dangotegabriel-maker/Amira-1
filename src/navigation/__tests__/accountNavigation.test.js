@@ -11,7 +11,7 @@ jest.mock('../../context/MessageActivityContext',()=>({useMessageActivity:()=>({
 jest.mock('../../services/socketService',()=>({socketService:{on:jest.fn(),off:jest.fn()}}));
 jest.mock('@react-navigation/native',()=>({useIsFocused:()=>true,useNavigation:()=>({navigate:jest.fn()})}));
 jest.mock('react-native-safe-area-context',()=>({SafeAreaProvider:({children})=>{require('react').useEffect(()=>{mockMount();return ()=>mockUnmount();},[]);return children;}}));
-jest.mock('lucide-react-native',()=>Object.fromEntries(['Compass','HeartHandshake','Activity','MessageCircle','User'].map(key=>[key,()=>null])));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 jest.mock('@react-navigation/bottom-tabs',()=>({createBottomTabNavigator:()=>({Navigator:({children,initialRouteName})=>{const {View}=require('react-native');return <View testID="tabs" accessibilityLabel={initialRouteName}>{children}</View>},Screen:({name})=>{const {Text}=require('react-native');return <Text>{name}</Text>}})}));
 jest.mock('@react-navigation/native-stack',()=>({createNativeStackNavigator:()=>({Navigator:({children})=>children,Group:({children})=>children,Screen:({name,options})=>{const {Text}=require('react-native');return <Text testID={`route-${name}`} accessibilityHint={options?.headerShown?'native-header':undefined}>{name}</Text>}})}));
 jest.mock('../../screens/host/HostActivityScreen',()=>()=>null);

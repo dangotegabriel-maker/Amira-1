@@ -10,7 +10,7 @@ jest.mock('../../../components/CountrySelectorModal', () => () => null);
 jest.mock('expo-auth-session/providers/google', () => ({ useIdTokenAuthRequest: () => [null, null, jest.fn()] }));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn() }));
 jest.mock('../../../config/devFeatures', () => ({ DEV_FEATURES: { enableQuickLogin: true } }));
-jest.mock('lucide-react-native', () => ({ LogIn: () => null, Sparkles: () => null }));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 const Name = require('../NameSetupScreen').default, Birthday = require('../BirthdaySetupScreen').default;
 const Gender = require('../GenderSetupScreen').default, Country = require('../CountrySetupScreen').default, Login = require('../LoginScreen').default;
 const session = () => { const token = { isCurrent: () => mockSession === token }; mockSession = token; };

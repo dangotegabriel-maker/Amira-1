@@ -11,7 +11,7 @@ jest.mock('../../../services/hostEarningsService',()=>({hostEarningsService:{sub
 jest.mock('../../../services/discoveryService',()=>({discoveryService:mockDiscovery}));
 jest.mock('../../../services/followService',()=>({followService:{unfollowHost:mockUnfollow}}));
 jest.mock('@react-navigation/native',()=>({useIsFocused:()=>true,useFocusEffect:callback=>require('react').useEffect(callback,[callback])}));
-jest.mock('lucide-react-native',()=>Object.fromEntries(['MessageCircle','Search','UserMinus','Camera','CheckCircle2','ChevronLeft','ChevronRight','ImagePlus','Video','X'].map(key=>[key,()=>null])));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 jest.mock('expo-image-picker',()=>({}));
 jest.mock('../../../services/mediaService',()=>({mediaService:{}}));
 jest.mock('../../../services/hostApplicationService',()=>({hostApplicationService:{getApplication:async()=>({status:'pending'})}}));
