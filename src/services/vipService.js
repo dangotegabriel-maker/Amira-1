@@ -2,6 +2,8 @@ import {invokeSocial} from './socialBackend';
 export const vipService=Object.freeze({
  state:()=>invokeSocial('getVipState',{}),
  plans:()=>invokeSocial('getVipPlans',{}),
+ initialize:planId=>invokeSocial('initializeVipPurchase',{planId}),
+ verify:reference=>invokeSocial('verifyVipPurchase',{reference}),
  content:contentId=>invokeSocial('authorizeVipContent',{contentId}),
  photo:recipientUid=>invokeSocial('authorizePhotoMessage',{recipientUid}),
 });

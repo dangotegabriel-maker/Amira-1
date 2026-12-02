@@ -59,11 +59,18 @@ describe('truthful Settings', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('BlockedUsers');
   });
 
-  test.each(['Update Phone Number', 'Email & Password'])('%s is visibly and accessibly disabled', label => {
+  test('Update Phone Number is visibly and accessibly disabled', () => {
     const screen = render(<Settings navigation={{ navigate: jest.fn(), reset: jest.fn() }} />);
-    const row = screen.getByLabelText(`${label}, not available yet`);
+    const row = screen.getByLabelText('Update Phone Number, not available yet');
     expect(row.props.accessibilityState).toEqual({ disabled: true });
-    expect(screen.getAllByText('Not available yet').length).toBe(2);
+    expect(screen.getAllByText('Not available yet').length).toBe(1);
+  });
+
+  test('Password opens Change Password', () => {
+    const navigation = { navigate: jest.fn(), reset: jest.fn() };
+    const screen = render(<Settings navigation={navigation} />);
+    fireEvent.press(screen.getByLabelText('Password'));
+    expect(navigation.navigate).toHaveBeenCalledWith('ChangePassword');
   });
 
   test('does not present Invisible Mode, language, or notification controls', () => {

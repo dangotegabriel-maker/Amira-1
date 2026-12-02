@@ -2,6 +2,9 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
   connectAuthEmulator,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword,
   GoogleAuthProvider,
   getAuth,
   getReactNativePersistence,
@@ -179,6 +182,18 @@ export const authService = {
     throw error;
   },
   resendOTP: async (phone) => authService.loginWithPhone(phone),
+  // Password accounts only (Account ID logins and email sign-ups).
+  canChangePassword: () => Boolean(auth.currentUser?.email && auth.currentUser.providerData?.some((item) => item?.providerId === 'password')),
+  changePassword: async (currentPassword, nextPassword) => {
+    const user = auth.currentUser;
+    if (!user?.email || !authService.canChangePassword()) throw new Error('This account does not use a password.');
+    if (!currentPassword) throw new Error('Enter your current password.');
+    if (typeof nextPassword !== 'string' || nextPassword.length < 8) throw new Error('Use at least 8 characters for your new password.');
+    if (nextPassword === currentPassword) throw new Error('Choose a password different from your current one.');
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
+    await updatePassword(user, nextPassword);
+    return { success: true };
+  },
   createQuickAccount: async () => {
     const accountId = String(Math.floor(100000000 + Math.random() * 900000000));
     const username = `Guest_${Math.floor(10000 + Math.random() * 90000)}`;

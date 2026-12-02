@@ -129,8 +129,11 @@ exports.paystackWebhook=onRequest({region,secrets:[PAYSTACK_SECRET_KEY]},async(r
   if(req.method!=='POST'){res.status(405).send('Method not allowed');return;}
   if(!paystack.validSignature(req.rawBody,req.get('x-paystack-signature'))){res.status(401).send('Invalid signature');return;}
   const event=req.body||{},reference=event.data?.reference;
-  if(event.event==='charge.success'&&typeof reference==='string'&&reference.startsWith('amr_')){
-    try{await creditService.verifyByReference(reference,paystack.verify);}catch(error){console.error('paystack webhook settle failed',reference,error.message);}
+  if(event.event==='charge.success'&&typeof reference==='string'){
+    try{
+      if(reference.startsWith('amr_'))await creditService.verifyByReference(reference,paystack.verify);
+      else if(reference.startsWith('vip_')){const attempt=await db.doc(`vipPaymentAttempts/${textId(reference,'reference')}`).get();if(attempt.exists)await vipService.verify(attempt.data().ownerUid,{reference},paystack.verify);}
+    }catch(error){console.error('paystack webhook settle failed',reference,error.message);}
   }
   res.status(200).send('ok');
 });
@@ -186,8 +189,16 @@ exports.sendGift=onCall(callable,request=>giftService.send(requireAuth(request),
 exports.getPublicHostGifts=onCall(callable,request=>{requireAuth(request);return giftService.publicAggregates(request.data?.hostUid);});
 exports.getVipState=onCall(callable,request=>vipService.state(requireAuth(request),request.data||{}));
 exports.getVipPlans=onCall(callable,request=>vipService.plans(requireAuth(request),request.data||{}));
-exports.initializeVipPurchase=onCall(callable,request=>vipService.initialize(requireAuth(request),request.data||{}));
-exports.verifyVipPurchase=onCall(callable,request=>vipService.verify(requireAuth(request),request.data||{},async()=>{throw new HttpsError('failed-precondition','VIP payment verification is not configured.');}));
+exports.initializeVipPurchase=onCall(paystackCallable,async request=>{
+  const uid=requireAuth(request),attempt=await vipService.initialize(uid,request.data||{}),ref=db.doc(`vipPaymentAttempts/${attempt.reference}`);
+  try{
+    const checkout=await paystack.initialize({reference:attempt.reference,email:checkoutEmail(request),amountMinor:attempt.amountMinor,currency:attempt.currency,
+      callbackUrl:`https://${region}-${process.env.GCLOUD_PROJECT}.cloudfunctions.net/paystackReturn`,metadata:{ownerUid:uid,planId:attempt.planId}});
+    await ref.update({provider:'paystack',checkoutUrl:checkout.authorizationUrl,updatedAt:FieldValue.serverTimestamp()});
+    return {...attempt,provider:'paystack',checkoutAvailable:true,checkoutUrl:checkout.authorizationUrl};
+  }catch(error){await ref.update({status:'failed',failureReason:'checkout_unavailable',updatedAt:FieldValue.serverTimestamp()}).catch(()=>{});console.error('paystack VIP initialize failed',error.message);throw new HttpsError('unavailable','Payment checkout could not be started. Please try again.');}
+});
+exports.verifyVipPurchase=onCall(paystackCallable,request=>vipService.verify(requireAuth(request),request.data||{},paystack.verify));
 exports.authorizeVipContent=onCall(callable,request=>vipService.contentAccess(requireAuth(request),request.data||{}));
 exports.authorizePhotoMessage=onCall(callable,request=>vipService.photoAccess(requireAuth(request),request.data||{}));
 exports.startQuickMatch=onCall(callable,request=>quickMatchService.start(requireAuth(request),request.data||{}));
