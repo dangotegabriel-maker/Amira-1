@@ -16,7 +16,7 @@ export const keyboardTopFrom = (coordinates, screenHeight, bottomInset = 0) => {
 };
 
 // Late re-measures catch phones that resize the window after the keyboard event.
-const SETTLE_DELAYS_MS = [120, 360];
+const SETTLE_DELAYS_MS = [120, 360, 700];
 
 // Measure the outer viewport, not the composer. Native adjustResize therefore
 // produces zero; only an actual residual occlusion receives compensation.

@@ -6,9 +6,7 @@ import { Alert } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 
 const mockTerminateSession = jest.fn(async () => undefined);
-jest.mock('lucide-react-native', () => Object.fromEntries(
-  ['HelpCircle', 'MessageSquare', 'Images', 'Users', 'ChevronRight', 'Coins', 'Crown', 'Eye', 'Gift', 'Headphones', 'LogOut', 'Pencil', 'Settings', 'ShieldCheck', 'Sparkles'].map(name => [name, () => null]),
-));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 jest.mock('../../../context/UserContext', () => ({ useUser: () => ({authenticatedSession:mockAuthenticatedSession, terminateSession: mockTerminateSession }) }));
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => false }));
 jest.mock('../../../components/AmiraIdentity', () => ({ AmiraIdentity: () => null }));

@@ -78,7 +78,7 @@ test('in-call chat to profile and back cannot pop a call started on that profile
 
 jest.mock('expo-image',()=>({Image:({source})=>require('react').createElement(require('react-native').Text,null,source.uri)}));
 jest.mock('expo-video',()=>({VideoView:()=>null,useVideoPlayer:()=>({})}));
-jest.mock('lucide-react-native',()=>({X:()=>null}));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 test('replacing the story collection resets its index and its empty state has a safe exit',()=>{
  const Story=require('../../screens/main/StoryViewerScreen').default;
  const story=id=>({id,uri:`https://example.com/${id}`,type:'image',visibility:'public',expiresAtMs:Date.now()+60000});

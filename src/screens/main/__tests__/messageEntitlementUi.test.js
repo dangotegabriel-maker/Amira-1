@@ -25,7 +25,7 @@ jest.mock('../../../services/reportService',()=>({reportService:{}}));
 jest.mock('../../../components/ReportUserModal',()=>()=>null);
 jest.mock('../../../services/conversationPrefsService',()=>({conversationPrefsService:{subscribe:()=>()=>{},update:jest.fn()}}));
 jest.mock('../../../components/GiftTray',()=>({visible})=>visible?require('react').createElement(require('react-native').Text,null,'Authoritative Gift Tray'):null);
-jest.mock('lucide-react-native',()=>({MoreVertical:()=>null,Send:()=>null,Video:()=>null,Gift:()=>null}));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 const Chat=require('../ChatDetailScreen').default;
 const navigation={setOptions:jest.fn(),navigate:jest.fn()};
 const open=async()=>{const screen=render(<Chat route={{params:{userId:'h',name:'Ken'}}} navigation={navigation}/>);await act(async()=>{});return screen;};
@@ -89,13 +89,14 @@ test('friendship event is distinguished, reading marks chat read, ordinary recei
 
 test.each([['consumer','host',true],['host','consumer',false],['consumer','consumer',false]])('header call/gift actions for %s to %s',async(role,target,shown)=>{
  mockRole=role;mockTargetRole=target;
- const screen=await open();
+ const screen=await open();expect(Boolean(screen.queryByLabelText('Gifts'))).toBe(shown);
+ if(shown){fireEvent.press(screen.getByLabelText('Gifts'));expect(await screen.findByText('Authoritative Gift Tray')).toBeTruthy();expect(mockMessaging.sendText).not.toHaveBeenCalled();}
  const header=render(navigation.setOptions.mock.calls.at(-1)[0].headerRight());
  expect(header.queryByLabelText(/Amira Level/)).toBeNull();
  expect(Boolean(header.queryByLabelText('Video call'))).toBe(shown);
- expect(Boolean(header.queryByLabelText('Gifts'))).toBe(shown);
- if(shown){fireEvent.press(header.getByLabelText('Gifts'));expect(screen.getByText('Authoritative Gift Tray')).toBeTruthy();expect(mockMessaging.sendText).not.toHaveBeenCalled();}
- header.unmount();screen.unmount();
+ header.unmount();
+
+ screen.unmount();
 });
 
 

@@ -6,7 +6,7 @@ jest.mock('../../../context/UserContext',()=>({useUser:()=>({authenticatedSessio
 jest.mock('@react-navigation/native',()=>({useFocusEffect:callback=>require('react').useEffect(callback,[callback])}));
 jest.mock('../../../services/socialHubService',()=>({socialHubService:{contacts:(...a)=>mockContacts(...a),giftHistory:(...a)=>mockHistory(...a)}}));
 jest.mock('../../../services/followService',()=>({followService:{follow:(...a)=>mockFollow(...a)}}));
-jest.mock('lucide-react-native',()=>({ChevronLeft:()=>null,Gift:()=>null}));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 const Contacts=require('../ContactsScreen').default;
 const GiftLedger=require('../GiftLedgerScreen').default;
 const navigation={navigate:jest.fn(),goBack:jest.fn()};

@@ -6,6 +6,7 @@ import {
   AppState,
   Alert,
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -164,6 +165,8 @@ const ChatDetailScreen = ({ route, navigation }) => {
   const showSafety = Boolean(riskKind) && safetyDismissed !== conversationId && hasIncomingOffPlatformRisk(shownMessages, user?.uid);
   const hostActions = isConsumer(user) && recipient?.uid === receiverId && isApprovedHost(recipient) && !blocked.blocked;
   const sponsoredAction=isApprovedHost(user)&&recipient?.uid===receiverId&&isConsumer(recipient)&&!blocked.blocked;
+  const recipientAvailability = recipient?.uid === receiverId ? recipient?.hostStatus?.availability : null;
+  const headerStatus = recipientAvailability === 'online' ? { label: 'Online', color: COLORS.onlineText } : recipientAvailability === 'busy' ? { label: 'In a call', color: '#92400E' } : null;
   const invite=()=>runAction('invite',async()=>{if(!current())return;try{const value=await sponsoredInviteService.send(receiverId,'messages');if(!current())return;Alert.alert(value.idempotent?'Invite already pending':'Invite sent',`${value.sponsoredSeconds} sponsored connected seconds. The Consumer must accept the disclosed terms.`);}catch(e){if(current())Alert.alert('Unable to invite',e.message);}});
 
   useEffect(() => {
@@ -171,6 +174,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
       headerTitle: () => (
         <TouchableOpacity
           accessibilityLabel={identityError ? 'Retry conversation identity' : 'Open profile'}
+          style={styles.headerIdentity}
           onPress={() => identityError ? setIdentityVersion(n=>n+1) : recipient &&
             navigation.navigate('UserProfile', {
               userId: receiverId,
@@ -178,34 +182,28 @@ const ChatDetailScreen = ({ route, navigation }) => {
             }, { pop: true })
           }
         >
-          <Text
-            style={{
-              fontSize: 18,
-              fontWeight: '800',
-              color: COLORS.text,
-            }}
-          >
-            {identityError ? 'Identity unavailable. Retry' : name}
-          </Text>
+          {recipient?.profilePic ? <Image source={{ uri: recipient.profilePic }} style={styles.headerAvatar} /> : <View style={[styles.headerAvatar, styles.headerAvatarEmpty]}><Text style={styles.headerAvatarLetter}>{String(name || '?').slice(0, 1).toUpperCase()}</Text></View>}
+          <View style={{ flexShrink: 1 }}>
+            <Text numberOfLines={1} style={styles.headerName}>{identityError ? 'Identity unavailable. Retry' : name}</Text>
+            {!identityError && headerStatus ? <Text style={[styles.headerStatus, { color: headerStatus.color }]}>{headerStatus.label}</Text> : null}
+          </View>
         </TouchableOpacity>
       ),
 
       headerRight: () => (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        {hostActions && <>
-          <TouchableOpacity accessibilityLabel="Video call" onPress={() => startVideoCall({ navigation, isCurrent: current, creator: recipient })}><Video color={COLORS.primary} /></TouchableOpacity>
-          <TouchableOpacity accessibilityLabel="Gifts" onPress={() => setGiftOpen(true)}><Gift color={COLORS.primary} /></TouchableOpacity>
-        </>}
-        {sponsoredAction&&<TouchableOpacity accessibilityLabel="Video Call Invite" onPress={invite}><Video color={COLORS.primary}/></TouchableOpacity>}
+        <View style={styles.headerActions}>
+        {hostActions && <TouchableOpacity accessibilityLabel="Video call" style={styles.headerCall} onPress={() => startVideoCall({ navigation, isCurrent: current, creator: recipient })}><Video color="#FFFFFF" size={18} /></TouchableOpacity>}
+        {sponsoredAction&&<TouchableOpacity accessibilityLabel="Video Call Invite" style={styles.headerCall} onPress={invite}><Video color="#FFFFFF" size={18}/></TouchableOpacity>}
         <TouchableOpacity
           accessibilityLabel="Chat options"
+          style={styles.headerIcon}
           onPress={() => setOptionsOpen(true)}
         >
-          <MoreVertical color={COLORS.text} />
+          <MoreVertical color={COLORS.text} size={20} />
         </TouchableOpacity></View>
       ),
     });
-  }, [navigation, name, receiverId, route.params?.activeCallId, blocked, hostActions, sponsoredAction, recipient, identityError, current]);
+  }, [navigation, name, receiverId, route.params?.activeCallId, blocked, hostActions, sponsoredAction, recipient, identityError, current, headerStatus?.label]);
 
   useEffect(() => {
     if (!conversationId || !current()) return undefined;
@@ -502,6 +500,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
           </Text>
         ) : (
           <>
+            {hostActions && <TouchableOpacity accessibilityLabel="Gifts" style={styles.giftButton} onPress={() => setGiftOpen(true)}><Gift color={COLORS.primary} size={20} /></TouchableOpacity>}
             <TextInput
               style={styles.input}
               value={text}
@@ -583,6 +582,16 @@ const languageName = (code) => LANGUAGE_NAMES[code] || '';
 
 const styles = StyleSheet.create({
   translated: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', marginTop: 5 },
+  headerIdentity: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 220 },
+  headerAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: COLORS.primarySoft },
+  headerAvatarEmpty: { alignItems: 'center', justifyContent: 'center' },
+  headerAvatarLetter: { color: COLORS.primary, fontWeight: '800', fontSize: 16 },
+  headerName: { fontSize: 16, fontWeight: '800', color: COLORS.text },
+  headerStatus: { fontSize: 12, fontWeight: '700', marginTop: 1 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  headerCall: { width: 38, height: 38, borderRadius: 19, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  headerIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  giftButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
   safety: { marginHorizontal: 12, marginBottom: 6, padding: 12, borderRadius: 14, backgroundColor: '#FFF4E5', borderWidth: 1, borderColor: '#FFD8A8' },
   safetyText: { color: '#5C2E00', fontSize: 13, lineHeight: 18 },
   safetyActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 18, marginTop: 8 },

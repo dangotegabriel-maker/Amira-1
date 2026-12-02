@@ -15,7 +15,7 @@ jest.mock('../../../services/mediaService',()=>({mediaService:{}}));
 jest.mock('../../../components/CountrySelectorModal',()=>()=>null);
 jest.mock('expo-image',()=>({Image:()=>null}));
 jest.mock('expo-image-picker',()=>({}));
-jest.mock('lucide-react-native',()=>Object.fromEntries(['Wallet','Coins','ChevronLeft','Camera','Check','Crown','CheckCircle2','ChevronRight','ImagePlus','Video','X'].map(name=>[name,()=>null])));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 const Wallet=require('../WalletScreen').default,Recharge=require('../RechargeHubScreen').default,Vip=require('../VIPStoreScreen').default,Edit=require('../EditProfileScreen').default,Application=require('../../host/HostApplicationScreen').default;
 const change=()=>{const token={isCurrent:()=>mockSession===token};mockSession=token;};
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return{promise,resolve,reject};};

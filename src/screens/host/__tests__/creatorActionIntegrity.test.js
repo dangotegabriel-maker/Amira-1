@@ -9,7 +9,7 @@ jest.mock('../../../services/hostApplicationService', () => ({ hostApplicationSe
 jest.mock('../../../services/firebaseService', () => ({ dbService: { updateUserProfile: mockProfile } }));
 jest.mock('../../../services/mediaService', () => ({ mediaService: { uploadUserMedia: mockUpload, deleteOwnedMedia: mockDelete } }));
 jest.mock('expo-image-picker', () => ({ requestMediaLibraryPermissionsAsync: mockPermission, launchImageLibraryAsync: mockPicker, MediaTypeOptions: { Images: 'images' } }));
-jest.mock('lucide-react-native', () => Object.fromEntries(['Camera','CheckCircle2','ChevronLeft','ChevronRight','ImagePlus','Video','X'].map(name => [name, () => null])));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 // Mocked UI path only: no real Storage operation or project flag is enabled.
 const previousFlag = process.env.EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS;
 process.env.EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS = 'true';

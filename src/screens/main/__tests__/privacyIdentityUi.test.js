@@ -19,7 +19,7 @@ jest.mock('../../../services/messagingService',()=>({messagingService:{subscribe
 jest.mock('../../../services/conversationPrefsService',()=>({conversationPrefsService:{subscribeAll:()=>()=>{}}}));
 jest.mock('../../../services/noticeService',()=>({noticeService:{subscribe:(...args)=>mockNoticesSubscribe(...args),markRead:mockNoticeRead}}));
 jest.mock('../../../services/presenceService',()=>({presenceService:{get:async()=>null,isOnline:()=>false}}));
-jest.mock('lucide-react-native',()=>({Bell:()=>null,MessageCircle:()=>null,Phone:()=>null,Users:()=>null}));
+jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 const Incoming=require('../../../components/IncomingCallCard').default;
 const Blocked=require('../BlockedUsersScreen').default;
 const Messages=require('../MessageHomeScreen').default;
