@@ -141,6 +141,14 @@ exports.paystackWebhook=onRequest({region,secrets:[PAYSTACK_SECRET_KEY]},async(r
 exports.paystackReturn=onRequest({region},(req,res)=>{
   res.set('Content-Type','text/html; charset=utf-8').status(200).send('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amira</title></head><body style="font-family:system-ui,sans-serif;background:#FFF7F8;color:#1F1A24;display:flex;min-height:90vh;align-items:center;justify-content:center;text-align:center;padding:24px"><div><h1 style="color:#D61F4B">Payment received</h1><p>Close this window to go back to Amira. Your Credits will show in a moment.</p></div></body></html>');
 });
+const hostPayouts=require('./hostPayouts').createHostPayouts({db,FieldValue,HttpsError});
+exports.getHostPayoutTerms=onCall(callable,request=>{requireAuth(request);return hostPayouts.terms();});
+exports.requestHostWithdrawal=onCall(callable,request=>hostPayouts.request(requireAuth(request),request.data||{}));
+exports.listHostWithdrawals=onCall(callable,request=>hostPayouts.list(requireAuth(request)));
+exports.cancelHostWithdrawal=onCall(callable,request=>hostPayouts.cancel(requireAuth(request),request.data||{}));
+const referrals=require('./referrals').createReferrals({db,FieldValue,HttpsError,creditService});
+exports.getReferralSummary=onCall(callable,request=>referrals.summary(requireAuth(request)));
+exports.applyReferralCode=onCall(callable,request=>referrals.apply(requireAuth(request),request.data||{}));
 exports._test={mapError};
 
 const publicIdentity=require('./publicIdentity').createPublicIdentity({db,HttpsError});
@@ -244,3 +252,9 @@ exports.getHostConnectToday=onCall(callable,async request=>hostConnect.today(req
 
 const amiraIdentity=require('./amiraIdentity').createAmiraIdentity({db,FieldValue,HttpsError});
 exports.ensureAmiraId=onCall(callable,async request=>{const uid=requireAuth(request);if(request.data!==undefined&&(!request.data||typeof request.data!=='object'||Array.isArray(request.data)||Object.keys(request.data).length))throw new HttpsError('invalid-argument','Invalid identity request.');return amiraIdentity.ensure(uid);});
+
+// Invite & Earn: the first verified purchase by an invited Consumer rewards the inviter once.
+exports.rewardReferralOnPurchase=onDocumentCreated({region,document:'creditWallets/{uid}/ledger/{entryId}'},async(event)=>{
+  if(event.data?.data()?.type!=='recharge')return;
+  try{await referrals.onPurchase(event.params.uid);}catch(error){console.error('referral reward failed',event.params.uid,error.message);}
+});

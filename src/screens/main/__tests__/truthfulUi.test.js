@@ -14,6 +14,8 @@ jest.mock('../../../services/profileViewService', () => ({ profileViewService: {
 jest.mock('../../../services/socialHubService', () => ({ socialHubService: { deletionStatus: async () => ({ status: 'none' }) } }));
 jest.mock('../../../services/supportService', () => ({ SUPPORT_CATEGORIES: [], validateTicket: () => '', supportService: {} }));
 jest.mock('../../../services/hostApplicationService', () => ({ hostApplicationService: {} }));
+const mockReferral = { summary: jest.fn(), apply: jest.fn() };
+jest.mock('../../../services/referralService', () => ({ referralService: mockReferral }));
 
 const Moments = require('../MomentsScreen').default;
 const InviteEarn = require('../InviteEarnScreen').default;
@@ -38,16 +40,31 @@ describe('truthful Moments state', () => {
   });
 });
 
-describe('truthful Invite and Earn state', () => {
-  test('retains route compatibility with an unavailable state', () => {
+describe('Invite and Earn', () => {
+  test('shows the real code and counts from the server, and shares the code', async () => {
+    mockReferral.summary.mockResolvedValue({ code: 'AMR-111111', rewardCredits: 50, invited: 2, rewarded: 1, earnedCredits: 50, canEnterCode: false, enteredCode: null });
     const screen = render(<InviteEarn />);
-    expect(screen.getByText('Invite & Earn')).toBeTruthy();
-    expect(screen.getByText('Referral rewards are not available yet.')).toBeTruthy();
+    await act(async () => {});
+    expect(screen.getByText('AMR-111111')).toBeTruthy();
+    expect(screen.getByText('Joined')).toBeTruthy();
+    expect(screen.queryByLabelText("Friend's Amira ID")).toBeNull();
+    const share = jest.spyOn(require('react-native').Share, 'share').mockResolvedValue({});
+    fireEvent.press(screen.getByLabelText('Share invite'));
+    expect(share.mock.calls[0][0].message).toContain('AMR-111111');
+    screen.unmount();
   });
 
-  test('contains no synthetic code, link, sharing, verification, or earnings claim', () => {
-    const text = source('InviteEarnScreen.js');
-    for (const forbidden of ['referralCode', 'AMIRA-', 'amira.app', 'Share.share', 'Clipboard', 'qualify', 'credited', 'earn Credits', 'earn money']) expect(text).not.toContain(forbidden);
+  test('a new member can add a friend code', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockReferral.summary.mockResolvedValue({ code: 'AMR-333333', rewardCredits: 50, invited: 0, rewarded: 0, earnedCredits: 0, canEnterCode: true, enteredCode: null });
+    mockReferral.apply.mockResolvedValue({ status: 'pending' });
+    const screen = render(<InviteEarn />);
+    await act(async () => {});
+    fireEvent.changeText(screen.getByLabelText("Friend's Amira ID"), 'AMR-111111');
+    await act(async () => fireEvent.press(screen.getByLabelText('Add invite code')));
+    expect(mockReferral.apply).toHaveBeenCalledWith('AMR-111111');
+    expect(Alert.alert).toHaveBeenCalledWith('Invite code added', expect.any(String));
+    screen.unmount();
   });
 });
 
