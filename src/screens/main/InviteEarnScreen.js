@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, Share, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { Text, TextInput } from '../../components/ThemedText';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Share, StyleSheet, View } from 'react-native';
+import { Button, Card, EmptyState, FadeIn, Field, IconTile, Screen, SectionLabel, Stats } from '../../components/ui';
+import { Text } from '../../components/ThemedText';
 import { Users, Share2 } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
@@ -23,47 +24,34 @@ const InviteEarnScreen = () => {
     catch (e) { if (current()) Alert.alert('Code not added', e?.message || 'Please try again.'); }
     finally { if (current()) setSaving(false); }
   });
-  if (error) return <View style={styles.center}><Text style={styles.body}>Invite & Earn could not be loaded.</Text><TouchableOpacity onPress={load}><Text style={styles.link}>Try again</Text></TouchableOpacity></View>;
+  if (error) return <View style={styles.center}><EmptyState icon={Users} title="Invite & Earn could not be loaded." action={<Button variant="ghost" title="Try again" onPress={load} />} /></View>;
   if (!data) return <View style={styles.center}><ActivityIndicator color={COLORS.primary} /></View>;
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 20, alignItems: 'center', paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <View style={styles.icon}><Users color={COLORS.primary} size={38} /></View>
-      <Text style={styles.title}>Invite & Earn</Text>
-      <Text style={styles.body}>Invite friends to Amira. When a friend you invite buys Credits for the first time, you get {data.rewardCredits} bonus Credits.</Text>
-      <View style={styles.card}>
-        <Text style={styles.label}>YOUR INVITE CODE</Text>
-        <Text style={styles.code}>{data.code || 'Not ready yet'}</Text>
-        <TouchableOpacity accessibilityLabel="Share invite" disabled={!data.code} onPress={share} style={[styles.button, !data.code && { opacity: 0.5 }]}><Share2 color="#FFFFFF" size={18} /><Text style={styles.buttonText}>Share invite</Text></TouchableOpacity>
-      </View>
-      <View style={styles.stats}>
-        <View style={styles.stat}><Text style={styles.statValue}>{data.invited}</Text><Text style={styles.statLabel}>Joined</Text></View>
-        <View style={styles.stat}><Text style={styles.statValue}>{data.rewarded}</Text><Text style={styles.statLabel}>Bought Credits</Text></View>
-        <View style={styles.stat}><Text style={styles.statValue}>{data.earnedCredits}</Text><Text style={styles.statLabel}>Credits earned</Text></View>
-      </View>
-      {data.canEnterCode ? <View style={styles.card}>
-        <Text style={styles.label}>WERE YOU INVITED?</Text>
-        <TextInput accessibilityLabel="Friend's Amira ID" style={styles.input} value={code} onChangeText={setCode} placeholder="AMR-123456" placeholderTextColor={COLORS.textSecondary} autoCapitalize="characters" />
-        <TouchableOpacity accessibilityLabel="Add invite code" disabled={saving || !code.trim()} onPress={apply} style={[styles.button, (saving || !code.trim()) && { opacity: 0.5 }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Add code</Text>}</TouchableOpacity>
-      </View> : data.enteredCode ? <Text style={styles.body}>You joined with invite code {data.enteredCode}.</Text> : null}
-    </ScrollView>
+    <Screen>
+      <FadeIn><Card style={styles.hero}>
+        <IconTile icon={Users} size={60} radius={18} />
+        <Text style={styles.title}>Get {data.rewardCredits} Credits per friend</Text>
+        <Text style={styles.body}>Invite friends to Amira. When a friend you invite buys Credits for the first time, you get {data.rewardCredits} bonus Credits.</Text>
+        <View style={styles.codeBox}><Text style={styles.code}>{data.code || 'Not ready yet'}</Text></View>
+        <Button title="Share invite" icon={Share2} accessibilityLabel="Share invite" disabled={!data.code} onPress={share} style={{ alignSelf: 'stretch', marginTop: 12 }} />
+      </Card></FadeIn>
+      <FadeIn index={1}><Stats style={{ marginTop: 12 }} items={[{ label: 'Joined', value: String(data.invited) }, { label: 'Bought Credits', value: String(data.rewarded) }, { label: 'Credits earned', value: String(data.earnedCredits) }]} /></FadeIn>
+      {data.canEnterCode ? <FadeIn index={2}>
+        <SectionLabel>Were you invited?</SectionLabel>
+        <Field accessibilityLabel="Friend's Amira ID" value={code} onChangeText={setCode} placeholder="Enter a friend's code, like AMR-123456" autoCapitalize="characters" />
+        <Button title="Add code" accessibilityLabel="Add invite code" loading={saving} disabled={!code.trim()} onPress={apply} style={{ marginTop: 10 }} />
+      </FadeIn> : data.enteredCode ? <Text style={[styles.body, { marginTop: 16 }]}>You joined with invite code {data.enteredCode}.</Text> : null}
+    </Screen>
   </KeyboardAvoidingView>;
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.background, padding: 24 },
-  icon: { width: 76, height: 76, borderRadius: 38, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
-  title: { color: COLORS.text, fontSize: 26, fontWeight: '900', marginTop: 14 },
-  body: { color: COLORS.textSecondary, fontSize: 15, lineHeight: 22, marginTop: 8, textAlign: 'center' },
-  link: { color: COLORS.primary, fontWeight: '800', marginTop: 10 },
-  card: { alignSelf: 'stretch', backgroundColor: COLORS.surface, borderRadius: 18, padding: 18, marginTop: 18 },
-  label: { fontSize: 12, fontWeight: '800', color: COLORS.textSecondary, letterSpacing: 0.6 },
-  code: { fontSize: 28, fontWeight: '900', color: COLORS.text, marginTop: 6, letterSpacing: 1 },
-  button: { marginTop: 14, height: 48, borderRadius: 24, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
-  buttonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
-  stats: { alignSelf: 'stretch', flexDirection: 'row', backgroundColor: COLORS.surface, borderRadius: 18, marginTop: 14, paddingVertical: 14 },
-  stat: { flex: 1, alignItems: 'center' }, statValue: { fontSize: 20, fontWeight: '900', color: COLORS.text }, statLabel: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
-  input: { height: 48, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.background, paddingHorizontal: 14, fontSize: 16, color: COLORS.text, marginTop: 10 },
+  hero: { alignItems: 'center', padding: 22 },
+  title: { color: COLORS.text, fontSize: 17, fontWeight: '800', marginTop: 12, textAlign: 'center' },
+  body: { color: COLORS.textSecondary, fontSize: 13.5, lineHeight: 19, marginTop: 6, textAlign: 'center' },
+  codeBox: { alignSelf: 'stretch', marginTop: 14, height: 54, borderRadius: 14, backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center', justifyContent: 'center' },
+  code: { fontSize: 22, fontWeight: '800', color: COLORS.text, letterSpacing: 1 },
 });
 
 export default InviteEarnScreen;

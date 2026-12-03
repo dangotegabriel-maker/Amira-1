@@ -3,7 +3,9 @@ import { useActionLock } from '../../hooks/useActionLock';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { isConsumer } from '../../models/userModel';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { Check, Gift, ListChecks } from 'lucide-react-native';
+import { Button, Card, FadeIn, IconTile, Pill, Pressy, ProgressBar, Screen, Stats } from '../../components/ui';
 import { Text } from '../../components/ThemedText';
 import { useIsFocused } from '@react-navigation/native';
 import { useUser } from '../../context/UserContext';
@@ -81,64 +83,64 @@ const RewardsScreen = () => {
     } catch(failure){if(current())Alert.alert('Unable to confirm reward',failure.message||'Please try again.');}
     finally{if(current())setTaskClaiming('');}
   });
-  const taskSection=(title,items,empty)=> <View style={styles.card}>
+  const taskSection=(title,items,empty)=> <View>
     <Text style={styles.heading}>{title}</Text>
-    {!items?.length?<Text style={styles.body}>{empty}</Text>:items.map(task=><View key={`${task.scope}:${task.id}`} style={styles.task}>
-      <Text style={styles.taskTitle}>{task.title}</Text><Text style={styles.body}>{task.description}</Text>
-      <Text style={styles.note}>{task.progress} of {task.target} complete · {task.reward.description}</Text>
-      <Text style={styles.status}>{task.claimed?'Claimed':task.claimable?'Ready to claim':'In progress'}</Text>
-      {task.claimable&&!task.claimed&&<TouchableOpacity style={styles.taskClaim} onPress={()=>claimTask(task)} disabled={!!taskClaiming}><Text style={styles.claimText}>{taskClaiming===`${task.scope}:${task.id}`?'Claiming…':'Claim'}</Text></TouchableOpacity>}
-    </View>)}
+    {!items?.length?<Text style={styles.body}>{empty}</Text>:items.map((task,index)=><FadeIn key={`${task.scope}:${task.id}`} index={index}><View style={styles.task}>
+      <IconTile icon={ListChecks} size={40}/>
+      <View style={{flex:1}}>
+        <Text style={styles.taskTitle}>{task.title}</Text>
+        <Text style={styles.note}>{task.description}</Text>
+        <Text style={styles.note}>{task.progress} of {task.target} complete · {task.reward.description}</Text>
+        <ProgressBar value={task.target?task.progress/task.target:0} style={{marginTop:8}}/>
+        <Text style={styles.status}>{task.claimed?'Claimed':task.claimable?'Ready to claim':'In progress'}</Text>
+      </View>
+      {task.claimable&&!task.claimed&&<Pill active label={taskClaiming===`${task.scope}:${task.id}`?'Claiming…':'Claim'} onPress={taskClaiming?undefined:()=>claimTask(task)}/>}
+    </View></FadeIn>)}
   </View>;
 
-  return <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-    <Text style={styles.title}>Rewards &amp; Tasks</Text>
+  return <Screen>
     <Text style={styles.subtitle}>Your reward entitlements are separate from purchased Credits and cannot be withdrawn.</Text>
-    {error ? <View style={styles.card}><Text style={styles.body}>{error}</Text><TouchableOpacity onPress={() => setRefresh((value) => value + 1)}><Text style={styles.link}>Try again</Text></TouchableOpacity></View> : null}
+    {error ? <Card style={{ marginBottom: 12 }}><Text style={styles.body}>{error}</Text><Pressy onPress={() => setRefresh((value) => value + 1)}><Text style={styles.link}>Try again</Text></Pressy></Card> : null}
     {!dashboard ? !error && <ActivityIndicator color={COLORS.primary} accessibilityLabel="Loading rewards" /> : <>
-      <View style={styles.balances}>
-        {[['Chat Passes', balance.freeMessages], ['Free Video Time', videoTime(balance.freeVideoSeconds)],
-          ['Quick Matches', balance.quickMatchCount]].map(([label, value]) =>
-          <View style={styles.balance} key={label}><Text style={styles.value}>{value}</Text><Text style={styles.label}>{label}</Text></View>)}
-      </View>
+      <FadeIn><Stats items={[{ label: 'Chat Passes', value: String(balance.freeMessages) }, { label: 'Free Video Time', value: videoTime(balance.freeVideoSeconds) }, { label: 'Quick Matches', value: String(balance.quickMatchCount) }]} /></FadeIn>
       <Text style={styles.note}>1 Chat Pass unlocks a conversation for 24 hours. Friends message freely. Earn Chat Passes from Daily Check-In and friendships. Quick Matches are saved for future features.</Text>
       {!dashboard.earnedVideoEnabled && <Text style={styles.note}>Earned Free Video Time is saved for later activation. The current daily call preview remains available under its existing rules.</Text>}
-      <View style={styles.card}>
-        <Text style={styles.heading}>Daily Check-In</Text>
-        <Text style={styles.body}>Claim once per UTC day. Consecutive claims advance through seven days. Missing a UTC day resets your next claim to Day 1.</Text>
-        {dashboard.developmentDefaults && <Text style={styles.note}>Development reward schedule. Values are configurable.</Text>}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip}>
-          {dashboard.schedule.map((reward, index) => <View key={index} style={[styles.day, !claimed && nextDay === index + 1 && styles.selectedDay]}>
-            <Text style={styles.dayTitle}>Day {index + 1}</Text>
-            {index === 6 && <Text style={styles.dayTitle}>Bonus bundle</Text>}
-            <Text style={styles.body}>{rewardDescription(reward)}</Text>
-          </View>)}
-        </ScrollView>
-        <Text style={styles.body}>{claimed ? 'Today’s reward has been claimed.' : `Day ${nextDay} is ready to claim.`}</Text>
-        {!claimed && <TouchableOpacity style={styles.claim} onPress={claim} disabled={claiming || !!error} accessibilityRole="button">
-          {claiming ? <ActivityIndicator color="white" /> : <Text style={styles.claimText}>Claim daily reward</Text>}
-        </TouchableOpacity>}
+      <Text style={styles.heading}>Daily Check-In</Text>
+      <Text style={styles.body}>Claim once per UTC day. Consecutive claims advance through seven days. Missing a UTC day resets your next claim to Day 1.</Text>
+      {dashboard.developmentDefaults && <Text style={styles.note}>Development reward schedule. Values are configurable.</Text>}
+      <View style={styles.days}>
+        {dashboard.schedule.map((reward, index) => { const now = !claimed && nextDay === index + 1; const done = nextDay ? index + 1 < nextDay || (claimed && index + 1 === nextDay) : false; return <FadeIn key={index} index={index} style={[styles.dayCell, index === 6 && styles.dayWide]}><View style={[styles.day, now && styles.selectedDay, done && styles.doneDay]}>
+          <Text style={styles.dayTitle}>Day {index + 1}</Text>
+          <View style={[styles.dayIcon, done && { backgroundColor: COLORS.primary }]}>{done ? <Check color="#FFFFFF" size={14} strokeWidth={3} /> : <Gift color={COLORS.primary} size={15} />}</View>
+          {index === 6 && <Text style={styles.dayTitle}>Bonus bundle</Text>}
+          <Text style={styles.dayText} numberOfLines={2}>{rewardDescription(reward)}</Text>
+        </View></FadeIn>; })}
       </View>
+      <Text style={styles.body}>{claimed ? 'Today’s reward has been claimed.' : `Day ${nextDay} is ready to claim.`}</Text>
+      {!claimed && <Button title="Claim daily reward" onPress={claim} loading={claiming} disabled={!!error} style={{ marginTop: 12 }} />}
       {taskSection('Getting Started',tasks?.gettingStarted,tasks?.configAvailable?'No Getting Started tasks are active.':'Getting Started rewards are unavailable right now.')}
       {taskSection('Daily Tasks',tasks?.daily,tasks?.configAvailable?'No Daily Tasks are active today.':'Daily Task rewards are unavailable right now.')}
     </>}
-  </ScrollView>;
+  </Screen>;
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background }, content: { padding: 18, paddingBottom: 32 },
-  title: { color: COLORS.text, fontSize: 26, fontWeight: '900' }, subtitle: { color: COLORS.textSecondary, lineHeight: 20, marginTop: 8, marginBottom: 18 },
-  balances: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  balance: { backgroundColor: COLORS.surface, width: '48%', borderRadius: 18, padding: 16, marginBottom: 12 },
-  value: { color: COLORS.primary, fontSize: 24, fontWeight: '900' }, label: { color: COLORS.textSecondary, marginTop: 6 },
-  card: { backgroundColor: COLORS.surface, borderRadius: 20, padding: 18, marginTop: 16 },
-  heading: { color: COLORS.text, fontSize: 20, fontWeight: '800' }, body: { color: COLORS.textSecondary, lineHeight: 20, marginTop: 8 },
-  note: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 18, marginTop: 8 },
-  strip: { marginVertical: 14 }, day: { width: 112, padding: 12, borderRadius: 14, backgroundColor: COLORS.background, marginRight: 8, borderWidth: 1, borderColor: COLORS.border },
-  selectedDay: { borderColor: COLORS.primary, backgroundColor: COLORS.primarySoft }, dayTitle: { color: COLORS.text, fontWeight: '800' },
-  claim: { backgroundColor: COLORS.primary, borderRadius: 24, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
-  claimText: { color: 'white', fontWeight: '800' }, link: { color: COLORS.primary, fontWeight: '800', marginTop: 12 },
-  task: { borderTopWidth: 1, borderTopColor: '#E9E9ED', paddingTop: 14, marginTop: 14 }, taskTitle: { color: COLORS.text, fontWeight: '800', fontSize: 16 },
-  status: { color: COLORS.primary, fontWeight: '700', marginTop: 8 }, taskClaim: { backgroundColor: COLORS.primary, borderRadius: 20, alignSelf: 'flex-start', paddingHorizontal: 22, paddingVertical: 10, marginTop: 10 },
+  subtitle: { color: COLORS.textSecondary, lineHeight: 19, fontSize: 13, marginBottom: 14 },
+  heading: { color: COLORS.text, fontSize: 16, fontWeight: '800', marginTop: 22 },
+  body: { color: COLORS.textSecondary, lineHeight: 19, marginTop: 6, fontSize: 13 },
+  note: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 17, marginTop: 6 },
+  days: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -3, marginTop: 10 },
+  dayCell: { width: '25%', padding: 3 },
+  dayWide: { width: '25%' },
+  day: { minHeight: 92, padding: 8, borderRadius: 14, backgroundColor: COLORS.surface, alignItems: 'center', borderWidth: 1.5, borderColor: 'transparent' },
+  selectedDay: { borderColor: COLORS.primary, backgroundColor: COLORS.primarySoft },
+  doneDay: { opacity: 0.75 },
+  dayTitle: { color: COLORS.text, fontWeight: '700', fontSize: 11.5 },
+  dayIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center', marginVertical: 5 },
+  dayText: { color: COLORS.textSecondary, fontSize: 10.5, textAlign: 'center' },
+  link: { color: COLORS.primary, fontWeight: '800', marginTop: 10 },
+  task: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  taskTitle: { color: COLORS.text, fontWeight: '700', fontSize: 14.5 },
+  status: { color: COLORS.primary, fontWeight: '700', fontSize: 12, marginTop: 6 },
 });
 export default RewardsScreen;

@@ -1,11 +1,11 @@
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { AppHeader, Button, Card, FadeIn, IconTile, Pressy, Screen, SectionLabel } from '../../components/ui';
 import { Text } from '../../components/ThemedText';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
-import { ChevronLeft, Coins, ShieldCheck, Smartphone, CreditCard, Gift } from 'lucide-react-native';
+import { Coins, ShieldCheck, Smartphone, CreditCard, Gift } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { creditWalletService } from '../../services/creditWalletService';
 import { paystackCheckoutEnabled } from '../../utils/paymentsConfig';
@@ -28,6 +28,7 @@ const RechargeHubScreen = ({ navigation }) => {
   const [flashSale, setFlashSale] = useState(null);
   const [busy, setBusy] = useState('');
   const [pending, setPending] = useState(null);
+  const [selected, setSelected] = useState(null);
 
   const loadWallet = useCallback(() => {
     setError('');
@@ -80,86 +81,82 @@ const RechargeHubScreen = ({ navigation }) => {
     } finally { if (current()) setBusy(''); }
   });
 
-  return <SafeAreaView style={styles.container}>
-    <View style={styles.header}>
-      <TouchableOpacity accessibilityLabel="Back" onPress={() => navigation.goBack()}><ChevronLeft color={COLORS.text} size={28} /></TouchableOpacity>
-      <Text style={styles.headerTitle}>Recharge</Text><View style={{ width: 28 }} />
-    </View>
-    <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-      <View style={styles.card}>
-        <Coins color="#FFFFFF" size={26} />
+  const chosen = packages?.find((item) => item.id === selected) || packages?.[0] || null;
+  const payBar = enabled && chosen ? <>
+    <Button title={`Pay ${formatPrice(chosen.amountMinor, chosen.currency)} · get ${Number(chosen.credits).toLocaleString()} Credits`} accessibilityLabel={`Buy ${chosen.label} for ${formatPrice(chosen.amountMinor, chosen.currency)}`}
+      loading={busy === chosen.id} disabled={Boolean(busy)} onPress={() => buy(chosen)} />
+    <View style={styles.secure}><ShieldCheck color={COLORS.textSecondary} size={14} /><Text style={styles.secureText}>Secured by Paystack</Text></View>
+  </> : null;
+
+  return <View style={styles.container}>
+    <AppHeader title="Top up" onBack={() => navigation.goBack()} />
+    <Screen footer={payBar}>
+      <FadeIn style={styles.card}>
         <Text style={styles.label}>Available Credits</Text>
-        {!wallet && !error ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.value}>{wallet?.totalCredits?.toLocaleString() || '—'}</Text>}
-        {error ? <TouchableOpacity onPress={loadWallet}><Text style={styles.error}>{error} Tap to retry.</Text></TouchableOpacity> : null}
-      </View>
-      {!enabled ? <View style={styles.notice}>
+        <View style={styles.valueRow}><Coins color="#FFB547" size={24} />{!wallet && !error ? <ActivityIndicator color={COLORS.primary} /> : <Text style={styles.value}>{wallet?.totalCredits?.toLocaleString() || '—'}</Text>}</View>
+        {error ? <Pressy onPress={loadWallet}><Text style={styles.error}>{error} Tap to retry.</Text></Pressy> : null}
+      </FadeIn>
+      {!enabled ? <Card style={{ marginTop: 14 }}>
         <Text style={styles.noticeTitle}>Recharge is not available yet</Text>
         <Text style={styles.noticeText}>Credit packages and secure payment verification are being prepared. No payment can be started from this version.</Text>
-      </View> : <>
+      </Card> : <>
         {pending ? <View style={styles.pending}>
           <Text style={styles.pendingText}>Waiting for your {pending.item.label} payment.</Text>
-          <TouchableOpacity accessibilityLabel="Check payment" style={styles.pendingButton} disabled={Boolean(busy)} onPress={() => confirm(pending.reference)}>
-            {busy === pending.reference ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.pendingButtonText}>Check payment</Text>}
-          </TouchableOpacity>
+          <Button small variant="gold" title="Check payment" accessibilityLabel="Check payment" loading={busy === pending.reference} disabled={Boolean(busy)} onPress={() => confirm(pending.reference)} style={{ paddingHorizontal: 14 }} />
         </View> : null}
-        {flashSale ? <FlashSaleBanner sale={flashSale} style={{ marginHorizontal: 16, marginTop: 14 }} /> : null}
+        {flashSale ? <FlashSaleBanner sale={flashSale} style={{ marginTop: 14 }} /> : null}
         {firstRecharge ? <View style={styles.offer}>
-          <Gift color={COLORS.primary} size={22} />
+          <IconTile icon={Gift} size={38} />
           <View style={{ flex: 1 }}>
             <Text style={styles.offerTitle}>First top-up bonus: +{firstRecharge.bonusPercent}%</Text>
             <Text style={styles.offerText}>Your first purchase adds {firstRecharge.bonusPercent}% extra bonus Credits, up to {Number(firstRecharge.maxBonusCredits).toLocaleString()}.</Text>
           </View>
         </View> : null}
-        <Text style={styles.section}>CHOOSE A PACKAGE</Text>
+        <SectionLabel>Choose a package</SectionLabel>
         {packagesError ? <Text style={styles.noticeText}>Packages could not be loaded. Go back and open Recharge again.</Text>
           : !packages ? <ActivityIndicator style={{ marginTop: 20 }} color={COLORS.primary} />
-          : <View style={styles.grid}>{packages.map((item) => <TouchableOpacity key={item.id} accessibilityLabel={`Buy ${item.label} for ${formatPrice(item.amountMinor, item.currency)}`} disabled={Boolean(busy)} onPress={() => buy(item)} style={[styles.package, busy && busy !== item.id && { opacity: 0.6 }]}>
+          : <View style={styles.grid}>{packages.map((item, index) => { const on = chosen?.id === item.id; return <FadeIn key={item.id} index={index} style={styles.cell}><Pressy accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`Select ${item.label}, ${formatPrice(item.amountMinor, item.currency)}`} disabled={Boolean(busy)} onPress={() => setSelected(item.id)} style={[styles.package, on && styles.packageOn]}>
             {item.bonusPercent ? <View style={styles.badge}><Text style={styles.badgeText}>+{item.bonusPercent}% extra</Text></View> : null}
-            <Coins color={COLORS.primary} size={22} />
+            <Coins color="#FFB547" size={22} />
             <Text style={styles.packageCredits}>{Number(item.credits).toLocaleString()}</Text>
-            <Text style={styles.packageLabel}>Credits</Text>
-            <View style={styles.price}>{busy === item.id ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.priceText}>{formatPrice(item.amountMinor, item.currency)}</Text>}</View>
-          </TouchableOpacity>)}</View>}
+            <Text style={styles.packageLabel}>{formatPrice(item.amountMinor, item.currency)}</Text>
+          </Pressy></FadeIn>; })}</View>}
         <View style={styles.methods}>
-          <View style={styles.method}><Smartphone color={COLORS.textSecondary} size={18} /><Text style={styles.methodText}>Mobile money</Text></View>
-          <View style={styles.method}><CreditCard color={COLORS.textSecondary} size={18} /><Text style={styles.methodText}>Visa and Mastercard</Text></View>
-          <View style={styles.method}><ShieldCheck color={COLORS.textSecondary} size={18} /><Text style={styles.methodText}>Secured by Paystack</Text></View>
+          <View style={styles.method}><Smartphone color={COLORS.text} size={16} /><Text style={styles.methodText}>Mobile money</Text></View>
+          <View style={styles.method}><CreditCard color={COLORS.text} size={16} /><Text style={styles.methodText}>Visa and Mastercard</Text></View>
         </View>
-        <Text style={styles.fine}>Credits are added after your payment is confirmed. Credits are not cash and cannot be withdrawn.</Text>
+        <Text style={styles.fine}>You pick mobile money or card on the secure Paystack page. Credits are added after your payment is confirmed. Credits are not cash and cannot be withdrawn.</Text>
       </>}
-    </ScrollView>
-  </SafeAreaView>;
+    </Screen>
+  </View>;
 };
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  header: { height: 56, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 15 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text },
-  card: { backgroundColor: COLORS.primary, alignItems: 'center', padding: 24, marginHorizontal: 16, marginTop: 6, borderRadius: 20 },
-  label: { color: '#FFFFFF', opacity: 0.9, fontSize: 14, marginTop: 8, fontWeight: '600' },
-  value: { fontSize: 36, fontWeight: '800', marginTop: 4, color: '#FFFFFF' },
-  error: { color: '#FFFFFF', marginTop: 8 },
-  notice: { backgroundColor: COLORS.surface, marginHorizontal: 16, marginTop: 14, padding: 20, borderRadius: 16 },
-  noticeTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text },
-  noticeText: { color: COLORS.textSecondary, lineHeight: 21, marginTop: 8, marginHorizontal: 16 },
-  section: { fontSize: 12, fontWeight: '800', color: COLORS.textSecondary, letterSpacing: 0.6, marginHorizontal: 18, marginTop: 20, marginBottom: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12 },
-  package: { width: '46%', marginHorizontal: '2%', marginBottom: 12, backgroundColor: COLORS.surface, borderRadius: 16, padding: 14, paddingTop: 30, alignItems: 'center', borderWidth: 1, borderColor: COLORS.divider },
-  packageCredits: { fontSize: 24, fontWeight: '800', color: COLORS.text, marginTop: 6 },
-  packageLabel: { fontSize: 12, color: COLORS.textSecondary, fontWeight: '600' },
-  price: { marginTop: 10, alignSelf: 'stretch', height: 38, borderRadius: 19, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
-  priceText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
-  offer: { marginHorizontal: 16, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: COLORS.primarySoft, borderWidth: 1, borderColor: COLORS.border, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  offerTitle: { color: COLORS.text, fontWeight: '800', fontSize: 15 },
-  offerText: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 18, marginTop: 2 },
-  badge: { position: 'absolute', top: 7, alignSelf: 'center', backgroundColor: COLORS.surfaceAlt, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
-  badgeText: { color: COLORS.primary, fontSize: 11, fontWeight: '800' },
-  pending: { marginHorizontal: 16, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: COLORS.warningBg, borderWidth: 1, borderColor: COLORS.border, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  pendingText: { flex: 1, color: COLORS.warningText, fontSize: 13, lineHeight: 18 },
-  pendingButton: { height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#9A4A00', alignItems: 'center', justifyContent: 'center' },
-  pendingButtonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
-  methods: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginHorizontal: 18, marginTop: 8 },
-  method: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  methodText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
-  fine: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 17, marginHorizontal: 18, marginTop: 14 },
+  card: { alignItems: 'center', padding: 18, borderRadius: 16, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
+  label: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
+  valueRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  value: { fontSize: 30, fontWeight: '800', color: COLORS.text },
+  error: { color: COLORS.primary, marginTop: 8 },
+  noticeTitle: { fontSize: 17, fontWeight: '800', color: COLORS.text },
+  noticeText: { color: COLORS.textSecondary, lineHeight: 20, marginTop: 6 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
+  cell: { width: '33.333%', padding: 4 },
+  package: { backgroundColor: COLORS.surface, borderRadius: 16, paddingTop: 22, paddingBottom: 12, alignItems: 'center', borderWidth: 2, borderColor: 'transparent' },
+  packageOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primarySoft },
+  packageCredits: { fontSize: 19, fontWeight: '800', color: COLORS.text, marginTop: 6 },
+  packageLabel: { fontSize: 12.5, color: COLORS.textSecondary, fontWeight: '600', marginTop: 2 },
+  badge: { position: 'absolute', top: 0, right: 0, backgroundColor: COLORS.primary, borderTopRightRadius: 14, borderBottomLeftRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
+  badgeText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' },
+  offer: { marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: COLORS.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  offerTitle: { color: COLORS.text, fontWeight: '800', fontSize: 14.5 },
+  offerText: { color: COLORS.textSecondary, fontSize: 12.5, lineHeight: 18, marginTop: 2 },
+  pending: { marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,181,71,0.12)', flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pendingText: { flex: 1, color: '#FFB547', fontSize: 13, lineHeight: 18 },
+  methods: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  method: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 14, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
+  methodText: { color: COLORS.text, fontSize: 13, fontWeight: '600' },
+  fine: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 17, marginTop: 12 },
+  secure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 8 },
+  secureText: { color: COLORS.textSecondary, fontSize: 12 },
 });
 export default RechargeHubScreen;

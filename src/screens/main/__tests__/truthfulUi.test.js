@@ -167,7 +167,7 @@ describe('translation safety', () => {
 test('Profile credit history and VIP status are reachable',()=>{
  const navigation={navigate:jest.fn()};
  const profile=render(<MyProfile navigation={navigation}/>);
- fireEvent.press(profile.getByText('Credit history'));
+ fireEvent.press(profile.getByLabelText('Credit history'));
  expect(navigation.navigate).toHaveBeenCalledWith('Wallet');profile.unmount();
  const VipInfo=require('../VipInfoScreen').default;
  const vip=render(<VipInfo navigation={navigation}/>);
