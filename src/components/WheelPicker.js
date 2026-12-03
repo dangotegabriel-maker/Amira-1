@@ -12,6 +12,7 @@ const WheelPicker = ({ items, index, onChange, accessibilityLabel, style }) => {
   const scrollY = useRef(new Animated.Value(index * ITEM)).current;
   const ref = useRef(null);
   const last = useRef(index);
+  useEffect(() => { const t = setTimeout(() => ref.current?.scrollTo?.({ y: index * ITEM, animated: false }), 0); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (last.current !== index) { last.current = index; ref.current?.scrollTo?.({ y: index * ITEM, animated: true }); }
   }, [index]);

@@ -4,7 +4,8 @@ import { ActivityIndicator, Alert, Dimensions, FlatList, Image, StyleSheet, Touc
 import { Text } from '../../components/ThemedText';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronsUp, Coins, Gift, Heart, MessageCircle, Plus, Search, SlidersHorizontal, Video } from 'lucide-react-native';
+import { Check, ChevronsUp, Coins, Gift, Heart, MessageCircle, Plus, SlidersHorizontal, Video } from 'lucide-react-native';
+import { FadeIn, Gradient } from '../../components/ui';
 import { getCountryByCode } from '../../data/countries';
 import { useUser } from '../../context/UserContext';
 import { isConsumer } from '../../models/userModel';
@@ -27,6 +28,7 @@ import { startVideoCall } from '../../services/callNavigationService';
 import { rewardDescription } from '../../utils/rewardText';
 
 const TABS = ['For You', 'New', 'Following'];
+const TAB_LABELS = { 'For You': 'For you', New: 'New', Following: 'Following' };
 // Pop-ups show at most once per app launch, so the feed is never interrupted twice.
 const shownThisLaunch = { daily: false, flash: false };
 
@@ -48,23 +50,25 @@ const FeedPage = ({ host, height, active, navigation, onGift, onCall, onChat, fi
   const status = availability === 'online' ? 'Online' : availability === 'busy' ? 'In a call' : 'Offline';
   return <View style={[styles.page, { height }]}>
     {uri ? <Image source={{ uri }} onError={onError} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <View style={[StyleSheet.absoluteFill, styles.noPhoto]}><Text style={styles.letter}>{host.username?.[0] || '?'}</Text></View>}
-    <View pointerEvents="none" style={styles.shadeTop} /><View pointerEvents="none" style={styles.shadeBottom} />
-    <FeedRail style={{ bottom: 40 }}>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}><Gradient angle="v" colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.78)']} style={StyleSheet.absoluteFill} /></View>
+    <FeedRail style={{ bottom: 118 }}>
       <RailAvatar uri={host.profilePic} ring={Boolean(host.hasActiveStory && host.stories?.length)} accessibilityLabel={host.hasActiveStory ? `Watch ${host.username} story` : `Open ${host.username} profile`}
         onPress={() => host.hasActiveStory && host.stories?.length ? navigation.navigate('StoryViewer', { stories: host.stories, userName: host.username }) : navigation.navigate('UserProfile', { userId: host.uid })}
         badge={<TouchableOpacity accessibilityLabel={following ? `Unfollow ${host.username}` : `Follow ${host.username}`} onPress={toggleFollow} hitSlop={8}>{following ? <Check color="#FFFFFF" size={13} strokeWidth={3} /> : <Plus color="#FFFFFF" size={14} strokeWidth={3} />}</TouchableOpacity>} />
-      <RailButton tone="plain" label={following ? 'Following' : 'Follow'} accessibilityLabel={following ? `Unfollow ${host.username}` : `Follow ${host.username}`} onPress={toggleFollow} icon={<Heart color="#FFFFFF" fill={following ? COLORS.primary : 'transparent'} size={28} />} />
-      <RailButton tone="plain" label="Chat" accessibilityLabel={`Message ${host.username}`} onPress={onChat} icon={<MessageCircle color="#FFFFFF" size={27} />} />
-      <RailButton tone="gift" label="Gift" accessibilityLabel={`Send ${host.username} a gift`} onPress={onGift} icon={<Gift color="#1A1200" size={26} />} />
-      <RailButton tone="call" label={kind === 'call' ? rate : status} disabled={kind !== 'call'} accessibilityLabel={kind === 'call' ? `Video call ${host.username}, ${rate}` : `${host.username} is ${status.toLowerCase()}`} onPress={onCall} icon={<Video color="#FFFFFF" fill="#FFFFFF" size={28} />} />
+      <RailButton tone="plain" label={following ? 'Following' : 'Follow'} accessibilityLabel={following ? `Unfollow ${host.username}` : `Follow ${host.username}`} onPress={toggleFollow} icon={<Heart color={following ? COLORS.primary : '#FFFFFF'} fill={following ? COLORS.primary : '#FFFFFF'} size={30} />} />
+      <RailButton tone="plain" label="Chat" accessibilityLabel={`Message ${host.username}`} onPress={onChat} icon={<MessageCircle color="#FFFFFF" fill="#FFFFFF" size={29} />} />
+      <RailButton tone="gift" label="Gift" accessibilityLabel={`Send ${host.username} a gift`} onPress={onGift} icon={<Gift color="#FFFFFF" size={29} />} />
+      <RailButton tone="call" label={kind === 'call' ? rate : status} disabled={kind !== 'call'} accessibilityLabel={kind === 'call' ? `Video call ${host.username}, ${rate}` : `${host.username} is ${status.toLowerCase()}`} onPress={onCall} icon={<Video color="#FFFFFF" fill="#FFFFFF" size={30} />} />
     </FeedRail>
     <TouchableOpacity activeOpacity={0.9} style={styles.caption} onPress={() => navigation.navigate('UserProfile', { userId: host.uid })} accessibilityLabel={`Open ${host.username} profile`}>
-      <Text style={styles.name} numberOfLines={1}>{host.username}{host.age ? `, ${host.age}` : ''} {country?.flag || ''}</Text>
-      <View style={styles.statusRow}><View style={[styles.dot, { backgroundColor: availability === 'online' ? COLORS.online : availability === 'busy' ? '#F59E0B' : '#8A8290' }]} /><Text style={styles.meta}>{[status, country?.name].filter(Boolean).join(' · ')}</Text></View>
+      <FadeIn key={active ? 'on' : 'off'} from={16}>
+      <View style={styles.nameRow}><Text style={styles.name} numberOfLines={1}>{host.username}{host.age ? `, ${host.age}` : ''}</Text><View style={styles.verified} accessibilityLabel="Verified Host"><Check color="#FFFFFF" size={11} strokeWidth={3.5} /></View></View>
+      <View style={styles.statusRow}><View style={[styles.dot, { backgroundColor: availability === 'online' ? COLORS.online : availability === 'busy' ? '#F59E0B' : '#8A8290' }]} /><Text style={styles.meta}>{[status, country ? `${country.name} ${country.flag || ''}` : null].filter(Boolean).join(' · ')}</Text></View>
       {!!bio && <Text style={styles.bio} numberOfLines={2}>{bio}</Text>}
       {interests.length > 0 && <View style={styles.tags}>{interests.map((tag) => <Text key={tag} style={styles.tag}>{tag}</Text>)}</View>}
-      {first && <View style={styles.hint}><ChevronsUp color="rgba(255,255,255,.75)" size={16} /><Text style={styles.hintText}>Swipe up for the next person</Text></View>}
+      </FadeIn>
     </TouchableOpacity>
+    {first && <View pointerEvents="none" style={styles.hint}><ChevronsUp color="rgba(255,255,255,.75)" size={14} /><Text style={styles.hintText}>Swipe up for next</Text></View>}
   </View>;
 };
 
@@ -115,13 +119,10 @@ const HomeScreen = ({ navigation }) => {
         {!!error && <TouchableOpacity onPress={loadHosts}><Text style={styles.clear}>Try again</Text></TouchableOpacity>}
         {activeFilterCount > 0 && <TouchableOpacity onPress={() => setFilters(EMPTY_DISCOVERY_FILTERS)}><Text style={styles.clear}>Clear filters</Text></TouchableOpacity>}</View>}
     <View style={[styles.top, { paddingTop: Math.max(insets.top, 12) + 4 }]} pointerEvents="box-none">
-      <View style={styles.tabs} accessibilityRole="tablist">{TABS.map((tab) => <TouchableOpacity key={tab} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab }} onPress={() => setActiveTab(tab)} style={styles.tab}><Text style={[styles.tabText, activeTab === tab && styles.tabOn]}>{tab}</Text>{activeTab === tab && <View style={styles.underline} />}</TouchableOpacity>)}</View>
+      <View style={styles.tabs} accessibilityRole="tablist">{TABS.map((tab) => <TouchableOpacity key={tab} accessibilityRole="tab" accessibilityLabel={tab} accessibilityState={{ selected: activeTab === tab }} onPress={() => setActiveTab(tab)} style={styles.tab}><Text style={[styles.tabText, activeTab === tab && styles.tabOn]}>{TAB_LABELS[tab]}</Text>{activeTab === tab && <FadeIn from={0} duration={200}><View style={styles.underline} /></FadeIn>}</TouchableOpacity>)}</View>
       <View style={styles.topRow} pointerEvents="box-none">
         {consumer ? <TouchableOpacity accessibilityLabel={`${credits} Credits, recharge`} style={styles.credits} onPress={() => navigation.navigate('RechargeHub')}><Coins color={COLORS.secondary} size={16} /><Text style={styles.creditsText}>{credits.toLocaleString()}</Text><View style={styles.plus}><Plus color="#FFFFFF" size={12} strokeWidth={3} /></View></TouchableOpacity> : <View />}
-        <View style={styles.actions}>
-          <TouchableOpacity accessibilityLabel="Find by Amira ID" style={styles.glass} onPress={() => navigation.navigate('FindById')}><Search color="#FFFFFF" size={19} /></TouchableOpacity>
-          <TouchableOpacity accessibilityLabel={activeFilterCount ? `Filters, ${activeFilterCount} applied` : 'Filters'} style={[styles.glass, activeFilterCount > 0 && { backgroundColor: COLORS.primary }]} onPress={() => setFilterOpen(true)}><SlidersHorizontal color="#FFFFFF" size={19} /></TouchableOpacity>
-        </View>
+        {activeFilterCount > 0 ? <TouchableOpacity accessibilityLabel={`Filters, ${activeFilterCount} applied`} style={styles.filterOn} onPress={() => setFilterOpen(true)}><SlidersHorizontal color="#FFFFFF" size={15} /><Text style={styles.filterOnText}>{activeFilterCount}</Text></TouchableOpacity> : null}
       </View>
       <SponsoredCallInviteBanner navigation={navigation} />
     </View>
@@ -137,23 +138,23 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30 },
   page: { width: '100%', backgroundColor: '#000' },
   noPhoto: { alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.surfaceAlt }, letter: { color: COLORS.textSecondary, fontSize: 90, fontWeight: '900' },
-  shadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 170, backgroundColor: 'rgba(0,0,0,.28)' },
-  shadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 300, backgroundColor: 'rgba(0,0,0,.42)' },
-  caption: { position: 'absolute', left: 16, right: 96, bottom: 22 },
-  name: { color: '#FFFFFF', fontSize: 26, fontWeight: '900' },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }, dot: { width: 8, height: 8, borderRadius: 4 },
-  meta: { color: 'rgba(255,255,255,.9)', fontSize: 13, fontWeight: '600' },
-  bio: { color: '#FFFFFF', fontSize: 14, lineHeight: 19, marginTop: 8 },
-  tags: { flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }, tag: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', backgroundColor: 'rgba(255,255,255,.18)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
-  hint: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 12 }, hintText: { color: 'rgba(255,255,255,.75)', fontSize: 12 },
-  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 14 },
-  tabs: { flexDirection: 'row', justifyContent: 'center', gap: 20 }, tab: { alignItems: 'center', paddingVertical: 4 },
-  tabText: { color: 'rgba(255,255,255,.7)', fontSize: 16, fontWeight: '800' }, tabOn: { color: '#FFFFFF' },
-  underline: { height: 3, width: 26, borderRadius: 2, backgroundColor: COLORS.surfaceAlt, marginTop: 4 },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
-  credits: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingLeft: 12, paddingRight: 5, borderRadius: 18, backgroundColor: 'rgba(0,0,0,.4)' },
-  creditsText: { color: '#FFFFFF', fontWeight: '900', fontSize: 15 }, plus: { width: 26, height: 26, borderRadius: 13, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
-  actions: { flexDirection: 'row', gap: 8 }, glass: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,.4)', alignItems: 'center', justifyContent: 'center' },
-  emptyTitle: { color: COLORS.text, fontSize: 21, fontWeight: '900', marginTop: 12 }, emptyText: { color: COLORS.textSecondary, textAlign: 'center', marginTop: 7, lineHeight: 20 }, clear: { color: COLORS.primary, fontWeight: '900', marginTop: 14 },
+  caption: { position: 'absolute', left: 16, right: 96, bottom: 46 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  name: { color: '#FFFFFF', fontSize: 26, fontWeight: '800', flexShrink: 1, letterSpacing: -0.3 },
+  verified: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#3B82F6', alignItems: 'center', justifyContent: 'center' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }, dot: { width: 8, height: 8, borderRadius: 4 },
+  meta: { color: 'rgba(255,255,255,.85)', fontSize: 13, fontWeight: '500' },
+  bio: { color: '#FFFFFF', fontSize: 14, lineHeight: 20, marginTop: 6 },
+  tags: { flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }, tag: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', backgroundColor: 'rgba(255,255,255,.18)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, overflow: 'hidden' },
+  hint: { position: 'absolute', left: 0, right: 0, bottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }, hintText: { color: 'rgba(255,255,255,.7)', fontSize: 12, fontWeight: '600' },
+  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 16 },
+  tabs: { flexDirection: 'row', justifyContent: 'center', gap: 22 }, tab: { alignItems: 'center', paddingVertical: 4 },
+  tabText: { color: 'rgba(255,255,255,.7)', fontSize: 16, fontWeight: '700' }, tabOn: { color: '#FFFFFF' },
+  underline: { height: 2, width: 28, borderRadius: 1, backgroundColor: '#FFFFFF', marginTop: 4 },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 },
+  credits: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingLeft: 12, paddingRight: 6, borderRadius: 14, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
+  creditsText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 }, plus: { width: 26, height: 26, borderRadius: 13, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  filterOn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: COLORS.primary }, filterOnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  emptyTitle: { color: COLORS.text, fontSize: 21, fontWeight: '800', marginTop: 12 }, emptyText: { color: COLORS.textSecondary, textAlign: 'center', marginTop: 7, lineHeight: 20 }, clear: { color: COLORS.primary, fontWeight: '800', marginTop: 14 },
 });
 export default HomeScreen;

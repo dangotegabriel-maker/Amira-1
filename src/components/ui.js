@@ -20,14 +20,14 @@ const ZERO = { top: 0, bottom: 0, left: 0, right: 0 };
 // Safe-area insets that fall back to zero when no provider is mounted (tests, previews).
 export const useInsets = SafeArea.SafeAreaInsetsContext
   ? () => useContext(SafeArea.SafeAreaInsetsContext) || ZERO
-  : SafeArea.useSafeAreaInsets ? () => ({ ...ZERO, ...SafeArea.useInsets() }) : () => ZERO;
+  : SafeArea.useSafeAreaInsets ? () => ({ ...ZERO, ...SafeArea.useSafeAreaInsets() }) : () => ZERO;
 
 const spring = (value, toValue) => Animated.spring(value, { toValue, useNativeDriver: true, speed: 40, bounciness: 6 });
 
 // A Pressable that eases down to 97% while pressed and springs back.
-export const Pressy = ({ style, children, onPress, disabled, scaleTo = 0.97, ...props }) => {
+export const Pressy = ({ style, outerStyle, children, onPress, disabled, scaleTo = 0.97, ...props }) => {
   const scale = useRef(new Animated.Value(1)).current;
-  return <Pressable disabled={disabled} onPress={onPress} onPressIn={() => spring(scale, scaleTo).start()} onPressOut={() => spring(scale, 1).start()} {...props}>
+  return <Pressable style={outerStyle} disabled={disabled} onPress={onPress} onPressIn={() => spring(scale, scaleTo).start()} onPressOut={() => spring(scale, 1).start()} {...props}>
     <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
   </Pressable>;
 };
@@ -50,8 +50,8 @@ const useGradientId = () => { const id = useRef(null); if (!id.current) { gradie
 export const Gradient = ({ colors = [UI.acc, UI.acc2], style, angle = 'diag', radial, children, radius = 0 }) => {
   const id = useGradientId();
   const [x2, y2] = angle === 'h' ? ['1', '0'] : angle === 'v' ? ['0', '1'] : ['1', '1'];
-  return <View style={[{ overflow: 'hidden', borderRadius: radius }, style]}>
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+  return <View style={[{ overflow: 'hidden', borderRadius: radius, zIndex: 0 }, style]}>
+    <Svg style={[StyleSheet.absoluteFill, { zIndex: -1 }]} width="100%" height="100%" preserveAspectRatio="none">
       <Defs>{radial
         ? <RadialGradient id={id} cx="50%" cy="40%" r="70%">{colors.map((c, i) => <Stop key={i} offset={i / (colors.length - 1)} stopColor={c} />)}</RadialGradient>
         : <LinearGradient id={id} x1="0" y1="0" x2={x2} y2={y2}>{colors.map((c, i) => <Stop key={i} offset={i / (colors.length - 1)} stopColor={c} />)}</LinearGradient>}</Defs>
@@ -342,7 +342,7 @@ export const styles = StyleSheet.create({
   lbl: { fontSize: 12.5, color: UI.mute, fontWeight: '700', marginBottom: 6, marginHorizontal: 2 },
   inp: { height: 54, borderRadius: 14, backgroundColor: UI.sf, borderWidth: 1, borderColor: UI.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 10, marginBottom: 10 },
   inpOn: { borderWidth: 2, borderColor: UI.acc, paddingHorizontal: 15 },
-  inpText: { flex: 1, color: UI.ink, fontSize: 15, fontWeight: '600', paddingVertical: 0 },
+  inpText: { flex: 1, color: UI.ink, fontSize: 15, fontWeight: '600', paddingVertical: 0, outlineStyle: 'none' },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: UI.line, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 18, height: 18, borderRadius: 9, borderWidth: 6, borderColor: UI.acc, backgroundColor: '#FFFFFF' },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 16, backgroundColor: UI.sf, borderWidth: 1, borderColor: UI.line, marginBottom: 10 },

@@ -47,9 +47,9 @@ const PhoneLoginScreen = ({ navigation }) => {
         <Text style={[styles.num, !phone && { color: UI.mute }]}>{formatted || 'Phone number'}</Text>
       </View>
       <View style={styles.keys}>
-        {KEYS.map((k, i) => k ? <Pressy key={i} accessibilityLabel={k === 'del' ? 'Delete' : k} onPress={() => press(k)} style={styles.key}>
+        {KEYS.map((k, i) => k ? <Pressy key={i} accessibilityLabel={k === 'del' ? 'Delete' : k} onPress={() => press(k)} outerStyle={styles.keyOuter} style={styles.key}>
           {k === 'del' ? <Delete color={UI.ink} size={22} /> : <Text style={styles.keyText}>{k}</Text>}
-        </Pressy> : <View key={i} style={[styles.key, { backgroundColor: 'transparent' }]} />)}
+        </Pressy> : <View key={i} style={styles.keyOuter} />)}
       </View>
       <Button title="Send code" onPress={handleContinue} disabled={getNationalNumber().length < 7} />
     </Screen>
@@ -64,7 +64,8 @@ const styles = StyleSheet.create({
   sep: { width: 1, height: 24, backgroundColor: UI.line },
   num: { flex: 1, color: UI.ink, fontWeight: '700', fontSize: 16 },
   keys: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12, marginBottom: 14 },
-  key: { width: '32.2%', height: 50, borderRadius: 12, backgroundColor: UI.sf, alignItems: 'center', justifyContent: 'center' },
+  keyOuter: { width: '32.2%' },
+  key: { height: 50, borderRadius: 12, backgroundColor: UI.sf, alignItems: 'center', justifyContent: 'center' },
   keyText: { color: UI.ink, fontSize: 22, fontWeight: '600' },
 });
 
