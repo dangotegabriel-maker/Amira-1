@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Camera } from 'lucide-react-native';
+import { Button, FadeIn, Pressy, SectionLabel } from '../../components/ui';
 import { Text } from '../../components/ThemedText';
 import { useIsFocused } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
@@ -46,37 +48,33 @@ const MyStoriesScreen = ({ navigation }) => {
   const open = (items, index, moments) => navigation.navigate('StoryViewer', { stories: [...items.slice(index), ...items.slice(0, index)], userName: 'My story', ...(moments ? { moments: true } : {}) });
 
   const Tile = ({ item, items, index, moments }) => (
-    <TouchableOpacity style={styles.tile} onPress={() => open(items, index, moments)} onLongPress={() => remove(item)} accessibilityLabel={moments ? 'Open Moment' : `Open story, ${timeLeftLabel(item.expiresAtMs)}`} accessibilityHint="Long press to delete">
+    <FadeIn index={index} style={styles.tile}><Pressy style={{ flex: 1 }} onPress={() => open(items, index, moments)} onLongPress={() => remove(item)} accessibilityLabel={moments ? 'Open Moment' : `Open story, ${timeLeftLabel(item.expiresAtMs)}`} accessibilityHint="Long press to delete">
       {item.type === 'image' ? <Image source={{ uri: item.uri }} style={styles.tileImage} /> : <View style={[styles.tileImage, styles.video]}><Text style={styles.videoText}>Video</Text></View>}
       {!moments && <Text style={styles.left}>{timeLeftLabel(item.expiresAtMs)}</Text>}
-    </TouchableOpacity>
+    </Pressy></FadeIn>
   );
 
   return <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-    <TouchableOpacity style={[styles.post, busy && styles.postBusy]} onPress={add} disabled={busy} accessibilityLabel="Post a story">
-      {busy ? <ActivityIndicator color="white" /> : <Text style={styles.postText}>Post a story</Text>}
-    </TouchableOpacity>
+    <Button title="Post a story" icon={Camera} accessibilityLabel="Post a story" loading={busy} onPress={add} />
     <Text style={styles.hint}>Stories show on Discover and your profile for 24 hours, then move to Moments. Long press to delete.</Text>
-    {error ? <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text><TouchableOpacity onPress={load}><Text style={styles.retry}>Try again</Text></TouchableOpacity></View> : null}
+    {error ? <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text><Pressy onPress={load}><Text style={styles.retry}>Try again</Text></Pressy></View> : null}
     {!data && !error ? <ActivityIndicator style={{ marginTop: 40 }} color={COLORS.primary} /> : null}
     {data && <>
-      <Text style={styles.heading}>Live now</Text>
+      <SectionLabel>Live now · 24h</SectionLabel>
       {data.live.length ? <View style={styles.grid}>{data.live.map((item, index) => <Tile key={item.id} item={item} items={data.live} index={index} />)}</View> : <Text style={styles.empty}>No live stories.</Text>}
-      <Text style={styles.heading}>Moments</Text>
+      <SectionLabel>Moments</SectionLabel>
       {data.moments.length ? <View style={styles.grid}>{data.moments.map((item, index) => <Tile key={item.id} item={item} items={data.moments} index={index} moments />)}</View> : <Text style={styles.empty}>Your stories will appear here after 24 hours.</Text>}
     </>}
   </ScrollView>;
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background }, content: { padding: 16, paddingBottom: 40 },
-  post: { height: 52, borderRadius: 26, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' }, postBusy: { opacity: 0.7 }, postText: { color: 'white', fontWeight: '800', fontSize: 16 },
-  hint: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 10 },
-  heading: { color: COLORS.text, fontSize: 16, fontWeight: '800', marginTop: 22, marginBottom: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, tile: { width: '31.5%', aspectRatio: 0.75, borderRadius: 12, overflow: 'hidden', backgroundColor: COLORS.border },
-  tileImage: { width: '100%', height: '100%' }, video: { alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.plum }, videoText: { color: 'white', fontWeight: '800' },
-  left: { position: 'absolute', left: 6, bottom: 6, backgroundColor: COLORS.surface, color: COLORS.text, fontSize: 11, fontWeight: '800', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
-  empty: { color: COLORS.textSecondary }, errorBox: { marginTop: 16, alignItems: 'center', gap: 6 }, errorText: { color: COLORS.text }, retry: { color: COLORS.primary, fontWeight: '800' },
+  container: { flex: 1, backgroundColor: COLORS.background }, content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 40 },
+  hint: { color: COLORS.textSecondary, fontSize: 12.5, lineHeight: 18, marginTop: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, tile: { width: '31.5%', aspectRatio: 0.62, borderRadius: 14, overflow: 'hidden', backgroundColor: COLORS.surface },
+  tileImage: { width: '100%', height: '100%' }, video: { alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primarySoft }, videoText: { color: COLORS.text, fontWeight: '800' },
+  left: { position: 'absolute', left: 6, top: 6, backgroundColor: COLORS.primary, color: '#FFFFFF', fontSize: 10.5, fontWeight: '800', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
+  empty: { color: COLORS.textSecondary, fontSize: 13 }, errorBox: { marginTop: 16, alignItems: 'center', gap: 6 }, errorText: { color: COLORS.text }, retry: { color: COLORS.primary, fontWeight: '800' },
 });
 
 export default MyStoriesScreen;

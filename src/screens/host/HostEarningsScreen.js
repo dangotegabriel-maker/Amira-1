@@ -2,8 +2,10 @@ import {useIsFocused} from '@react-navigation/native';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { Text, TextInput } from '../../components/ThemedText';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Banknote } from 'lucide-react-native';
+import { Text } from '../../components/ThemedText';
+import { Button, Card, FadeIn, Field, FieldLabel, Gradient, Pill, Pills, Pressy, Row, Screen, SectionLabel } from '../../components/ui';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
 import { isApprovedHost } from '../../models/userModel';
@@ -60,64 +62,53 @@ const HostEarningsScreen = () => {
     catch (e) { if (current()) Alert.alert('Not cancelled', e?.message || 'Please try again.'); }
   });
 
+  const history = payouts.filter((item) => item.status !== 'requested');
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <View style={styles.card}>
+    <Screen>
+      <FadeIn style={styles.balance}>
+        <Gradient colors={['#15803D', '#22C55E']} radius={16} style={StyleSheet.absoluteFill} />
         <Text style={styles.label}>Pending Earnings</Text>
-        {error ? <><Text style={styles.note}>Unable to load earnings.</Text><TouchableOpacity onPress={() => setRetry((value) => value + 1)}><Text style={styles.note}>Try again</Text></TouchableOpacity></>
+        {error ? <><Text style={styles.noteLight}>Unable to load earnings.</Text><Pressy onPress={() => setRetry((value) => value + 1)}><Text style={styles.retry}>Try again</Text></Pressy></>
           : earnings ? <Text style={styles.value}>{earnings.pendingCreditsEquivalent.toLocaleString()} credit equivalent</Text>
-            : <ActivityIndicator accessibilityLabel="Loading earnings" color={COLORS.primary} /> }
-        {terms && earnings ? <Text style={styles.note}>About {formatPrice(Math.floor(earnings.pendingCreditsEquivalent) * terms.pesewasPerCredit, terms.currency)} at the current cash-out rate.</Text> : null}
-      </View>
-      {terms ? open ? <View style={styles.card}>
+            : <ActivityIndicator accessibilityLabel="Loading earnings" color="#FFFFFF" /> }
+        {terms && earnings ? <Text style={styles.noteLight}>About {formatPrice(Math.floor(earnings.pendingCreditsEquivalent) * terms.pesewasPerCredit, terms.currency)} at the current cash-out rate.</Text> : null}
+      </FadeIn>
+      {terms ? open ? <FadeIn index={1}><Card style={{ marginTop: 14 }}>
         <Text style={styles.section}>CASH-OUT IN PROGRESS</Text>
         <Text style={styles.big}>{formatPrice(open.amountMinor, open.currency)}</Text>
         <Text style={styles.note}>To {open.network} ending {open.numberLast4}. We pay requests by mobile money, usually within 2 working days.</Text>
-        <TouchableOpacity accessibilityLabel="Cancel cash-out" onPress={() => cancel(open)}><Text style={styles.link}>Cancel request</Text></TouchableOpacity>
-      </View> : <View style={styles.card}>
-        <Text style={styles.section}>CASH OUT TO MOBILE MONEY</Text>
-        <Text style={styles.fieldLabel}>Credits to cash out (minimum {terms.minimumCredits})</Text>
-        <TextInput accessibilityLabel="Credits to cash out" style={styles.input} keyboardType="number-pad" value={credits} onChangeText={(value) => setCredits(value.replace(/\D/g, ''))} />
+        <Button small variant="ghost" title="Cancel request" accessibilityLabel="Cancel cash-out" onPress={() => cancel(open)} style={{ marginTop: 12 }} />
+      </Card></FadeIn> : <FadeIn index={1}>
+        <SectionLabel>Cash out to mobile money</SectionLabel>
+        <Field label={`Credits to cash out (minimum ${terms.minimumCredits})`} accessibilityLabel="Credits to cash out" keyboardType="number-pad" value={credits} onChangeText={(value) => setCredits(value.replace(/\D/g, ''))} />
         {cash ? <Text style={styles.cash}>You receive {cash}</Text> : null}
-        <Text style={styles.fieldLabel}>Network</Text>
-        <View style={styles.networks}>{terms.networks.map((item) => <TouchableOpacity key={item} accessibilityRole="radio" accessibilityState={{ selected: network === item }} onPress={() => setNetwork(item)} style={[styles.chip, network === item && styles.chipOn]}><Text style={[styles.chipText, network === item && styles.chipTextOn]}>{item}</Text></TouchableOpacity>)}</View>
-        <Text style={styles.fieldLabel}>Mobile money number</Text>
-        <TextInput accessibilityLabel="Mobile money number" style={styles.input} keyboardType="phone-pad" value={number} onChangeText={setNumber} placeholder="024 123 4567" placeholderTextColor={COLORS.textSecondary} />
-        <Text style={styles.fieldLabel}>Name on the account</Text>
-        <TextInput accessibilityLabel="Name on the account" style={styles.input} value={accountName} onChangeText={setAccountName} />
-        <TouchableOpacity accessibilityLabel="Request cash-out" disabled={busy} onPress={submit} style={[styles.button, busy && { opacity: 0.6 }]}>{busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Request cash-out</Text>}</TouchableOpacity>
+        <FieldLabel>Network</FieldLabel>
+        <Pills>{terms.networks.map((item) => <Pill key={item} role="radio" label={item} active={network === item} onPress={() => setNetwork(item)} />)}</Pills>
+        <Field label="Mobile money number" accessibilityLabel="Mobile money number" keyboardType="phone-pad" value={number} onChangeText={setNumber} placeholder="024 123 4567" />
+        <Field label="Name on the account" accessibilityLabel="Name on the account" value={accountName} onChangeText={setAccountName} />
+        <Button title="Request cash-out" accessibilityLabel="Request cash-out" loading={busy} onPress={submit} style={{ marginTop: 16 }} />
+      </FadeIn> : null}
+      {history.length ? <View>
+        <SectionLabel>History</SectionLabel>
+        {history.map((item, index) => <FadeIn key={item.id} index={index}><Row icon={Banknote} title={`${formatPrice(item.amountMinor, item.currency)} · ${item.network}`} right={<Text style={[styles.rowStatus, item.status === 'paid' && { color: '#4ADE80' }]}>{STATUS[item.status] || item.status}</Text>} /></FadeIn>)}
       </View> : null}
-      {payouts.filter((item) => item.status !== 'requested').length ? <View style={styles.card}>
-        <Text style={styles.section}>HISTORY</Text>
-        {payouts.filter((item) => item.status !== 'requested').map((item) => <View key={item.id} style={styles.row}><Text style={styles.rowText}>{formatPrice(item.amountMinor, item.currency)} · {item.network}</Text><Text style={[styles.rowStatus, item.status === 'paid' && { color: COLORS.onlineText }]}>{STATUS[item.status] || item.status}</Text></View>)}
-      </View> : null}
-    </ScrollView>
+    </Screen>
     </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  title: { color: COLORS.text, fontSize: 28, fontWeight: '900', marginBottom: 16 },
-  card: { backgroundColor: COLORS.surface, borderRadius: 20, padding: 20, marginBottom: 14 },
-  label: { color: COLORS.textSecondary, fontSize: 15 },
-  value: { color: COLORS.text, fontSize: 30, fontWeight: '900', marginTop: 8 },
-  note: { color: COLORS.textSecondary, marginTop: 10, lineHeight: 20 },
-  section: { fontSize: 12, fontWeight: '800', color: COLORS.textSecondary, letterSpacing: 0.6, marginBottom: 8 },
-  big: { fontSize: 26, fontWeight: '900', color: COLORS.text },
-  link: { color: COLORS.primary, fontWeight: '800', marginTop: 12 },
-  fieldLabel: { color: COLORS.text, fontWeight: '700', marginTop: 10, marginBottom: 6 },
-  input: { height: 48, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.background, paddingHorizontal: 14, fontSize: 16, color: COLORS.text },
-  cash: { color: COLORS.onlineText, fontWeight: '800', marginTop: 6 },
-  networks: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  chip: { paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border, justifyContent: 'center' },
-  chipOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  chipText: { fontWeight: '700', color: COLORS.text }, chipTextOn: { color: '#FFFFFF' },
-  button: { marginTop: 16, height: 50, borderRadius: 25, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 16 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: COLORS.divider },
-  rowText: { color: COLORS.text, fontWeight: '600' }, rowStatus: { color: COLORS.textSecondary, fontWeight: '700' },
+  balance: { borderRadius: 16, padding: 20, overflow: 'hidden' },
+  label: { color: '#DCFCE7', fontSize: 13, fontWeight: '600' },
+  value: { color: '#FFFFFF', fontSize: 26, fontWeight: '800', marginTop: 6 },
+  noteLight: { color: '#DCFCE7', marginTop: 8, lineHeight: 19, fontSize: 13 },
+  retry: { color: '#FFFFFF', fontWeight: '800', marginTop: 8 },
+  note: { color: COLORS.textSecondary, marginTop: 8, lineHeight: 19, fontSize: 13 },
+  section: { fontSize: 11.5, fontWeight: '800', color: COLORS.textSecondary, letterSpacing: 0.8, marginBottom: 6 },
+  big: { fontSize: 24, fontWeight: '800', color: COLORS.text },
+  cash: { color: '#4ADE80', fontWeight: '700', marginTop: 6 },
+  rowStatus: { color: COLORS.textSecondary, fontWeight: '700', fontSize: 13 },
 });
 
 export default HostEarningsScreen;

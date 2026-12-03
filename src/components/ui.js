@@ -137,17 +137,17 @@ export const Row = ({ icon, image, title, sub, right, onPress, danger, style, ac
     : <View testID={testID} accessibilityLabel={accessibilityLabel} accessibilityState={disabled ? { disabled: true } : undefined} style={[styles.row, disabled && { opacity: 0.6 }, style]}>{content}</View>;
 };
 
-export const Pill = ({ label, active, onPress, icon: Icon, gold, style, accessibilityLabel, small }) => {
+export const Pill = ({ label, active, onPress, icon: Icon, gold, style, accessibilityLabel, small, role = 'button', disabled }) => {
   const fg = active ? '#FFFFFF' : gold ? UI.acc2 : UI.ink;
   const body = <>{Icon ? <Icon color={fg} size={14} strokeWidth={2.4} /> : null}<Text style={[styles.pillText, small && { fontSize: 11.5 }, { color: fg }]}>{label}</Text></>;
   const s = [styles.pill, small && { paddingVertical: 5, paddingHorizontal: 10 }, active && styles.pillOn, gold && !active && styles.pillGold, style];
-  return onPress ? <Pressy accessibilityRole="button" accessibilityLabel={accessibilityLabel || label} accessibilityState={{ selected: Boolean(active) }} onPress={onPress} style={s}>{body}</Pressy> : <View style={s}>{body}</View>;
+  return onPress ? <Pressy accessibilityRole={role} accessibilityLabel={accessibilityLabel || label} accessibilityState={{ selected: Boolean(active), disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress} style={[s, disabled && { opacity: 0.45 }]}>{body}</Pressy> : <View style={s}>{body}</View>;
 };
 export const Pills = ({ children, style }) => <View style={[styles.pills, style]}>{children}</View>;
 
 // Horizontal chip row used for inbox and list filters.
-export const ChipBar = ({ options, value, onChange, style }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ flexGrow: 0 }, style]} contentContainerStyle={{ gap: 7, paddingRight: 8 }}>
-  {options.map((o) => { const key = typeof o === 'string' ? o : o.key; const label = typeof o === 'string' ? o : o.label; return <Pill key={key} label={label} active={value === key} onPress={() => onChange?.(key)} accessibilityLabel={o.accessibilityLabel || label} />; })}
+export const ChipBar = ({ options, value, onChange, style, role }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ flexGrow: 0 }, style]} contentContainerStyle={{ gap: 7, paddingRight: 8 }}>
+  {options.map((o) => { const key = typeof o === 'string' ? o : o.key; const label = typeof o === 'string' ? o : o.label; return <Pill key={key} role={role} label={label} active={value === key} onPress={() => onChange?.(key)} accessibilityLabel={o.accessibilityLabel || label} />; })}
 </ScrollView>;
 
 // Two or three way switch with a pink thumb that slides between options.

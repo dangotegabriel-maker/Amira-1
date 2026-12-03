@@ -19,7 +19,7 @@ test('production build with Storage disabled shows unavailable and cannot fake o
   const screen=render(<Application navigation={{goBack:jest.fn()}}/>);await act(async()=>{});
   for(let step=0;step<2;step++)await act(async()=>{fireEvent.press(screen.getByText('Continue'));});
   expect(screen.getByText('Media uploads unavailable')).toBeTruthy();
-  expect(screen.UNSAFE_getAllByType(TouchableOpacity).find(node=>node.props.onPress?.name==='uploadMainPhoto').props.disabled).toBe(true);
+  expect(screen.UNSAFE_root.findAll(node=>node.props.onPress?.name==='uploadMainPhoto')[0].props.disabled).toBe(true);
   fireEvent.press(screen.getByText('Choose main photo'));
   await act(async()=>{fireEvent.press(screen.getByText('Continue'));});
   expect(alert).toHaveBeenCalledWith('Complete this step','A main profile photo is required.');
