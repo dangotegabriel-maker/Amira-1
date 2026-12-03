@@ -31,7 +31,7 @@ beforeEach(() => jest.clearAllMocks());
 describe('truthful Moments state', () => {
   test('renders the routed destination with an availability explanation', () => {
     const screen = render(<Moments />);
-    expect(screen.getByText('Moments')).toBeTruthy();
+    expect(screen.getByLabelText('Moments unavailable')).toBeTruthy();
     expect(screen.getByText('Moments are not available yet')).toBeTruthy();
     expect(screen.getByText('Moments from Hosts will appear here when this feature becomes available.')).toBeTruthy();
   });

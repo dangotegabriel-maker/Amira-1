@@ -35,7 +35,7 @@ const ExploreScreen = ({ navigation }) => {
   const pickRegion=(country)=>setFilters({...filters,country:country||null});
   const storyHosts=visibleHosts.filter((host)=>host.hasActiveStory&&host.stories?.length);
   const openProfile=(host)=>navigation.navigate('UserProfile',{userId:host.uid});
-  const openStory=(host)=>navigation.navigate('StoryViewer',{stories:host.stories,userName:host.username});
+  const openStory=(host)=>navigation.navigate('StoryViewer',{stories:host.stories,userName:host.username,userId:host.uid,avatar:host.profilePic});
   const empty=error||(activeTab==='Following'?'Follow approved hosts to browse them here.':activeTab==='New'?'No hosts were approved in the last 14 days.':'No Hosts match your filters right now.');
   const openChat=(host)=>navigation.navigate('ChatDetail',{userId:host.uid,name:host.username});
   const insets=useInsets();

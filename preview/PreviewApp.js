@@ -111,7 +111,7 @@ const SCREENS = [
   ['Home', HomeScreen],
   ['InviteEarn', InviteEarnScreen, { options: { headerShown: true, title: 'Invite and earn' } }],
   ['Leaderboard', LeaderboardScreen, { options: { headerShown: true, title: 'Top supporters' } }],
-  ['Match', MatchScreen, { options: { headerShown: true, title: 'Quick Match' } }],
+  ['Match', MatchScreen],
   ['MessageHome', MessageHomeScreen],
   ['Moments', MomentsScreen, { options: { headerShown: true, title: 'Moments' } }],
   ['MyLevel', MyLevelScreen, { options: { headerShown: true, title: 'My Level' } }],

@@ -105,7 +105,7 @@ const RootNavigator = () => {
           {!approvedHost && <Stack.Screen name="Wallet" component={WalletScreen} options={{ headerShown: true, title: 'Wallet' }} />}
           {!approvedHost && <Stack.Screen name="MyLevel" component={MyLevelScreen} options={{headerShown:true,title:'My level'}} />}
           {!approvedHost && <Stack.Screen name="Rewards" component={RewardsScreen} options={{ headerShown: true, title: 'Rewards and tasks' }} />}
-          {!approvedHost && <Stack.Screen name="Match" component={MatchScreen} options={{ headerShown: true, title: 'Quick Match' }} />}
+          {!approvedHost && <Stack.Screen name="Match" component={MatchScreen} options={{ animation: 'fade_from_bottom' }} />}
           {!approvedHost && <Stack.Screen name="QuickMatchHistory" component={QuickMatchHistoryScreen} options={{ headerShown: true, title: 'Match history' }} />}
           {!approvedHost && <Stack.Screen name="VIPStore" component={VIPStoreScreen} options={{ headerShown: true, title: 'VIP store' }} />}
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: true, title: 'Settings' }} />

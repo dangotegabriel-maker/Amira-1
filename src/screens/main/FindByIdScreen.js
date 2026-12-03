@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { Text, TextInput } from '../../components/ThemedText';
-import { Search, UserRound } from 'lucide-react-native';
-import { COLORS } from '../../theme/COLORS';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { Text } from '../../components/ThemedText';
+import { IdCard, Search } from 'lucide-react-native';
+import { FadeIn, Field, Lead, Pressy, Row, Screen, Tag, UI } from '../../components/ui';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useUser } from '../../context/UserContext';
 import { isApprovedHost } from '../../models/userModel';
@@ -32,40 +32,24 @@ const FindByIdScreen = ({ navigation }) => {
     ? navigation.navigate('UserProfile', { userId: result.uid })
     : navigation.navigate('ChatDetail', { userId: result.uid, name: result.username });
 
-  return <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <Text style={styles.lead}>{host ? 'Enter the Amira ID a member shared with you.' : 'Enter the Amira ID a Host shared with you.'}</Text>
-    <View style={styles.searchRow}>
-      <TextInput accessibilityLabel="Amira ID" style={styles.input} value={code} onChangeText={setCode} placeholder="AMR-123456"
-        autoCapitalize="characters" autoCorrect={false} maxLength={12} returnKeyType="search" onSubmitEditing={search} />
-      <TouchableOpacity accessibilityLabel="Search" style={[styles.button, (!code.trim() || busy) && { opacity: 0.6 }]} disabled={!code.trim() || busy} onPress={search}>
-        {busy ? <ActivityIndicator color="white" /> : <Search color="white" size={20} />}
-      </TouchableOpacity>
-    </View>
-    {error ? <Text style={styles.error}>{error}</Text> : null}
-    {result ? <TouchableOpacity style={styles.card} accessibilityLabel={`Open ${result.username || 'profile'}`} onPress={open}>
-      {result.profilePic ? <Image source={{ uri: result.profilePic }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarEmpty]}><UserRound color={COLORS.primary} /></View>}
-      <View style={{ flex: 1 }}>
-        <Text style={styles.name}>{result.username || 'Amira user'}</Text>
-        <Text style={styles.meta}>{result.isHost ? 'Host' : 'Member'}</Text>
-      </View>
-      <Text style={styles.action}>{result.isHost ? 'View profile' : 'Message'}</Text>
-    </TouchableOpacity> : null}
-    <Text style={styles.fine}>Your own Amira ID is on your Me page. Share it only with people you want to find you.</Text>
+  return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: UI.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Screen>
+      <Lead>{host ? 'Enter the Amira ID a member shared with you.' : 'Enter the Amira ID a Host shared with you.'}</Lead>
+      <Field active icon={IdCard} accessibilityLabel="Amira ID" value={code} onChangeText={setCode} placeholder="AMR-123456" autoCapitalize="characters" autoCorrect={false} maxLength={12} returnKeyType="search" onSubmitEditing={search}
+        style={{ paddingRight: 8 }}
+        right={<Pressy accessibilityLabel="Search" style={[styles.button, (!code.trim() || busy) && { opacity: 0.6 }]} disabled={!code.trim() || busy} onPress={search}>
+          {busy ? <ActivityIndicator color="white" /> : <Search color="white" size={18} />}
+        </Pressy>} />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {result ? <FadeIn><Row image={result.profilePic || null} name={result.username} title={result.username || 'Amira user'} sub={result.isHost ? 'Host' : 'Member'} accessibilityLabel={`Open ${result.username || 'profile'}`} onPress={open}
+        right={<Tag label={result.isHost ? 'View profile' : 'Message'} />} /></FadeIn> : null}
+      <Text style={styles.fine}>Your own Amira ID is on your Me page. Share it only with people you want to find you.</Text>
+    </Screen>
   </KeyboardAvoidingView>;
 };
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background, padding: 18 },
-  lead: { color: COLORS.textSecondary, fontSize: 14, lineHeight: 20, marginBottom: 12 },
-  searchRow: { flexDirection: 'row', gap: 10 },
-  input: { flex: 1, height: 50, borderRadius: 14, backgroundColor: COLORS.surface, paddingHorizontal: 16, fontSize: 17, fontWeight: '700', color: COLORS.text, letterSpacing: 1, borderWidth: 1, borderColor: COLORS.divider },
-  button: { width: 50, height: 50, borderRadius: 14, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
-  error: { color: COLORS.text, marginTop: 12, lineHeight: 19 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: COLORS.surface, borderRadius: 16, padding: 14, marginTop: 18 },
-  avatar: { width: 52, height: 52, borderRadius: 26 },
-  avatarEmpty: { backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  name: { color: COLORS.text, fontWeight: '800', fontSize: 16 },
-  meta: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
-  action: { color: COLORS.primary, fontWeight: '800' },
-  fine: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 17, marginTop: 22 },
+  button: { width: 38, height: 38, borderRadius: 12, backgroundColor: UI.acc, alignItems: 'center', justifyContent: 'center' },
+  error: { color: UI.ink, marginBottom: 10, lineHeight: 19 },
+  fine: { color: UI.mute, fontSize: 11.5, lineHeight: 17, marginTop: 10, marginHorizontal: 2 },
 });
 export default FindByIdScreen;

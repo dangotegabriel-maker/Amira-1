@@ -162,7 +162,7 @@ const UserProfileScreen = ({ route, navigation }) => {
             <AmiraIdentity uid={host.uid} amiraId={host.amiraId}/>
           </View>
           {canFollowProfile(user, host) && !blockState.blocked && <TouchableOpacity style={[styles.follow, following && styles.following]} onPress={toggleFollow} disabled={followBusy}>{following ? <UserMinus color={COLORS.primary} size={16}/> : <UserPlus color="white" size={16}/>}<Text style={[styles.followText, following && { color: COLORS.primary }]}>{host.isDemo ? (following ? 'Following' : 'Follow') : relationshipLabel}</Text></TouchableOpacity>}
-          {host.hasActiveStory && <TouchableOpacity accessibilityLabel={`Watch ${host.username} story`} style={styles.storyRing} onPress={() => navigation.navigate('StoryViewer', { stories: host.stories || [], userName: host.username })}><Image source={{ uri: host.storyThumbnail || host.profilePic }} style={styles.storyAvatar} /></TouchableOpacity>}
+          {host.hasActiveStory && <TouchableOpacity accessibilityLabel={`Watch ${host.username} story`} style={styles.storyRing} onPress={() => navigation.navigate('StoryViewer', { stories: host.stories || [], userName: host.username, ...(isConsumer(user) ? { userId: host.uid } : {}), avatar: host.profilePic })}><Image source={{ uri: host.storyThumbnail || host.profilePic }} style={styles.storyAvatar} /></TouchableOpacity>}
         </View>
         {consumerLevel !== null && isApprovedHost(user) && isConsumer(host) && <View style={{marginTop:10}}><AmiraLevelBadge level={consumerLevel}/></View>}
         {!approvedHost&&<View style={styles.actions}>
