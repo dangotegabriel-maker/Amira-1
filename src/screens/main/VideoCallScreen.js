@@ -1,9 +1,10 @@
 import { useActionLock } from '../../hooks/useActionLock';
 import { withRouteSafety, leaveCallRoute } from '../../navigation/routeSafety';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, AppState, Image, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/ThemedText';
-import { Flag, Gift, MessageCircle, Mic, MicOff, PhoneOff, RefreshCw } from 'lucide-react-native';
+import { Coins, Flag, Gift, MessageCircle, Mic, MicOff, PhoneOff, RefreshCw } from 'lucide-react-native';
+import { Avatar, Button, FadeIn, IconTile, Pressy, Shade, useInsets, usePulse } from '../../components/ui';
 import { COLORS } from '../../theme/COLORS';
 import { BILLING_INCREMENT_SECONDS, DAILY_FREE_PREVIEW_SECONDS, RTC_RECONNECT_GRACE_SECONDS } from '../../config/callConfig';
 import { rtcService } from '../../services/rtcService';
@@ -29,8 +30,10 @@ const VideoCallScreen = ({ route, navigation }) => {
   const reportRequest = useMemo(() => ({ id: null }), [sessionCurrent]);
   const [endError, setEndError] = useState(false);
   const { user, coins } = useUser();
+  const insets = useInsets();
   const [call, setCall] = useState(initialCall);
   const [phase, setPhase] = useState(initialCall?.status || 'ringing');
+  const pulse = usePulse(!['connected', 'reconnecting'].includes(phase), 1.12, 1000);
   const [muted, setMuted] = useState(false);
   const [remoteUid, setRemoteUid] = useState(null);
   const [rtcReady, setRtcReady] = useState(false);
@@ -306,21 +309,37 @@ const VideoCallScreen = ({ route, navigation }) => {
       : mode === 'paid' ? 'PAID · ' + rate + ' credits/min' : isConsumer ? 'Payment decision' : waitingText)
     : phase === 'ringing' ? 'Calling…' : phase === 'reconnecting' ? 'Connection interrupted…' : 'Connecting video…';
 
+  const inCall = ['connected', 'reconnecting'].includes(phase);
+  const name = remoteProfile?.username || 'Video call';
+  const ctl = (label, onPress, Icon, extra) => <Pressy accessibilityLabel={label} onPress={onPress} disabled={extra?.disabled} style={[styles.control, extra?.style]}>{Icon}</Pressy>;
+
   return <View style={styles.container}>
     <View style={styles.remote}>
       {remoteUid ? <RemoteRtcVideoView uid={remoteUid} style={StyleSheet.absoluteFill} />
-        : remoteProfile?.profilePic && <Image source={{ uri: remoteProfile.profilePic }} style={styles.remoteImage} />}
-      <View style={styles.heading}>
-        <Text style={styles.name}>{remoteProfile?.username || 'Video call'}</Text>
+        : remoteProfile?.profilePic ? <Image source={{ uri: remoteProfile.profilePic }} style={styles.remoteImage} blurRadius={inCall ? 0 : 2} /> : null}
+      <Shade from="rgba(0,0,0,0.35)" to="rgba(0,0,0,0.85)" />
+    </View>
+    {inCall ? <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.topName} numberOfLines={1}>{name}</Text>
         <Text style={styles.status}>{endError ? "Call end not confirmed. Retry End Call." : status}</Text>
-        <Text style={styles.rate}>{rate} credits/min</Text>
         {phase === 'connected' && mode === 'paid' && <Text style={styles.billing}>
           {formatTime(duration)}{isConsumer ? ' · ' + coins + ' credits · next ' + quoteIncrement(rate) + ' credits/' + BILLING_INCREMENT_SECONDS + 's' : ''}
         </Text>}
       </View>
-    </View>
-    {rtcReady && <LocalRtcVideoView style={styles.preview} />}
-    {paymentPaused && ['connected', 'reconnecting'].includes(phase) && <View style={styles.decision}>
+      <View style={styles.ratePill}><Coins color={COLORS.accent || '#FFB547'} size={15} /><Text style={styles.rate}>{rate} credits/min</Text></View>
+    </View> : <View style={styles.ring}>
+      <View style={styles.ringAvatar}>
+        <Animated.View style={[styles.halo, { transform: [{ scale: pulse }], opacity: pulse.interpolate({ inputRange: [1, 1.12], outputRange: [0.5, 0.1] }) }]} />
+        <Avatar uri={remoteProfile?.profilePic} name={name} size={112} ring="#FFFFFF" />
+      </View>
+      <Text style={styles.name}>{name}</Text>
+      <Text style={styles.status}>{endError ? "Call end not confirmed. Retry End Call." : status}</Text>
+      <View style={styles.ringRate}><Text style={styles.rate}>{rate} credits/min</Text></View>
+    </View>}
+    {rtcReady && <LocalRtcVideoView style={[styles.preview, { top: insets.top + 74 }]} />}
+    {paymentPaused && inCall && <View style={styles.decision}>
+      <IconTile icon={Coins} size={56} radius={18} color="#FFB547" bg="rgba(255,181,71,0.14)" style={{ marginBottom: 12 }} />
       <Text style={styles.decisionTitle}>
         {payment.decisionExpired ? 'Payment decision expired' : isConsumer
           ? (payment.awaiting ? 'Starting paid continuation…' : 'Confirming free-time status…') : waitingText}
@@ -328,21 +347,56 @@ const VideoCallScreen = ({ route, navigation }) => {
       <Text style={styles.decisionText}>Audio and video are paused.</Text>
       {isConsumer && payment.awaiting && !payment.decisionExpired && <Text style={styles.decisionText}>{rate} credits/min · Billing starts automatically in {BILLING_INCREMENT_SECONDS}-second increments when funding is available.</Text>}
       {payment.decisionExpired && <Text style={styles.decisionText}>This call can no longer continue.</Text>}
-      <TouchableOpacity onPress={() => finish('preview_ended')}><Text style={styles.endText}>End Call</Text></TouchableOpacity>
+      <Button variant="danger" title="End Call" accessibilityLabel="End paused call" onPress={() => finish('preview_ended')} style={{ alignSelf: 'stretch', marginTop: 6 }} />
     </View>}
-    {giftNotice&&<View accessibilityLiveRegion="polite" style={styles.giftNotice}><Text style={styles.giftNoticeIcon}>{giftNotice.asset?.kind==='emoji'?giftNotice.asset.key:'🎁'}</Text><Text style={styles.giftNoticeText}>{giftNotice.name} sent</Text></View>}
-    <View style={styles.controls}>
-      <TouchableOpacity style={styles.control} onPress={() => setMuted(!muted)}>
-        {muted || paymentPaused ? <MicOff color="white" /> : <Mic color="white" />}
-      </TouchableOpacity>
-      <TouchableOpacity style={styles.control} onPress={() => rtcService.switchCamera()}><RefreshCw color="white" /></TouchableOpacity>
-      <TouchableOpacity disabled={phase!=='connected'} style={styles.control} onPress={()=>navigation.navigate('ChatDetail',{userId:remoteProfile?.uid || (user?.uid === call?.callerId ? call?.receiverId : call?.callerId),name:remoteProfile?.username,activeCallId:call?.callId || call?.id},{pop:true})} accessibilityLabel="Open Call Chat"><MessageCircle color="white" /></TouchableOpacity>
-      {isConsumer&&phase==='connected'&&<TouchableOpacity style={styles.control} onPress={()=>setGiftOpen(true)} accessibilityLabel="Send Gift"><Gift color="white" /></TouchableOpacity>}
-      <TouchableOpacity style={styles.control} onPress={safety} accessibilityLabel="Call safety"><Flag color="white" /></TouchableOpacity>
-      <TouchableOpacity style={[styles.control, styles.hangup]} onPress={() => finish()} accessibilityLabel="End Call"><PhoneOff color="white" /></TouchableOpacity>
+    {giftNotice&&<FadeIn from={16} style={styles.giftNotice}><View accessibilityLiveRegion="polite" style={styles.giftRow}><Text style={styles.giftNoticeIcon}>{giftNotice.asset?.kind==='emoji'?giftNotice.asset.key:'🎁'}</Text><Text style={styles.giftNoticeText}>{giftNotice.name} sent</Text></View></FadeIn>}
+    {isConsumer&&phase==='connected'&&<Pressy style={styles.giftFab} onPress={()=>setGiftOpen(true)} accessibilityLabel="Send Gift"><Gift color="#1A1200" size={26} /></Pressy>}
+    <View style={[styles.controls, { paddingBottom: Math.max(insets.bottom, 14) + 16 }]}>
+      {inCall ? <>
+        {ctl(muted ? 'Unmute' : 'Mute', () => setMuted(!muted), muted || paymentPaused ? <MicOff color="white" size={24} /> : <Mic color="white" size={24} />)}
+        {ctl('Switch camera', () => rtcService.switchCamera(), <RefreshCw color="white" size={24} />)}
+        {ctl('Open Call Chat', ()=>navigation.navigate('ChatDetail',{userId:remoteProfile?.uid || (user?.uid === call?.callerId ? call?.receiverId : call?.callerId),name:remoteProfile?.username,activeCallId:call?.callId || call?.id},{pop:true}), <MessageCircle color="white" size={24} />, { disabled: phase!=='connected' })}
+        {ctl('Call safety', safety, <Flag color="white" size={24} />)}
+        {ctl('End Call', () => finish(), <PhoneOff color="white" size={26} />, { style: styles.hangup })}
+      </> : <View style={{ alignItems: 'center' }}>
+        {ctl('End Call', () => finish(), <PhoneOff color="white" size={28} />, { style: [styles.hangup, styles.hangupBig] })}
+        <Text style={styles.ctlLabel}>Cancel</Text>
+        <Pressy accessibilityLabel="Call safety" onPress={safety} style={styles.safetyLink}><Flag color="rgba(255,255,255,0.7)" size={14} /><Text style={styles.safetyText}>Report or block</Text></Pressy>
+      </View>}
     </View>
     <GiftTray visible={giftOpen} onClose={()=>setGiftOpen(false)} hostUid={call?.receiverId} source="video_call" callId={call?.callId||call?.id} onGiftSent={acknowledgeGift}/>
   </View>;
 };
-const styles=StyleSheet.create({container:{flex:1,backgroundColor:'#0B0710'},remote:{...StyleSheet.absoluteFillObject,alignItems:'center',justifyContent:'center'},remoteImage:{...StyleSheet.absoluteFillObject,width:'100%',height:'100%',opacity:.42},heading:{alignItems:'center',backgroundColor:'rgba(0,0,0,.28)',padding:12,borderRadius:16},name:{color:'white',fontSize:30,fontWeight:'900'},status:{color:'white',fontSize:17,fontWeight:'800',marginTop:8},rate:{color:'#FDE68A',fontWeight:'800',marginTop:5},billing:{color:'#FDE68A',fontWeight:'700',marginTop:8},preview:{position:'absolute',top:55,right:16,width:105,height:150,borderRadius:16},decision:{position:'absolute',left:20,right:20,top:'34%',backgroundColor:COLORS.surface,borderRadius:22,padding:22,alignItems:'center'},decisionTitle:{fontSize:22,fontWeight:'900',color:COLORS.text},decisionText:{textAlign:'center',color:COLORS.textSecondary,lineHeight:20,marginVertical:12},continue:{backgroundColor:COLORS.primary,borderRadius:22,paddingVertical:12,paddingHorizontal:38},white:{color:'white',fontWeight:'900'},endText:{color:'#DC2626',fontWeight:'900',marginTop:15},giftNotice:{position:'absolute',top:'20%',alignSelf:'center',backgroundColor:'rgba(0,0,0,.78)',borderRadius:20,paddingHorizontal:24,paddingVertical:14,alignItems:'center'},giftNoticeIcon:{fontSize:34},giftNoticeText:{color:'white',fontWeight:'900',marginTop:4},controls:{position:'absolute',bottom:45,left:8,right:8,flexDirection:'row',justifyContent:'space-around'},control:{width:50,height:50,borderRadius:25,backgroundColor:'rgba(255,255,255,.2)',alignItems:'center',justifyContent:'center'},hangup:{backgroundColor:'#DC2626'}});
+const styles=StyleSheet.create({
+  container:{flex:1,backgroundColor:'#0D0C0F'},
+  remote:{...StyleSheet.absoluteFillObject},
+  remoteImage:{...StyleSheet.absoluteFillObject,width:'100%',height:'100%'},
+  top:{position:'absolute',left:0,right:0,top:0,paddingHorizontal:18,flexDirection:'row',alignItems:'flex-start',gap:10},
+  topName:{color:'white',fontSize:20,fontWeight:'800'},
+  ring:{position:'absolute',left:0,right:0,top:'20%',alignItems:'center',paddingHorizontal:24},
+  ringAvatar:{width:150,height:150,alignItems:'center',justifyContent:'center',marginBottom:16},
+  halo:{position:'absolute',width:150,height:150,borderRadius:75,backgroundColor:'#FF4D7A'},
+  name:{color:'white',fontSize:28,fontWeight:'800'},
+  status:{color:'rgba(255,255,255,0.85)',fontSize:13.5,fontWeight:'600',marginTop:5},
+  ratePill:{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'rgba(0,0,0,0.45)',paddingHorizontal:12,paddingVertical:8,borderRadius:999},
+  ringRate:{marginTop:14,backgroundColor:'rgba(255,255,255,0.15)',paddingHorizontal:14,paddingVertical:8,borderRadius:999},
+  rate:{color:'#FFFFFF',fontWeight:'700',fontSize:13},
+  billing:{color:'#FFB547',fontWeight:'700',fontSize:12.5,marginTop:4},
+  preview:{position:'absolute',right:16,width:100,height:144,borderRadius:16,borderWidth:2,borderColor:'rgba(255,255,255,0.8)',overflow:'hidden'},
+  decision:{position:'absolute',left:18,right:18,top:'30%',backgroundColor:COLORS.surface,borderRadius:16,padding:22,alignItems:'center',borderWidth:1,borderColor:COLORS.border},
+  decisionTitle:{fontSize:20,fontWeight:'800',color:COLORS.text,textAlign:'center'},
+  decisionText:{textAlign:'center',color:COLORS.textSecondary,lineHeight:20,marginTop:8},
+  giftNotice:{position:'absolute',left:16,bottom:190},
+  giftRow:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,paddingLeft:8,paddingRight:16,paddingVertical:6},
+  giftNoticeIcon:{fontSize:28},
+  giftNoticeText:{color:'white',fontWeight:'700'},
+  giftFab:{position:'absolute',right:16,bottom:150,width:56,height:56,borderRadius:28,backgroundColor:'#FFB547',alignItems:'center',justifyContent:'center'},
+  controls:{position:'absolute',bottom:0,left:0,right:0,paddingHorizontal:14,paddingTop:14,flexDirection:'row',justifyContent:'space-around',alignItems:'center'},
+  control:{width:54,height:54,borderRadius:27,backgroundColor:'rgba(255,255,255,0.16)',alignItems:'center',justifyContent:'center'},
+  hangup:{backgroundColor:'#FF3B4E'},
+  hangupBig:{width:72,height:72,borderRadius:36},
+  ctlLabel:{color:'white',fontWeight:'600',marginTop:8},
+  safetyLink:{flexDirection:'row',alignItems:'center',gap:6,marginTop:18,paddingHorizontal:12,paddingVertical:6},
+  safetyText:{color:'rgba(255,255,255,0.7)',fontSize:12.5,fontWeight:'600'},
+});
 export default withRouteSafety('VideoCall', VideoCallScreen);

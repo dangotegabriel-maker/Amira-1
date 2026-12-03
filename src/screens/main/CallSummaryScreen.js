@@ -2,7 +2,8 @@ import { useActionLock } from '../../hooks/useActionLock';
 import { withRouteSafety } from '../../navigation/routeSafety';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import React, { useEffect, useState } from 'react';
-import { Alert, View, StyleSheet, TouchableOpacity, Dimensions, ScrollView } from 'react-native';
+import { Alert, View, StyleSheet } from 'react-native';
+import { Avatar, BigTitle, Button, Card, FadeIn, Pressy, Screen, Small, Stats } from '../../components/ui';
 import { Text } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 import { Star, UserPlus, Home, Check } from 'lucide-react-native';
@@ -12,7 +13,6 @@ import { callReviewService } from '../../services/callReviewService';
 import { useIsFocused } from '@react-navigation/native';
 import { Image } from 'expo-image';
 
-const { width } = Dimensions.get('window');
 
 const CallSummaryScreen = ({ route, navigation }) => {
   const { callId, duration, coinsSpent, targetUserId, targetUserName, targetUserPhoto, isConsumer } = route.params;
@@ -58,83 +58,56 @@ const CallSummaryScreen = ({ route, navigation }) => {
   };
 
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.title}>Call Summary</Text>
-
-        <View style={styles.avatarContainer}>
-          <Image source={targetUserPhoto} style={styles.avatar} contentFit="cover" />
-          <Text style={styles.userName}>{targetUserName}</Text>
+    <Screen top footer={<Button title="Back to Discovery" icon={Home} variant="ghost" onPress={() => navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] })} />}>
+      <FadeIn style={styles.head}>
+        <View style={styles.avatarWrap}>
+          {targetUserPhoto ? <Image source={targetUserPhoto} style={styles.avatar} contentFit="cover" /> : <Avatar name={targetUserName} size={96} />}
         </View>
+        <BigTitle style={styles.title}>Call with {targetUserName || 'your match'}</BigTitle>
+        <Small style={{ textAlign: 'center' }}>Call Summary</Small>
+      </FadeIn>
 
-        <View style={styles.statsContainer}>
-          <View style={styles.statBox}>
-            <Text style={styles.statLabel}>Duration</Text>
-            <Text style={styles.statValue}>{formatDuration(duration)}</Text>
-          </View>
-          {isConsumer === true && <View style={styles.statBox}>
-            <Text style={styles.statLabel}>Credits used</Text>
-            <Text style={[styles.statValue, { color: COLORS.primary }]}>{coinsSpent ?? 0}</Text>
-          </View>}
+      <FadeIn index={1}>
+        <Stats style={{ marginTop: 18 }} items={[
+          { label: 'Duration', value: formatDuration(duration) },
+          ...(isConsumer === true ? [{ label: 'Credits used', value: String(coinsSpent ?? 0), color: COLORS.primary }] : []),
+        ]} />
+      </FadeIn>
+
+      {review?.eligible && <FadeIn index={2}><Card style={styles.reviewCard}>
+        <Text style={styles.sectionTitle}>{review.rating ? 'Thank you for your review' : 'How was your call?'}</Text>
+        <View style={styles.ratingRow}>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <Pressy key={star} scaleTo={0.85} accessibilityLabel={`${star} star${star === 1 ? '' : 's'}`} onPress={() => handleRating(star)}>
+              <Star size={36} color={star <= rating ? '#FFB547' : COLORS.border} fill={star <= rating ? '#FFB547' : 'transparent'} style={{ marginHorizontal: 4 }} />
+            </Pressy>
+          ))}
         </View>
+        {!review.rating && <Button small title="Submit review" disabled={!rating || busy} onPress={submitReview} style={{ alignSelf: 'stretch', marginTop: 12 }} />}
+      </Card></FadeIn>}
 
-        <View style={styles.interactionSection}>
-          {review?.eligible && <><Text style={styles.sectionTitle}>{review.rating ? 'Thank you for your review' : 'How was your call?'}</Text>
-          <View style={styles.ratingRow}>
-            {[1, 2, 3, 4, 5].map((star) => (
-              <TouchableOpacity key={star} onPress={() => handleRating(star)}>
-                <Star
-                  size={40}
-                  color={star <= rating ? '#FFD700' : '#DDD'}
-                  fill={star <= rating ? '#FFD700' : 'transparent'}
-                  style={{ marginHorizontal: 5 }}
-                />
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {!review.rating && <TouchableOpacity disabled={!rating || busy} onPress={submitReview}><Text style={{ color: COLORS.primary, marginBottom: 20 }}>Submit review</Text></TouchableOpacity>}</>}
-          <TouchableOpacity
-            style={[styles.followBtn, isFollowing && styles.followingBtn]}
-            onPress={handleFollow}
-            disabled={!relationship?.valid || relationship?.blocked || isFollowing || busy}
-          >
-            {isFollowing ? <Check color="white" size={20} /> : <UserPlus color="white" size={20} />}
-            <Text style={styles.followBtnText}>{relationship?.blocked ? 'Unavailable' : relationship?.label || 'Checking relationship...'}</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-
-      <TouchableOpacity
-        style={styles.homeBtn}
-        onPress={() => navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] })}
-      >
-        <Home color="white" size={24} />
-        <Text style={styles.homeBtnText}>Back to Discovery</Text>
-      </TouchableOpacity>
-    </View>
+      <FadeIn index={3}>
+        <Button
+          style={{ marginTop: 14 }}
+          variant={isFollowing ? 'green' : 'primary'}
+          icon={isFollowing ? Check : UserPlus}
+          onPress={handleFollow}
+          disabled={!relationship?.valid || relationship?.blocked || isFollowing || busy}
+          title={relationship?.blocked ? 'Unavailable' : relationship?.label || 'Checking relationship...'}
+        />
+      </FadeIn>
+    </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.surface },
-  scrollContent: { paddingBottom: 140, paddingTop: 80, paddingHorizontal: 30, alignItems: 'center' },
-  title: { fontSize: 28, fontWeight: 'bold', color: COLORS.text, marginBottom: 40 },
-  avatarContainer: { alignItems: 'center', marginBottom: 30 },
-  avatar: { width: 120, height: 120, borderRadius: 60, backgroundColor: COLORS.surfaceAlt, marginBottom: 15 },
-  userName: { fontSize: 22, fontWeight: 'bold', color: COLORS.text },
-  statsContainer: { flexDirection: 'row', width: '100%', justifyContent: 'space-between', backgroundColor: COLORS.surfaceAlt, borderRadius: 20, padding: 20, marginBottom: 40 },
-  statBox: { alignItems: 'center', flex: 1 },
-  statLabel: { fontSize: 12, color: COLORS.textSecondary, textTransform: 'uppercase', marginBottom: 8 },
-  statValue: { fontSize: 20, fontWeight: 'bold' },
-  interactionSection: { width: '100%', alignItems: 'center' },
-  sectionTitle: { fontSize: 18, fontWeight: '600', color: COLORS.text, marginBottom: 20 },
-  ratingRow: { flexDirection: 'row', marginBottom: 30 },
-  followBtn: { width: '100%', height: 55, backgroundColor: COLORS.primary, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
-  followingBtn: { backgroundColor: '#4CD964' },
-  followBtnText: { color: 'white', fontWeight: 'bold', fontSize: 16, marginLeft: 10 },
-  homeBtn: { position: 'absolute', bottom: 40, left: 30, right: 30, height: 55, backgroundColor: '#111', borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  homeBtnText: { color: 'white', fontWeight: 'bold', fontSize: 16, marginLeft: 10 }
+  head: { alignItems: 'center', marginTop: 24 },
+  avatarWrap: { marginBottom: 12 },
+  avatar: { width: 96, height: 96, borderRadius: 48, backgroundColor: COLORS.surface },
+  title: { fontSize: 24, textAlign: 'center' },
+  reviewCard: { alignItems: 'center', marginTop: 14 },
+  sectionTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text, marginBottom: 10 },
+  ratingRow: { flexDirection: 'row' },
 });
 
 export default withRouteSafety('CallSummary', CallSummaryScreen);
