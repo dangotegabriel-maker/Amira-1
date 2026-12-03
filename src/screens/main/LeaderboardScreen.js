@@ -1,5 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { Coins, Trophy } from 'lucide-react-native';
+import { Avatar, Button, Card, EmptyState, FadeIn, IconTile, Pressy, Screen } from '../../components/ui';
 import { Text } from '../../components/ThemedText';
 import { useFocusEffect } from '@react-navigation/native';
 import { COLORS } from '../../theme/COLORS';
@@ -33,43 +35,41 @@ const LeaderboardScreen = ({ navigation }) => {
   }, [host, current]);
   useFocusEffect(useCallback(() => { load(); return () => { version.current++; }; }, [load]));
 
-  if (!host) return <View style={styles.container}><View style={styles.card}>
+  if (!host) return <Screen><FadeIn><Card style={styles.card}>
+    <IconTile icon={Trophy} size={60} radius={18} />
     <Text style={styles.cardTitle}>Supporter boards are private</Text>
     <Text style={styles.cardText}>Each Host sees their own top supporters. Your gifts are never shown publicly.</Text>
-    <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={() => navigation.navigate('GiftLedger', { type: 'sent' })}><Text style={styles.buttonText}>View my gift history</Text></TouchableOpacity>
-  </View></View>;
+    <Button variant="ghost" title="View my gift history" onPress={() => navigation.navigate('GiftLedger', { type: 'sent' })} style={{ alignSelf: 'stretch', marginTop: 14 }} />
+  </Card></FadeIn></Screen>;
 
   return <View style={styles.container}>
-    <Text style={styles.caption}>Your top supporters from their most recent gifts</Text>
     {loading && !items.length ? <ActivityIndicator style={{ marginTop: 80 }} color={COLORS.primary} /> : <FlatList
       data={items} keyExtractor={(item) => item.uid} contentContainerStyle={styles.list} refreshing={loading} onRefresh={load}
-      renderItem={({ item }) => <TouchableOpacity style={styles.row} onPress={() => navigation.navigate('UserProfile', { userId: item.uid })}>
+      ListHeaderComponent={<Text style={styles.caption}>Your top supporters from their most recent gifts</Text>}
+      renderItem={({ item, index }) => <FadeIn index={index}><Pressy style={styles.row} onPress={() => navigation.navigate('UserProfile', { userId: item.uid })}>
         <Text style={[styles.rank, item.rank <= 3 && styles.topRank]}>{item.rank}</Text>
-        {item.profilePic ? <Image source={{ uri: item.profilePic }} style={styles.avatar} /> : <View style={styles.avatar} />}
+        <Avatar uri={item.profilePic} name={item.username} size={44} ring={item.rank === 1 ? '#FFB547' : undefined} />
         <View style={{ flex: 1 }}><Text style={styles.name} numberOfLines={1}>{item.username || 'Amira user'}</Text><Text style={styles.meta}>{item.giftCount} {item.giftCount === 1 ? 'gift' : 'gifts'}</Text></View>
-        <Text style={styles.amount}>{item.totalCredits.toLocaleString()}</Text>
-      </TouchableOpacity>}
-      ListEmptyComponent={<Text style={styles.empty}>{error || 'No gifts yet. Supporters appear here after their first gift.'}</Text>} />}
+        <View style={styles.amountRow}><Coins color="#FFB547" size={14} /><Text style={styles.amount}>{item.totalCredits.toLocaleString()}</Text></View>
+      </Pressy></FadeIn>}
+      ListEmptyComponent={<EmptyState icon={Trophy} title="No supporters yet" sub={error || 'No gifts yet. Supporters appear here after their first gift.'} />} />}
   </View>;
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.surfaceAlt },
-  caption: { color: COLORS.textSecondary, fontSize: 12, paddingHorizontal: 16, paddingTop: 14 },
-  list: { padding: 12, flexGrow: 1 },
-  row: { backgroundColor: COLORS.surface, borderRadius: 16, padding: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 11 },
-  rank: { width: 26, textAlign: 'center', fontWeight: '900', color: COLORS.textSecondary, fontSize: 16 },
-  topRank: { color: COLORS.primary },
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: COLORS.border },
-  name: { fontSize: 15, fontWeight: '800', color: COLORS.text },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  caption: { color: COLORS.textSecondary, fontSize: 12.5, marginBottom: 4 },
+  list: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 30, flexGrow: 1 },
+  row: { paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  rank: { width: 22, textAlign: 'center', fontWeight: '800', color: COLORS.textSecondary, fontSize: 15 },
+  topRank: { color: '#FFB547' },
+  name: { fontSize: 15, fontWeight: '700', color: COLORS.text },
   meta: { color: COLORS.textSecondary, fontSize: 12, marginTop: 3 },
-  amount: { fontWeight: '900', color: COLORS.primary },
-  empty: { textAlign: 'center', color: COLORS.textSecondary, marginTop: 90, paddingHorizontal: 24, lineHeight: 21 },
-  card: { margin: 20, padding: 22, backgroundColor: COLORS.surface, borderRadius: 18 },
-  cardTitle: { fontSize: 18, fontWeight: '900', color: COLORS.text },
-  cardText: { color: COLORS.textSecondary, marginTop: 8, lineHeight: 20 },
-  button: { marginTop: 18, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
-  buttonText: { color: 'white', fontWeight: '800' },
+  amountRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  amount: { fontWeight: '800', color: '#FFB547' },
+  card: { alignItems: 'center', padding: 22 },
+  cardTitle: { fontSize: 17, fontWeight: '800', color: COLORS.text, marginTop: 12, textAlign: 'center' },
+  cardText: { color: COLORS.textSecondary, marginTop: 6, lineHeight: 19, textAlign: 'center', fontSize: 13 },
 });
 
 export default LeaderboardScreen;

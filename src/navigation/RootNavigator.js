@@ -109,7 +109,7 @@ const RootNavigator = () => {
           {!approvedHost && <Stack.Screen name="QuickMatchHistory" component={QuickMatchHistoryScreen} options={{ headerShown: true, title: 'Match history' }} />}
           {!approvedHost && <Stack.Screen name="VIPStore" component={VIPStoreScreen} options={{ headerShown: true, title: 'VIP store' }} />}
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: true, title: 'Settings' }} />
-          <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ headerShown: true, title: 'Edit profile' }} />
+          <Stack.Screen name="EditProfile" component={EditProfileScreen} />
           {!approvedHost && <Stack.Screen name="RechargeHub" component={RechargeHubScreen} />}
           {!approvedHost && <Stack.Screen name="PaymentMethod" component={PaymentMethodScreen} />}
           {!approvedHost && <Stack.Screen name="Payment" component={PaymentScreen} />}
