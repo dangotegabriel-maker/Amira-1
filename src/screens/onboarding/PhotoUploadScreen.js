@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Image } from 'react-native';
+import { View, StyleSheet, Alert, Image } from 'react-native';
 import { Text } from '../../components/ThemedText';
 import * as ImagePicker from 'expo-image-picker';
 import { COLORS } from '../../theme/COLORS';
-import { Camera, X } from 'lucide-react-native';
+import { Plus, ShieldCheck, X } from 'lucide-react-native';
+import { Button, Card, Pressy, UI } from '../../components/ui';
+import SetupFrame from './SetupFrame';
 
 const PhotoUploadScreen = ({ navigation }) => {
-  const [photos, setPhotos] = useState(Array(9).fill(null));
+  const [photos, setPhotos] = useState(Array(6).fill(null));
 
   const pickImage = async (index) => {
     Alert.alert(
@@ -65,56 +67,30 @@ const PhotoUploadScreen = ({ navigation }) => {
 
   const photoCount = photos.filter(p => p !== null).length;
 
-  return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.title}>Add Photos</Text>
-      <Text style={styles.subtitle}>Add at least 2 photos to continue</Text>
-      <View style={styles.grid}>
-        {photos.map((photo, i) => (
-          <TouchableOpacity
-            key={i}
-            style={styles.photoPlaceholder}
-            onPress={() => photo ? null : pickImage(i)}
-            disabled={photo !== null}
-          >
-            {photo ? (
-              <View style={styles.imageWrapper}>
-                <Image source={{ uri: photo }} style={styles.image} />
-                <TouchableOpacity style={styles.removeButton} onPress={() => removePhoto(i)}>
-                    <X color={COLORS.white} size={16} />
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <Camera color={COLORS.border} size={32} />
-            )}
-          </TouchableOpacity>
-        ))}
-      </View>
-      <TouchableOpacity
-        style={[styles.button, photoCount < 2 && styles.buttonDisabled]}
-        onPress={() => Alert.alert('Deferred', 'Photo onboarding will return with the V2 media pipeline.')}
-        disabled={photoCount < 2}
-      >
-        <Text style={styles.buttonText}>Continue</Text>
-      </TouchableOpacity>
-    </ScrollView>
-  );
+  return <SetupFrame title="Add your photos" lead="Add at least 2. Clear face photos get more calls."
+    footer={<Button title={`Continue · ${photoCount} of ${photos.length}`} disabled={photoCount < 2} onPress={() => Alert.alert('Deferred', 'Photo onboarding will return with the V2 media pipeline.')} />}>
+    <View style={styles.grid}>
+      {photos.map((photo, i) => <Pressy key={i} accessibilityLabel={photo ? `Photo ${i + 1}` : 'Add photo'} style={[styles.cell, photo && styles.cellFull]} onPress={() => photo ? null : pickImage(i)} disabled={photo !== null}>
+        {photo ? <>
+          <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} />
+          {i === 0 ? <View style={styles.main}><Text style={styles.mainText}>Main</Text></View> : null}
+          <Pressy accessibilityLabel="Remove photo" style={styles.remove} onPress={() => removePhoto(i)}><X color={COLORS.white} size={14} /></Pressy>
+        </> : <Plus color={UI.mute} size={24} />}
+      </Pressy>)}
+    </View>
+    <Card style={styles.note}><ShieldCheck color={UI.acc} size={20} /><Text style={styles.noteText}>No nudity or contact details. Photos are checked before they go live.</Text></Card>
+  </SetupFrame>;
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background, padding: 20, paddingTop: 60 },
-  title: { fontSize: 32, fontWeight: 'bold', marginBottom: 10 },
-  subtitle: { fontSize: 16, color: COLORS.textSecondary, marginBottom: 30 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 40 },
-  photoPlaceholder: {
-    width: '31%', aspectRatio: 0.8, backgroundColor: COLORS.surfaceAlt, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginBottom: 10, borderStyle: 'dashed', borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden'
-  },
-  imageWrapper: { width: '100%', height: '100%' },
-  image: { width: '100%', height: '100%' },
-  removeButton: { position: 'absolute', top: 5, right: 5, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 10, padding: 2 },
-  button: { backgroundColor: COLORS.primary, padding: 16, borderRadius: 30, alignItems: 'center', marginBottom: 40 },
-  buttonDisabled: { backgroundColor: COLORS.border },
-  buttonText: { color: COLORS.white, fontSize: 18, fontWeight: 'bold' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  cell: { width: '31.5%', height: 118, borderRadius: 14, backgroundColor: UI.sf, borderWidth: 1.5, borderStyle: 'dashed', borderColor: UI.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  cellFull: { borderWidth: 0 },
+  main: { position: 'absolute', left: 6, bottom: 6, backgroundColor: UI.acc, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
+  mainText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+  remove: { position: 'absolute', top: 6, right: 6, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 10, padding: 3 },
+  note: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  noteText: { flex: 1, color: UI.mute, fontSize: 12 },
 });
 
 export default PhotoUploadScreen;

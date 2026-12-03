@@ -59,6 +59,8 @@ import HostEarningsScreen from '../src/screens/host/HostEarningsScreen';
 import HostPendingScreen from '../src/screens/host/HostPendingScreen';
 import HostVisitorsScreen from '../src/screens/host/HostVisitorsScreen';
 import { UserProvider } from '../src/context/UserContext';
+import { STACK_SCREEN_OPTIONS } from '../src/navigation/stackOptions';
+import { useAppFonts } from '../src/theme/fonts';
 import { HOSTS, STORIES_PREVIEW } from './mocks/data';
 
 const Stack = createNativeStackNavigator();
@@ -94,21 +96,21 @@ const SCREENS = [
   ['RoleSelection', RoleSelectionScreen],
   ['Splash', SplashScreen],
   ['Welcome', WelcomeScreen],
-  ['BlockedUsers', BlockedUsersScreen, { options: { headerShown: true, title: 'Blocked Users' } }],
+  ['BlockedUsers', BlockedUsersScreen, { options: { headerShown: true, title: 'Blocked people' } }],
   ['CallSummary', CallSummaryScreen],
   ['ChangePassword', ChangePasswordScreen, { options: { headerShown: true, title: 'Password' } }],
   ['ChatDetail', ChatDetailScreen, { options: { headerShown: true, title: 'Chat' } }],
   ['ChatLanguage', ChatLanguageScreen, { options: { headerShown: true, title: 'Chat language' } }],
-  ['CommunityGuidelines', CommunityGuidelinesScreen, { options: { headerShown: true, title: 'Community Rules' } }],
+  ['CommunityGuidelines', CommunityGuidelinesScreen, { options: { headerShown: true, title: 'Community rules' } }],
   ['Contacts', ContactsScreen, { options: { headerShown: true, title: 'Contacts' } }],
   ['EditProfile', EditProfileScreen],
   ['FindById', FindByIdScreen, { options: { headerShown: true, title: 'Find by Amira ID' } }],
   ['FollowingList', FollowingScreen, { options: { headerShown: true, title: 'Following' } }],
   ['GiftLedger', GiftLedgerScreen],
-  ['HelpSupport', HelpSupportScreen, { options: { headerShown: true, title: 'Help & Support' } }],
+  ['HelpSupport', HelpSupportScreen, { options: { headerShown: true, title: 'Help and support' } }],
   ['Home', HomeScreen],
-  ['InviteEarn', InviteEarnScreen, { options: { headerShown: true, title: 'Invite & Earn' } }],
-  ['Leaderboard', LeaderboardScreen, { options: { headerShown: true, title: 'Top Supporters' } }],
+  ['InviteEarn', InviteEarnScreen, { options: { headerShown: true, title: 'Invite and earn' } }],
+  ['Leaderboard', LeaderboardScreen, { options: { headerShown: true, title: 'Top supporters' } }],
   ['Match', MatchScreen, { options: { headerShown: true, title: 'Quick Match' } }],
   ['MessageHome', MessageHomeScreen],
   ['Moments', MomentsScreen, { options: { headerShown: true, title: 'Moments' } }],
@@ -117,27 +119,29 @@ const SCREENS = [
   ['MyStories', MyStoriesScreen, { options: { headerShown: true, title: 'Stories and Moments' } }],
   ['QuickMatchHistory', QuickMatchHistoryScreen, { options: { headerShown: true, title: 'Match history' } }],
   ['RechargeHub', RechargeHubScreen],
-  ['Rewards', RewardsScreen, { options: { headerShown: true, title: 'Rewards & Tasks' } }],
+  ['Rewards', RewardsScreen, { options: { headerShown: true, title: 'Rewards and tasks' } }],
   ['Settings', SettingsScreen, { options: { headerShown: true, title: 'Settings' } }],
   ['StoryViewer', StoryViewerScreen],
-  ['TermsPrivacy', TermsPrivacyScreen, { options: { headerShown: true, title: 'Terms and Privacy' } }],
+  ['TermsPrivacy', TermsPrivacyScreen, { options: { headerShown: true, title: 'Terms and privacy' } }],
   ['UserProfile', UserProfileScreen],
-  ['VIPStore', VIPStoreScreen, { options: { headerShown: true, title: 'VIP Store' } }],
+  ['VIPStore', VIPStoreScreen, { options: { headerShown: true, title: 'VIP store' } }],
   ['VideoCall', VideoCallScreen],
   ['VipInfo', VipInfoScreen, { options: { headerShown: true, title: 'Amira VIP' } }],
   ['Wallet', WalletScreen, { options: { headerShown: true, title: 'Wallet' } }],
-  ['WhoViewedMe', WhoViewedMeScreen, { options: { headerShown: true, title: 'Who Viewed Me' } }],
+  ['WhoViewedMe', WhoViewedMeScreen, { options: { headerShown: true, title: 'Who viewed me' } }],
   ['HostActivity', HostActivityScreen],
   ['HostApplication', HostApplicationScreen],
   ['HostDashboard', HostDashboardScreen],
   ['HostEarnings', HostEarningsScreen, { options: { headerShown: true, title: 'Earnings' } }],
   ['HostPending', HostPendingScreen],
-  ['HostVisitors', HostVisitorsScreen, { options: { headerShown: true, title: 'Profile Visitors' } }],
+  ['HostVisitors', HostVisitorsScreen, { options: { headerShown: true, title: 'Profile visitors' } }],
 ];
 
 export default function PreviewApp() {
+  const fonts = useAppFonts();
+  if (!fonts) return null;
   return <SafeAreaProvider><UserProvider><NavigationContainer theme={NAVIGATION_THEME}>
-    <Stack.Navigator initialRouteName={screen} screenOptions={{ headerShown: false }}>
+    <Stack.Navigator initialRouteName={screen} screenOptions={STACK_SCREEN_OPTIONS}>
       <Stack.Screen name="MainTabs" component={MainTabNavigator} initialParams={tab ? { screen: tab } : undefined} />
       {SCREENS.map(([name, component, extra]) => <Stack.Screen key={name} name={name} component={component} initialParams={INITIAL[name]} {...(extra || {})} />)}
     </Stack.Navigator>

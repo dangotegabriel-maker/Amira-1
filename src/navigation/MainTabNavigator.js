@@ -1,7 +1,7 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Activity, Home, MessageCircle, Search, Radio, User } from 'lucide-react-native';
+import { Activity, Home, MessageCircle, Search, User } from 'lucide-react-native';
 import { useMessageActivity } from '../context/MessageActivityContext';
 import { unreadBadge } from '../utils/messageActivity';
 
@@ -19,8 +19,17 @@ const Tab = createBottomTabNavigator();
 
 // Swipe Feed navigation: four icon tabs on a black bar. The active tab is
 // white with a small pink dot; call, gift and top up live on the feed itself.
-const ICONS = { Home, Explore: Search, Connect: Radio, Activity, Messages: MessageCircle, Profile: User };
+const ICONS = { Home, Explore: Search, Connect: Home, Activity, Messages: MessageCircle, Profile: User };
 const LABELS = { Home: 'Feed', Explore: 'Explore', Connect: 'Live', Activity: 'Activity', Messages: 'Chats', Profile: 'Me' };
+
+// Icons are filled when active and spring up slightly when chosen.
+const TabIcon = ({ Icon, color, focused }) => {
+  const v = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  useEffect(() => { Animated.spring(v, { toValue: focused ? 1 : 0, useNativeDriver: true, speed: 20, bounciness: 10 }).start(); }, [focused, v]);
+  return <Animated.View style={[styles.icon, { transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] }) }] }]}>
+    {Icon ? <Icon color={color} fill={focused ? color : 'none'} size={24} strokeWidth={2.2} /> : null}
+  </Animated.View>;
+};
 
 const MainTabNavigator = () => {
   const { unread } = useMessageActivity();
@@ -34,13 +43,14 @@ const MainTabNavigator = () => {
         tabBarAccessibilityLabel: LABELS[route.name],
         tabBarIcon: ({ color, focused }) => {
           const Icon = ICONS[route.name];
-          return <View style={styles.icon}>{Icon ? <Icon color={color} size={26} strokeWidth={focused ? 2.6 : 2} /> : null}{focused ? <View style={styles.dot} /> : null}</View>;
+          return <TabIcon Icon={Icon} color={color} focused={focused} />;
         },
         tabBarShowLabel: false,
         tabBarActiveTintColor: '#FFFFFF',
-        tabBarInactiveTintColor: '#7E7785',
-        tabBarStyle: { backgroundColor: '#000000', borderTopColor: '#000000', height: 64 },
-        tabBarBadgeStyle: { backgroundColor: COLORS.primary, fontSize: 10 },
+        tabBarInactiveTintColor: '#7D7682',
+        tabBarStyle: { backgroundColor: COLORS.background, borderTopColor: COLORS.border, borderTopWidth: 1, height: 80, paddingTop: 10 },
+        animation: 'shift',
+        tabBarBadgeStyle: { backgroundColor: COLORS.primary, fontSize: 10, fontWeight: '800', minWidth: 18, height: 18, lineHeight: 17 },
         headerShown: false,
       })}
     >
@@ -64,8 +74,7 @@ const MainTabNavigator = () => {
 };
 
 const styles = StyleSheet.create({
-  icon: { alignItems: 'center', justifyContent: 'center', paddingTop: 6 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: COLORS.primary, marginTop: 4 },
+  icon: { alignItems: 'center', justifyContent: 'center' },
 });
 
 export default MainTabNavigator;
