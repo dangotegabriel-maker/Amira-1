@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from "react-native";
+import { View, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 
 const InterestsScreen = ({ navigation }) => {

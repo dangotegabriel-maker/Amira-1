@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
@@ -67,7 +68,7 @@ const HelpSupportScreen = ({ navigation }) => {
           </TouchableOpacity>)}
         </View>
         <Text style={styles.label}>Your message</Text>
-        <TextInput accessibilityLabel="Support message" style={styles.input} multiline maxLength={2000} value={message} onChangeText={setMessage} placeholder="Describe what happened. Include dates or the person's Amira ID if it helps." placeholderTextColor="#A6A6AD" />
+        <TextInput accessibilityLabel="Support message" style={styles.input} multiline maxLength={2000} value={message} onChangeText={setMessage} placeholder="Describe what happened. Include dates or the person's Amira ID if it helps." placeholderTextColor={COLORS.textSecondary} />
         <View style={styles.consent}><Text style={styles.consentText}>Our team may look at related account and call records to help</Text><Switch value={consent} onValueChange={setConsent} /></View>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send to customer service" disabled={sending} style={[styles.button, (problem || sending) && styles.buttonDisabled]} onPress={submit}><Text style={styles.buttonText}>{sending ? 'Sending…' : 'Send'}</Text></TouchableOpacity>
       </>}
@@ -76,19 +77,19 @@ const HelpSupportScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F8F8', padding: 14 },
+  container: { flex: 1, backgroundColor: COLORS.surfaceAlt, padding: 14 },
   section: { fontSize: 12, fontWeight: '800', color: COLORS.textSecondary, marginTop: 14, marginBottom: 8, marginLeft: 4 },
-  card: { backgroundColor: 'white', borderRadius: 16, padding: 14 },
+  card: { backgroundColor: COLORS.surface, borderRadius: 16, padding: 14 },
   faq: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F2F2F4' },
   question: { fontSize: 15, fontWeight: '700', color: COLORS.text },
   answer: { color: COLORS.textSecondary, marginTop: 6, lineHeight: 20 },
   label: { fontWeight: '700', color: COLORS.text, marginBottom: 8, marginTop: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  chip: { borderWidth: 1, borderColor: '#E3E3E8', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
+  chip: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
   chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   chipText: { color: COLORS.text, fontSize: 13 },
   chipTextActive: { color: 'white', fontWeight: '700' },
-  input: { minHeight: 110, borderWidth: 1, borderColor: '#E3E3E8', borderRadius: 12, padding: 12, textAlignVertical: 'top', color: COLORS.text },
+  input: { minHeight: 110, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 12, textAlignVertical: 'top', color: COLORS.text },
   consent: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
   consentText: { flex: 1, color: COLORS.textSecondary, fontSize: 12 },
   button: { marginTop: 14, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 13, alignItems: 'center' },

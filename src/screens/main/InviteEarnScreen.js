@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, Share, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../../components/ThemedText';
 import { Users, Share2 } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
@@ -41,7 +42,7 @@ const InviteEarnScreen = () => {
       </View>
       {data.canEnterCode ? <View style={styles.card}>
         <Text style={styles.label}>WERE YOU INVITED?</Text>
-        <TextInput accessibilityLabel="Friend's Amira ID" style={styles.input} value={code} onChangeText={setCode} placeholder="AMR-123456" placeholderTextColor="#A6A6AD" autoCapitalize="characters" />
+        <TextInput accessibilityLabel="Friend's Amira ID" style={styles.input} value={code} onChangeText={setCode} placeholder="AMR-123456" placeholderTextColor={COLORS.textSecondary} autoCapitalize="characters" />
         <TouchableOpacity accessibilityLabel="Add invite code" disabled={saving || !code.trim()} onPress={apply} style={[styles.button, (saving || !code.trim()) && { opacity: 0.5 }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Add code</Text>}</TouchableOpacity>
       </View> : data.enteredCode ? <Text style={styles.body}>You joined with invite code {data.enteredCode}.</Text> : null}
     </ScrollView>
@@ -49,8 +50,8 @@ const InviteEarnScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF7F8' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFF7F8', padding: 24 },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.background, padding: 24 },
   icon: { width: 76, height: 76, borderRadius: 38, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
   title: { color: COLORS.text, fontSize: 26, fontWeight: '900', marginTop: 14 },
   body: { color: COLORS.textSecondary, fontSize: 15, lineHeight: 22, marginTop: 8, textAlign: 'center' },

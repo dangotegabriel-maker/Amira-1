@@ -1,7 +1,8 @@
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { Text, TextInput } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
 import { auth } from '../../services/firebaseService';

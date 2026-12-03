@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { FlatList, Modal, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from './ThemedText';
 import { Search, X } from 'lucide-react-native';
 import { searchCountries } from '../data/countries';
 import { COLORS } from '../theme/COLORS';
@@ -43,10 +44,10 @@ const CountrySelectorModal = ({ visible, onClose, onSelect, title = 'Select coun
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.white, paddingTop: 54 },
+  container: { flex: 1, backgroundColor: COLORS.surface, paddingTop: 54 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingBottom: 16 },
   title: { color: COLORS.text, fontSize: 24, fontWeight: '900' },
-  searchBox: { marginHorizontal: 16, marginBottom: 10, minHeight: 50, borderRadius: 15, backgroundColor: '#F4F4F6', paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },
+  searchBox: { marginHorizontal: 16, marginBottom: 10, minHeight: 50, borderRadius: 15, backgroundColor: COLORS.surfaceAlt, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },
   input: { flex: 1, color: COLORS.text, fontSize: 16, marginLeft: 10 },
   option: { minHeight: 66, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E8E8EC' },
   flag: { fontSize: 27, width: 42 }, optionText: { flex: 1 },

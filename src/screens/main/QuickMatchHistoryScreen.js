@@ -1,5 +1,6 @@
 import React from 'react';
-import { FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { Sparkles } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 
@@ -38,7 +39,7 @@ const styles = StyleSheet.create({
   list: { flex: 1, backgroundColor: COLORS.background },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: COLORS.surface, borderRadius: 14, padding: 12, marginBottom: 10 },
   avatar: { width: 44, height: 44, borderRadius: 22 },
-  avatarEmpty: { backgroundColor: '#FFF0F3', alignItems: 'center', justifyContent: 'center' },
+  avatarEmpty: { backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
   name: { color: COLORS.text, fontWeight: '800', fontSize: 15 },
   meta: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
   status: { color: COLORS.textSecondary, fontWeight: '700', fontSize: 12 },

@@ -1,18 +1,16 @@
+import { rewardDescription } from '../../utils/rewardText';
 import { useActionLock } from '../../hooks/useActionLock';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { isConsumer } from '../../models/userModel';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { useIsFocused } from '@react-navigation/native';
 import { useUser } from '../../context/UserContext';
 import { rewardsService } from '../../services/rewardsService';
 import { COLORS } from '../../theme/COLORS';
 
-const rewardDescription = (reward) => [
-  reward.freeMessages > 0 && `${reward.freeMessages} Chat Passes`,
-  reward.freeVideoSeconds > 0 && `${reward.freeVideoSeconds}s free video`,
-  reward.quickMatchCount > 0 && `${reward.quickMatchCount} Quick Match`,
-].filter(Boolean).join(' + ') || 'Check-in only';
+
 const videoTime = (seconds) => `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 
 const RewardsScreen = () => {
@@ -128,16 +126,16 @@ const RewardsScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF7F8' }, content: { padding: 18, paddingBottom: 32 },
+  container: { flex: 1, backgroundColor: COLORS.background }, content: { padding: 18, paddingBottom: 32 },
   title: { color: COLORS.text, fontSize: 26, fontWeight: '900' }, subtitle: { color: COLORS.textSecondary, lineHeight: 20, marginTop: 8, marginBottom: 18 },
   balances: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  balance: { backgroundColor: 'white', width: '48%', borderRadius: 18, padding: 16, marginBottom: 12 },
+  balance: { backgroundColor: COLORS.surface, width: '48%', borderRadius: 18, padding: 16, marginBottom: 12 },
   value: { color: COLORS.primary, fontSize: 24, fontWeight: '900' }, label: { color: COLORS.textSecondary, marginTop: 6 },
-  card: { backgroundColor: 'white', borderRadius: 20, padding: 18, marginTop: 16 },
+  card: { backgroundColor: COLORS.surface, borderRadius: 20, padding: 18, marginTop: 16 },
   heading: { color: COLORS.text, fontSize: 20, fontWeight: '800' }, body: { color: COLORS.textSecondary, lineHeight: 20, marginTop: 8 },
   note: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 18, marginTop: 8 },
-  strip: { marginVertical: 14 }, day: { width: 112, padding: 12, borderRadius: 14, backgroundColor: '#FFF7F8', marginRight: 8, borderWidth: 1, borderColor: '#E9E9ED' },
-  selectedDay: { borderColor: COLORS.primary, backgroundColor: '#FFF1F4' }, dayTitle: { color: COLORS.text, fontWeight: '800' },
+  strip: { marginVertical: 14 }, day: { width: 112, padding: 12, borderRadius: 14, backgroundColor: COLORS.background, marginRight: 8, borderWidth: 1, borderColor: COLORS.border },
+  selectedDay: { borderColor: COLORS.primary, backgroundColor: COLORS.primarySoft }, dayTitle: { color: COLORS.text, fontWeight: '800' },
   claim: { backgroundColor: COLORS.primary, borderRadius: 24, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
   claimText: { color: 'white', fontWeight: '800' }, link: { color: COLORS.primary, fontWeight: '800', marginTop: 12 },
   task: { borderTopWidth: 1, borderTopColor: '#E9E9ED', paddingTop: 14, marginTop: 14 }, taskTitle: { color: COLORS.text, fontWeight: '800', fontSize: 16 },

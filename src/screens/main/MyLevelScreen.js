@@ -1,7 +1,8 @@
 import { useActionLock } from '../../hooks/useActionLock';
 import {useSessionGuard} from '../../hooks/useSessionGuard';
 import React,{useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,Alert,ScrollView,StyleSheet,Text,TouchableOpacity,View,useWindowDimensions} from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import {useIsFocused} from '@react-navigation/native';
 import {useUser} from '../../context/UserContext';
 import {isConsumer} from '../../models/userModel';
@@ -50,5 +51,5 @@ const MyLevelScreen=({navigation})=>{
   </>}
  </ScrollView>;
 };
-const styles=StyleSheet.create({container:{flex:1,backgroundColor:'#FFF7F8'},content:{padding:18,paddingBottom:40},title:{fontSize:26,fontWeight:'900',color:COLORS.text},heading:{fontSize:18,fontWeight:'800',color:COLORS.text,marginVertical:12},body:{color:COLORS.textSecondary,lineHeight:22,marginVertical:10},card:{backgroundColor:'white',borderRadius:22,padding:22,marginVertical:18,borderWidth:2,borderColor:'transparent'},current:{borderColor:'#2563EB'},button:{backgroundColor:COLORS.primary,minHeight:48,borderRadius:24,alignItems:'center',justifyContent:'center',marginTop:18},buttonText:{color:'white',fontWeight:'800'},link:{color:COLORS.primary,fontWeight:'800'}});
+const styles=StyleSheet.create({container:{flex:1,backgroundColor:COLORS.background},content:{padding:18,paddingBottom:40},title:{fontSize:26,fontWeight:'900',color:COLORS.text},heading:{fontSize:18,fontWeight:'800',color:COLORS.text,marginVertical:12},body:{color:COLORS.textSecondary,lineHeight:22,marginVertical:10},card:{backgroundColor:COLORS.surface,borderRadius:22,padding:22,marginVertical:18,borderWidth:2,borderColor:'transparent'},current:{borderColor:'#2563EB'},button:{backgroundColor:COLORS.primary,minHeight:48,borderRadius:24,alignItems:'center',justifyContent:'center',marginTop:18},buttonText:{color:'white',fontWeight:'800'},link:{color:COLORS.primary,fontWeight:'800'}});
 export default MyLevelScreen;

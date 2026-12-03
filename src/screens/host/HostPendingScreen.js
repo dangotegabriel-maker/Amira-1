@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { Clock } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
@@ -23,8 +24,8 @@ const HostPendingScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF7F8', padding: 20, paddingTop: 80 },
-  card: { backgroundColor: COLORS.white, borderRadius: 22, padding: 28, alignItems: 'center' },
+  container: { flex: 1, backgroundColor: COLORS.background, padding: 20, paddingTop: 80 },
+  card: { backgroundColor: COLORS.surface, borderRadius: 22, padding: 28, alignItems: 'center' },
   title: { color: COLORS.text, fontSize: 25, fontWeight: '900', marginTop: 18 },
   body: { color: COLORS.textSecondary, fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 12 },
   status: { color: COLORS.primary, fontSize: 14, fontWeight: '800', marginTop: 22, textTransform: 'capitalize' },

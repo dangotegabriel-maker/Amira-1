@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { useIsFocused } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
@@ -72,9 +73,9 @@ const styles = StyleSheet.create({
   post: { height: 52, borderRadius: 26, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' }, postBusy: { opacity: 0.7 }, postText: { color: 'white', fontWeight: '800', fontSize: 16 },
   hint: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 10 },
   heading: { color: COLORS.text, fontSize: 16, fontWeight: '800', marginTop: 22, marginBottom: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, tile: { width: '31.5%', aspectRatio: 0.75, borderRadius: 12, overflow: 'hidden', backgroundColor: '#E9DDE0' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, tile: { width: '31.5%', aspectRatio: 0.75, borderRadius: 12, overflow: 'hidden', backgroundColor: COLORS.border },
   tileImage: { width: '100%', height: '100%' }, video: { alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.plum }, videoText: { color: 'white', fontWeight: '800' },
-  left: { position: 'absolute', left: 6, bottom: 6, backgroundColor: 'rgba(255,255,255,.94)', color: COLORS.text, fontSize: 11, fontWeight: '800', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
+  left: { position: 'absolute', left: 6, bottom: 6, backgroundColor: COLORS.surface, color: COLORS.text, fontSize: 11, fontWeight: '800', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
   empty: { color: COLORS.textSecondary }, errorBox: { marginTop: 16, alignItems: 'center', gap: 6 }, errorText: { color: COLORS.text }, retry: { color: COLORS.primary, fontWeight: '800' },
 });
 

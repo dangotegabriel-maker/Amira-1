@@ -2,7 +2,8 @@ import {useIsFocused} from '@react-navigation/native';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
 import { isApprovedHost } from '../../models/userModel';
@@ -82,7 +83,7 @@ const HostEarningsScreen = () => {
         <Text style={styles.fieldLabel}>Network</Text>
         <View style={styles.networks}>{terms.networks.map((item) => <TouchableOpacity key={item} accessibilityRole="radio" accessibilityState={{ selected: network === item }} onPress={() => setNetwork(item)} style={[styles.chip, network === item && styles.chipOn]}><Text style={[styles.chipText, network === item && styles.chipTextOn]}>{item}</Text></TouchableOpacity>)}</View>
         <Text style={styles.fieldLabel}>Mobile money number</Text>
-        <TextInput accessibilityLabel="Mobile money number" style={styles.input} keyboardType="phone-pad" value={number} onChangeText={setNumber} placeholder="024 123 4567" placeholderTextColor="#A6A6AD" />
+        <TextInput accessibilityLabel="Mobile money number" style={styles.input} keyboardType="phone-pad" value={number} onChangeText={setNumber} placeholder="024 123 4567" placeholderTextColor={COLORS.textSecondary} />
         <Text style={styles.fieldLabel}>Name on the account</Text>
         <TextInput accessibilityLabel="Name on the account" style={styles.input} value={accountName} onChangeText={setAccountName} />
         <TouchableOpacity accessibilityLabel="Request cash-out" disabled={busy} onPress={submit} style={[styles.button, busy && { opacity: 0.6 }]}>{busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Request cash-out</Text>}</TouchableOpacity>
@@ -97,9 +98,9 @@ const HostEarningsScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF7F8' },
+  container: { flex: 1, backgroundColor: COLORS.background },
   title: { color: COLORS.text, fontSize: 28, fontWeight: '900', marginBottom: 16 },
-  card: { backgroundColor: COLORS.white, borderRadius: 20, padding: 20, marginBottom: 14 },
+  card: { backgroundColor: COLORS.surface, borderRadius: 20, padding: 20, marginBottom: 14 },
   label: { color: COLORS.textSecondary, fontSize: 15 },
   value: { color: COLORS.text, fontSize: 30, fontWeight: '900', marginTop: 8 },
   note: { color: COLORS.textSecondary, marginTop: 10, lineHeight: 20 },

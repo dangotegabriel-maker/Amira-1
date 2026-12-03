@@ -1,16 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../../components/ThemedText';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import { LogIn, Sparkles } from 'lucide-react-native';
@@ -144,7 +134,7 @@ const LoginScreen = () => {
             onChangeText={(value) => setAccountId(value.replace(/\D/g, ''))}
             placeholder="Account ID"
             keyboardType="number-pad"
-            placeholderTextColor="#A09AAD"
+            placeholderTextColor={COLORS.textSecondary}
             editable={!busy}
           />
           <TextInput
@@ -154,7 +144,7 @@ const LoginScreen = () => {
             placeholder="Password"
             secureTextEntry
             autoCapitalize="none"
-            placeholderTextColor="#A09AAD"
+            placeholderTextColor={COLORS.textSecondary}
             editable={!busy}
           />
           <TouchableOpacity style={styles.accountButton} onPress={accountLogin} disabled={busy}>
@@ -186,30 +176,30 @@ const LoginScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F4FC' },
+  container: { flex: 1, backgroundColor: COLORS.background },
   content: { flexGrow: 1, padding: 24, paddingTop: 72, paddingBottom: 36 },
   brandMark: {
     width: 58,
     height: 58,
     borderRadius: 18,
-    backgroundColor: '#7C3AED',
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 22,
   },
-  title: { fontSize: 34, fontWeight: '900', color: '#241532' },
-  subtitle: { fontSize: 16, color: '#756B7E', marginTop: 8, marginBottom: 30 },
+  title: { fontSize: 34, fontWeight: '900', color: COLORS.text },
+  subtitle: { fontSize: 16, color: COLORS.textSecondary, marginTop: 8, marginBottom: 30 },
   primaryButton: {
     minHeight: 58,
     borderRadius: 18,
-    backgroundColor: '#7C3AED',
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryText: { color: COLORS.white, fontWeight: '900', fontSize: 16, letterSpacing: 0.5 },
-  helper: { color: '#857B8D', fontSize: 12, textAlign: 'center', marginTop: 9, marginBottom: 20 },
+  helper: { color: COLORS.textSecondary, fontSize: 12, textAlign: 'center', marginTop: 9, marginBottom: 20 },
   accountCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 24,
     padding: 18,
     shadowColor: '#42235E',
@@ -218,13 +208,13 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
-  cardTitle: { color: '#4D3C59', fontSize: 13, fontWeight: '900', marginBottom: 12 },
+  cardTitle: { color: COLORS.text, fontSize: 13, fontWeight: '900', marginBottom: 12 },
   input: {
     minHeight: 52,
     borderRadius: 15,
-    backgroundColor: '#F6F3F9',
+    backgroundColor: COLORS.surfaceAlt,
     paddingHorizontal: 16,
-    color: '#241532',
+    color: COLORS.text,
     fontSize: 16,
     marginBottom: 11,
   },
@@ -232,7 +222,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderRadius: 15,
     borderWidth: 1,
-    borderColor: '#DACAF0',
+    borderColor: COLORS.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -241,14 +231,14 @@ const styles = StyleSheet.create({
   googleButton: {
     minHeight: 56,
     borderRadius: 18,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#E5DFE9',
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 16,
   },
-  googleText: { color: '#302638', fontWeight: '900', fontSize: 15 },
+  googleText: { color: COLORS.text, fontWeight: '900', fontSize: 15 },
 });
 
 export default LoginScreen;

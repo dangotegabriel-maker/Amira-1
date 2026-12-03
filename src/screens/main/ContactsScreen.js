@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { useFocusEffect } from '@react-navigation/native';
 import { COLORS } from '../../theme/COLORS';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
@@ -90,15 +91,15 @@ const styles = StyleSheet.create({
   warmth: { flexDirection: 'row', gap: 1 },
   heart: { color: '#F3D9E0', fontSize: 12 },
   heartOn: { color: COLORS.primary },
-  container: { flex: 1, backgroundColor: '#FFF7F8' },
-  tabs: { flexDirection: 'row', backgroundColor: 'white', paddingHorizontal: 10, paddingTop: 6 },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  tabs: { flexDirection: 'row', backgroundColor: COLORS.surface, paddingHorizontal: 10, paddingTop: 6 },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 13, borderBottomWidth: 3, borderBottomColor: 'transparent' },
   activeTab: { borderBottomColor: COLORS.primary },
   tabText: { fontWeight: '800', color: COLORS.textSecondary },
   activeTabText: { color: COLORS.primary },
   list: { padding: 12, flexGrow: 1 },
-  row: { backgroundColor: 'white', borderRadius: 17, padding: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 11 },
-  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#DDD' },
+  row: { backgroundColor: COLORS.surface, borderRadius: 17, padding: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: COLORS.border },
   body: { flex: 1 },
   name: { fontSize: 16, fontWeight: '900', color: COLORS.text },
   meta: { color: COLORS.textSecondary, fontSize: 12, marginTop: 3 },

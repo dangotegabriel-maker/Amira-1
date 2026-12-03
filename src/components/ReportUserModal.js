@@ -3,7 +3,8 @@ import { useSessionGuard } from '../hooks/useSessionGuard';
 import { useActionLock } from '../hooks/useActionLock';
 // src/components/ReportUserModal.js
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, FlatList, Dimensions } from "react-native";
+import { View, StyleSheet, Modal, TouchableOpacity, FlatList, Dimensions } from 'react-native';
+import { Text, TextInput } from './ThemedText';
 import { COLORS } from '../theme/COLORS';
 import { X } from 'lucide-react-native';
 
@@ -106,7 +107,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   container: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#EEE',
+    borderColor: COLORS.border,
     marginBottom: 10,
   },
   reasonItemSelected: {
@@ -152,7 +153,7 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: '#EEE',
+    borderColor: COLORS.border,
     borderRadius: 10,
     padding: 12,
     fontSize: 16,

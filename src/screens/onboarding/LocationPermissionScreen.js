@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 import { MapPin } from 'lucide-react-native';
 

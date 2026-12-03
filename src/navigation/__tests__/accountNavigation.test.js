@@ -29,6 +29,7 @@ jest.mock('../../screens/main/ContactsScreen',()=>()=>null);
 jest.mock('../../screens/main/CommunityGuidelinesScreen',()=>()=>null);
 jest.mock('../../screens/main/HelpSupportScreen',()=>()=>null);
 jest.mock('../../screens/main/HomeScreen',()=>()=>null);
+jest.mock('../../screens/main/ExploreScreen',()=>()=>null);
 jest.mock('../../screens/main/InviteEarnScreen',()=>()=>null);
 jest.mock('../../screens/main/LeaderboardScreen',()=>()=>null);
 jest.mock('../../screens/main/MatchScreen',()=>()=>null);
@@ -64,7 +65,7 @@ const Main=require('../MainTabNavigator').default,Root=require('../RootNavigator
 beforeEach(()=>{mockStatus='ready';mockRetry.mockClear();mockUser={uid:'p',username:'Person',dob:'1990-01-01',gender:'other',countryCode:'GH',role:'consumer',hostStatus:{isApproved:false}};});
 test.each(['draft','submitted','pending','under_review'])('%s stays in Consumer tabs without Host privileges',status=>{
  mockUser.role='host';mockUser.hostStatus.verificationStatus=status;
- const screen=render(<Main/>);for(const text of ['Home','Match','Messages','Profile'])expect(screen.getByText(text)).toBeTruthy();for(const text of ['Connect','Activity','RoleSelection'])expect(screen.queryByText(text)).toBeNull();expect(screen.getByTestId('tabs').props.accessibilityLabel).toBe('Home');screen.unmount();
+ const screen=render(<Main/>);for(const text of ['Home','Explore','Messages','Profile'])expect(screen.getByText(text)).toBeTruthy();for(const text of ['Connect','Activity','RoleSelection'])expect(screen.queryByText(text)).toBeNull();expect(screen.getByTestId('tabs').props.accessibilityLabel).toBe('Home');screen.unmount();
 });
 test('trusted approval replaces Consumer navigation with permanent Host destinations',()=>{
  const screen=render(<Main/>);mockUser={...mockUser,hostStatus:{isApproved:true}};screen.rerender(<Main/>);
@@ -106,7 +107,7 @@ test('signed out routes to Login; only a loaded incomplete profile routes to onb
 test.each([false, true])('tabs are exactly the approved role set: Host=%s', approved => {
  mockUser.hostStatus.isApproved=approved;
  const screen=render(<Main/>);
- expect(screen.getByTestId('tabs').findAllByType(require('react-native').Text).map(node=>node.props.children)).toEqual(approved?['Connect','Messages','Activity','Profile']:['Home','Match','Messages','Profile']);
+ expect(screen.getByTestId('tabs').findAllByType(require('react-native').Text).map(node=>node.props.children)).toEqual(approved?['Connect','Activity','Messages','Profile']:['Home','Explore','Messages','Profile']);
 });
 
 test('incomplete profile has only its required step and cannot enter Creator application',()=>{

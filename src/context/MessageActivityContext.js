@@ -1,5 +1,7 @@
+import { COLORS } from '../theme/COLORS';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppState, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../components/ThemedText';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { collection, collectionGroup, onSnapshot, query, where } from 'firebase/firestore';
@@ -81,6 +83,6 @@ export const MessageActivityProvider = ({ children }) => {
   </Context.Provider>;
 };
 const styles = StyleSheet.create({
-  banner: { position: 'absolute', left: 12, right: 12, backgroundColor: 'white', borderColor: '#D61F4B', borderWidth: 1, borderRadius: 16, padding: 16, elevation: 8, zIndex: 100 },
-  name: { fontWeight: '800', color: '#D61F4B', marginBottom: 4 },
+  banner: { position: 'absolute', left: 12, right: 12, backgroundColor: COLORS.surface, borderColor: '#D61F4B', borderWidth: 1, borderRadius: 16, padding: 16, elevation: 8, zIndex: 100 },
+  name: { fontWeight: '800', color: COLORS.text, marginBottom: 4 },
 });

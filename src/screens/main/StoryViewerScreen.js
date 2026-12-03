@@ -1,6 +1,8 @@
+import { COLORS } from '../../theme/COLORS';
 import { withRouteSafety, backOrMain } from '../../navigation/routeSafety';
 import React, { useEffect, useMemo, useState } from 'react';
-import { AppState, View, Text, StyleSheet, TouchableOpacity, Dimensions } from "react-native";
+import { AppState, View, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { useIsFocused } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { VideoView, useVideoPlayer } from 'expo-video';
@@ -124,7 +126,7 @@ const styles = StyleSheet.create({
   media: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   progressRow: { position: 'absolute', top: 48, left: 12, right: 12, flexDirection: 'row' },
   progressTrack: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.35)', marginHorizontal: 2, overflow: 'hidden' },
-  progressFill: { height: '100%', width: 0, backgroundColor: 'white' },
+  progressFill: { height: '100%', width: 0, backgroundColor: COLORS.surface },
   progressFillActive: { width: '100%' },
   header: { position: 'absolute', top: 58, left: 16, right: 12, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   userName: { color: 'white', fontSize: 16, fontWeight: '700', maxWidth: width - 80, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 },

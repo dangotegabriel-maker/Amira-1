@@ -1,7 +1,8 @@
 import React from 'react';
 import { chatRouteId } from './routeSafety';
 import IncomingCallListener from '../components/IncomingCallListener';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
+import { Text } from '../components/ThemedText';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { MessageActivityProvider } from '../context/MessageActivityContext';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -9,6 +10,7 @@ import { useUser } from '../context/UserContext';
 
 // Onboarding Screens
 import LoginScreen from '../screens/onboarding/LoginScreen';
+import MatchScreen from '../screens/main/MatchScreen';
 import PhoneLoginScreen from '../screens/onboarding/PhoneLoginScreen';
 import OTPScreen from '../screens/onboarding/OTPScreen';
 import NameSetupScreen from '../screens/onboarding/NameSetupScreen';
@@ -106,6 +108,7 @@ const RootNavigator = () => {
           {!approvedHost && <Stack.Screen name="Wallet" component={WalletScreen} options={{ headerShown: true, title: 'Wallet' }} />}
           {!approvedHost && <Stack.Screen name="MyLevel" component={MyLevelScreen} options={{headerShown:true,title:"My Level"}} />}
           {!approvedHost && <Stack.Screen name="Rewards" component={RewardsScreen} options={{ headerShown: true, title: 'Rewards & Tasks' }} />}
+          {!approvedHost && <Stack.Screen name="Match" component={MatchScreen} options={{ headerShown: true, title: 'Quick Match' }} />}
           {!approvedHost && <Stack.Screen name="QuickMatchHistory" component={QuickMatchHistoryScreen} options={{ headerShown: true, title: 'Match history' }} />}
           {!approvedHost && <Stack.Screen name="VIPStore" component={VIPStoreScreen} options={{ headerShown: true, title: 'VIP Store' }} />}
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: true, title: 'Settings' }} />

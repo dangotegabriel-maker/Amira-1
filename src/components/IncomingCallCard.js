@@ -1,13 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from './ThemedText';
 import { COLORS } from '../theme/COLORS';
 import { blockService } from '../services/blockService';
 import { callService } from '../services/callService';
@@ -208,7 +201,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '88%',
-    backgroundColor: 'white',
+    backgroundColor: COLORS.surface,
     borderRadius: 24,
     padding: 24,
     alignItems: 'center',
@@ -234,7 +227,7 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   identityBadges: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-  vip: { color: '#B7791F', backgroundColor: '#FEF3C7', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, fontWeight: '900' },
+  vip: { color: '#B7791F', backgroundColor: COLORS.surfaceAlt, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, fontWeight: '900' },
   actions: {
     flexDirection: 'row',
     gap: 12,

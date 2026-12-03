@@ -2,6 +2,7 @@
 // screenshotted on the web. Start with: AMIRA_PREVIEW=1 npx expo start --web
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
+import { NAVIGATION_THEME } from '../src/theme/navigationTheme';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import MainTabNavigator from '../src/navigation/MainTabNavigator';
@@ -108,7 +109,7 @@ const SCREENS = [
   ['Home', HomeScreen],
   ['InviteEarn', InviteEarnScreen, { options: { headerShown: true, title: 'Invite & Earn' } }],
   ['Leaderboard', LeaderboardScreen, { options: { headerShown: true, title: 'Top Supporters' } }],
-  ['Match', MatchScreen],
+  ['Match', MatchScreen, { options: { headerShown: true, title: 'Quick Match' } }],
   ['MessageHome', MessageHomeScreen],
   ['Moments', MomentsScreen, { options: { headerShown: true, title: 'Moments' } }],
   ['MyLevel', MyLevelScreen, { options: { headerShown: true, title: 'My Level' } }],
@@ -135,7 +136,7 @@ const SCREENS = [
 ];
 
 export default function PreviewApp() {
-  return <SafeAreaProvider><UserProvider><NavigationContainer>
+  return <SafeAreaProvider><UserProvider><NavigationContainer theme={NAVIGATION_THEME}>
     <Stack.Navigator initialRouteName={screen} screenOptions={{ headerShown: false }}>
       <Stack.Screen name="MainTabs" component={MainTabNavigator} initialParams={tab ? { screen: tab } : undefined} />
       {SCREENS.map(([name, component, extra]) => <Stack.Screen key={name} name={name} component={component} initialParams={INITIAL[name]} {...(extra || {})} />)}

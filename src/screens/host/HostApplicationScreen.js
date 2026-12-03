@@ -1,6 +1,7 @@
 import {useSessionGuard} from '../../hooks/useSessionGuard';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../../components/ThemedText';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, CheckCircle2, ChevronLeft, ChevronRight, ImagePlus, Video, X } from 'lucide-react-native';
 import { useUser } from '../../context/UserContext';
@@ -234,18 +235,18 @@ const HostApplicationScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF7F8' }, center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  header: { paddingTop: 52, paddingHorizontal: 18, paddingBottom: 14, backgroundColor: 'white', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  container: { flex: 1, backgroundColor: COLORS.background }, center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  header: { paddingTop: 52, paddingHorizontal: 18, paddingBottom: 14, backgroundColor: COLORS.surface, flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerTitle: { color: COLORS.text, fontSize: 20, fontWeight: '900' }, progress: { color: COLORS.textSecondary, marginTop: 2 },
   content: { padding: 20, paddingBottom: 120 }, label: { color: COLORS.text, fontWeight: '800', marginTop: 16, marginBottom: 7 },
-  input: { backgroundColor: 'white', borderWidth: 1, borderColor: '#E5E5EA', borderRadius: 14, padding: 14, color: COLORS.text }, multiline: { height: 110, textAlignVertical: 'top' },
-  selected: { borderColor: COLORS.primary, backgroundColor: '#FFF1F4' }, template:{width:210,minHeight:115,backgroundColor:'white',borderRadius:14,padding:13,marginRight:9,borderWidth:1,borderColor:'#E5E5EA'},templateTone:{fontSize:11,fontWeight:'900',color:COLORS.primary,textTransform:'uppercase'},templateText:{color:COLORS.textSecondary,fontSize:12,lineHeight:17,marginTop:7},
+  input: { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, padding: 14, color: COLORS.text }, multiline: { height: 110, textAlignVertical: 'top' },
+  selected: { borderColor: COLORS.primary, backgroundColor: COLORS.primarySoft }, template:{width:210,minHeight:115,backgroundColor:COLORS.surface,borderRadius:14,padding:13,marginRight:9,borderWidth:1,borderColor:COLORS.border},templateTone:{fontSize:11,fontWeight:'900',color:COLORS.primary,textTransform:'uppercase'},templateText:{color:COLORS.textSecondary,fontSize:12,lineHeight:17,marginTop:7},
   note: { color: COLORS.textSecondary, lineHeight: 20, marginTop: 14 }, sectionTitle: { color: COLORS.text, fontSize: 22, fontWeight: '900', marginTop: 14, marginBottom: 10 },
-  action: { minHeight: 54, backgroundColor: 'white', borderRadius: 15, paddingHorizontal: 16, marginTop: 14, flexDirection: 'row', gap: 10, alignItems: 'center' }, actionText: { color: COLORS.text, fontSize: 16, fontWeight: '800', flex: 1 },
+  action: { minHeight: 54, backgroundColor: COLORS.surface, borderRadius: 15, paddingHorizontal: 16, marginTop: 14, flexDirection: 'row', gap: 10, alignItems: 'center' }, actionText: { color: COLORS.text, fontSize: 16, fontWeight: '800', flex: 1 },
   preview: { width: 150, height: 180, borderRadius: 18 }, gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, thumbWrap:{position:'relative'}, thumb: { width: 76, height: 92, borderRadius: 12 }, removePhoto:{position:'absolute',top:4,right:4,width:25,height:25,borderRadius:13,backgroundColor:'rgba(0,0,0,.65)',alignItems:'center',justifyContent:'center'}, success: { color: '#15803D', fontWeight: '800', marginTop: 10 },
-  verificationAction: { backgroundColor: 'white', minHeight: 58, borderRadius: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', marginTop: 10, borderWidth: 1, borderColor: '#E5E5EA' }, completed: { borderColor: '#22C55E' },
-  payout: { backgroundColor: 'white', minHeight: 58, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: '#E5E5EA', marginTop: 10 }, review: { color: COLORS.text, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#DDD' },
-  unavailableBox:{backgroundColor:'#FFF7ED',borderWidth:1,borderColor:'#FDBA74',borderRadius:15,padding:15,marginVertical:10},unavailableTitle:{color:'#9A3412',fontWeight:'900',fontSize:16},missing:{color:'#B45309',fontWeight:'800',lineHeight:20,marginTop:14},
+  verificationAction: { backgroundColor: COLORS.surface, minHeight: 58, borderRadius: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', marginTop: 10, borderWidth: 1, borderColor: COLORS.border }, completed: { borderColor: '#22C55E' },
+  payout: { backgroundColor: COLORS.surface, minHeight: 58, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, marginTop: 10 }, review: { color: COLORS.text, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#DDD' },
+  unavailableBox:{backgroundColor:COLORS.warningBg,borderWidth:1,borderColor:COLORS.border,borderRadius:15,padding:15,marginVertical:10},unavailableTitle:{color:COLORS.warningText,fontWeight:'900',fontSize:16},missing:{color:COLORS.warningText,fontWeight:'800',lineHeight:20,marginTop:14},
   next: { position: 'absolute', left: 20, right: 20, bottom: 28, minHeight: 58, borderRadius: 29, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }, nextDisabled:{opacity:.45}, nextText: { color: 'white', fontSize: 17, fontWeight: '900' },
 });
 export default HostApplicationScreen;

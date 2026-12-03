@@ -1,6 +1,7 @@
 // src/components/NudgeInbox.js
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Dimensions } from "react-native";
+import { View, StyleSheet, FlatList, TouchableOpacity, Dimensions } from 'react-native';
+import { Text } from './ThemedText';
 import { COLORS } from '../theme/COLORS';
 import { MessageSquare, ChevronRight } from 'lucide-react-native';
 import { hapticService } from '../services/hapticService';
@@ -40,12 +41,12 @@ const NudgeInbox = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { padding: 20, backgroundColor: 'white', marginTop: 10 },
-  title: { fontSize: 16, fontWeight: 'bold', marginBottom: 15, color: '#333' },
+  container: { padding: 20, backgroundColor: COLORS.surface, marginTop: 10 },
+  title: { fontSize: 16, fontWeight: 'bold', marginBottom: 15, color: COLORS.text },
   nudgeItem: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  iconContainer: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFF5F7', justifyContent: 'center', alignItems: 'center', marginRight: 12 },
-  nudgeText: { flex: 1, fontSize: 13, color: '#555' },
-  time: { fontSize: 11, color: '#999', marginRight: 8 },
+  iconContainer: { width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.surfaceAlt, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
+  nudgeText: { flex: 1, fontSize: 13, color: COLORS.textSecondary },
+  time: { fontSize: 11, color: COLORS.textSecondary, marginRight: 8 },
 });
 
 export default NudgeInbox;

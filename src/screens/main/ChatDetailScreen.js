@@ -1,20 +1,8 @@
 import { useActionLock } from '../../hooks/useActionLock';
 import { withRouteSafety } from '../../navigation/routeSafety';
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  AppState,
-  Alert,
-  FlatList,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, AppState, Alert, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../../components/ThemedText';
 import { MoreVertical, Send, Video, Gift } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -507,7 +495,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
               value={text}
               onChangeText={setText}
               placeholder="Type a message..."
-              placeholderTextColor="#A6A6AD"
+              placeholderTextColor={COLORS.textSecondary}
               multiline
               maxLength={2000}
             />
@@ -593,14 +581,14 @@ const styles = StyleSheet.create({
   headerCall: { width: 38, height: 38, borderRadius: 19, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   headerIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   giftButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  safety: { marginHorizontal: 12, marginBottom: 6, padding: 12, borderRadius: 14, backgroundColor: '#FFF4E5', borderWidth: 1, borderColor: '#FFD8A8' },
-  safetyText: { color: '#5C2E00', fontSize: 13, lineHeight: 18 },
+  safety: { marginHorizontal: 12, marginBottom: 6, padding: 12, borderRadius: 14, backgroundColor: COLORS.warningBg, borderWidth: 1, borderColor: COLORS.border },
+  safetyText: { color: COLORS.warningText, fontSize: 13, lineHeight: 18 },
   safetyActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 18, marginTop: 8 },
   safetyLink: { color: '#9A4A00', fontWeight: '800' },
-  safetyDismiss: { color: '#5C2E00', fontWeight: '700' },
+  safetyDismiss: { color: COLORS.warningText, fontWeight: '700' },
   container: {
     flex: 1,
-    backgroundColor: '#FFF7F8',
+    backgroundColor: COLORS.background,
   },
 
   list: {

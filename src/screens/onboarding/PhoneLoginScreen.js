@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert, ActivityIndicator } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { Text, TextInput } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 import { DEFAULT_COUNTRY } from '../../data/countries';
 import CountrySelectorModal from '../../components/CountrySelectorModal';
@@ -50,7 +51,7 @@ const PhoneLoginScreen = ({ navigation }) => {
         <TextInput
           style={styles.input}
           placeholder="Phone number"
-          placeholderTextColor="#B8B8BD"
+          placeholderTextColor={COLORS.textSecondary}
           keyboardType="phone-pad"
           value={phone}
           onChangeText={(value) => setPhone(value.replace(/[^\d+\s()-]/g, ''))}
@@ -98,17 +99,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 58,
     borderWidth: 1,
-    borderColor: '#ECECF0',
+    borderColor: COLORS.border,
     borderRadius: 18,
     paddingHorizontal: 14,
-    backgroundColor: '#FAFAFB',
+    backgroundColor: COLORS.surfaceAlt,
   },
   callingCodeButton: { marginRight: 12, minHeight: 56, justifyContent: 'center', alignItems: 'center', minWidth: 68 },
   countryCode: { fontSize: 12, fontWeight: '800', color: COLORS.textSecondary },
   callingCode: { fontSize: 18, fontWeight: '700', color: COLORS.text },
   input: { flex: 1, fontSize: 18, color: COLORS.text, minHeight: 56 },
   countryOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', padding: 24 },
-  countryModal: { backgroundColor: COLORS.white, borderRadius: 18, paddingVertical: 12, maxHeight: 420 },
+  countryModal: { backgroundColor: COLORS.surface, borderRadius: 18, paddingVertical: 12, maxHeight: 420 },
   countryTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text, paddingHorizontal: 18, paddingVertical: 12 },
   countryOption: { paddingHorizontal: 18, paddingVertical: 14, borderTopWidth: 1, borderTopColor: '#F0F0F0' },
   countryName: { fontSize: 16, fontWeight: '700', color: COLORS.text },

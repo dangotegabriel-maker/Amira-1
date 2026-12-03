@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 
 // A plain-language summary of how Amira handles accounts, payments and data.
@@ -32,10 +33,10 @@ const TermsPrivacyScreen = () => <ScrollView style={styles.container} contentCon
 </ScrollView>;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F8F8', padding: 14 },
+  container: { flex: 1, backgroundColor: COLORS.surfaceAlt, padding: 14 },
   intro: { color: COLORS.text, fontSize: 15, lineHeight: 22, marginBottom: 4 },
   heading: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '800', letterSpacing: 0.6, marginTop: 14, marginBottom: 8 },
-  card: { backgroundColor: 'white', borderRadius: 16, padding: 14, marginBottom: 10 },
+  card: { backgroundColor: COLORS.surface, borderRadius: 16, padding: 14, marginBottom: 10 },
   title: { fontSize: 15, fontWeight: '800', color: COLORS.text },
   body: { color: COLORS.textSecondary, marginTop: 6, lineHeight: 20 },
   footer: { color: COLORS.textSecondary, fontSize: 12, marginTop: 8, textAlign: 'center' },

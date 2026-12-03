@@ -1,7 +1,8 @@
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
 

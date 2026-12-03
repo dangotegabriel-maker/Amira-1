@@ -1,7 +1,8 @@
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import { ChevronLeft, Coins, ShieldCheck, Smartphone, CreditCard, Gift } from 'lucide-react-native';
@@ -9,6 +10,7 @@ import { COLORS } from '../../theme/COLORS';
 import { creditWalletService } from '../../services/creditWalletService';
 import { paystackCheckoutEnabled } from '../../utils/paymentsConfig';
 import { formatPrice } from '../../utils/formatPrice';
+import FlashSaleBanner from '../../components/FlashSaleBanner';
 
 
 
@@ -23,6 +25,7 @@ const RechargeHubScreen = ({ navigation }) => {
   const [packages, setPackages] = useState(null);
   const [packagesError, setPackagesError] = useState(false);
   const [firstRecharge, setFirstRecharge] = useState(null);
+  const [flashSale, setFlashSale] = useState(null);
   const [busy, setBusy] = useState('');
   const [pending, setPending] = useState(null);
 
@@ -38,6 +41,7 @@ const RechargeHubScreen = ({ navigation }) => {
       if (!current()) return;
       setPackages(Array.isArray(value?.packages) ? value.packages : []);
       setFirstRecharge(value?.firstRecharge?.eligible ? value.firstRecharge : null);
+      setFlashSale(value?.flashSale?.endsAtMs > Date.now() ? value.flashSale : null);
     })
       .catch(() => { if (current()) setPackagesError(true); });
   }, [current, enabled]);
@@ -98,6 +102,7 @@ const RechargeHubScreen = ({ navigation }) => {
             {busy === pending.reference ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.pendingButtonText}>Check payment</Text>}
           </TouchableOpacity>
         </View> : null}
+        {flashSale ? <FlashSaleBanner sale={flashSale} style={{ marginHorizontal: 16, marginTop: 14 }} /> : null}
         {firstRecharge ? <View style={styles.offer}>
           <Gift color={COLORS.primary} size={22} />
           <View style={{ flex: 1 }}>
@@ -143,13 +148,13 @@ const styles = StyleSheet.create({
   packageLabel: { fontSize: 12, color: COLORS.textSecondary, fontWeight: '600' },
   price: { marginTop: 10, alignSelf: 'stretch', height: 38, borderRadius: 19, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   priceText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
-  offer: { marginHorizontal: 16, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: '#FFF0F3', borderWidth: 1, borderColor: '#F7C6D2', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  offer: { marginHorizontal: 16, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: COLORS.primarySoft, borderWidth: 1, borderColor: COLORS.border, flexDirection: 'row', alignItems: 'center', gap: 12 },
   offerTitle: { color: COLORS.text, fontWeight: '800', fontSize: 15 },
   offerText: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 18, marginTop: 2 },
-  badge: { position: 'absolute', top: 7, alignSelf: 'center', backgroundColor: '#FFE3EA', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
+  badge: { position: 'absolute', top: 7, alignSelf: 'center', backgroundColor: COLORS.surfaceAlt, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
   badgeText: { color: COLORS.primary, fontSize: 11, fontWeight: '800' },
-  pending: { marginHorizontal: 16, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: '#FFF4E5', borderWidth: 1, borderColor: '#F5D7A8', flexDirection: 'row', alignItems: 'center', gap: 10 },
-  pendingText: { flex: 1, color: '#5C2E00', fontSize: 13, lineHeight: 18 },
+  pending: { marginHorizontal: 16, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: COLORS.warningBg, borderWidth: 1, borderColor: COLORS.border, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pendingText: { flex: 1, color: COLORS.warningText, fontSize: 13, lineHeight: 18 },
   pendingButton: { height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#9A4A00', alignItems: 'center', justifyContent: 'center' },
   pendingButtonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
   methods: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginHorizontal: 18, marginTop: 8 },

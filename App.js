@@ -2,6 +2,7 @@ import 'react-native-gesture-handler';
 import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
+import { NAVIGATION_THEME } from './src/theme/navigationTheme';
 import RootNavigator from './src/navigation/RootNavigator';
 import { UserProvider, useUser } from './src/context/UserContext';
 import { presenceService } from './src/services/presenceService';
@@ -22,7 +23,7 @@ const AppContent = () => {
     <>
       <RootNavigator />
       <FreeNowBanner />
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
     </>
   );
 };
@@ -31,7 +32,7 @@ export default function App() {
   console.log('BOOT: App rendered');
   return (
     <UserProvider>
-      <NavigationContainer>
+      <NavigationContainer theme={NAVIGATION_THEME}>
          <AppContent />
       </NavigationContainer>
     </UserProvider>

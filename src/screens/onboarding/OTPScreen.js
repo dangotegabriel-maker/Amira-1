@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 
 // Native phone verification is disabled at the auth service boundary.
 // A direct route must not expose an obsolete verification/profile-write flow.

@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { Images } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 
@@ -15,11 +16,11 @@ const MomentsScreen = () => (
 );
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF7F8' },
-  header: { paddingTop: 60, paddingBottom: 16, paddingHorizontal: 20, backgroundColor: 'white' },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  header: { paddingTop: 60, paddingBottom: 16, paddingHorizontal: 20, backgroundColor: COLORS.surface },
   title: { color: COLORS.text, fontSize: 24, fontWeight: '900' },
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 36, paddingBottom: 90 },
-  icon: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#FCE7F3', alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 72, height: 72, borderRadius: 36, backgroundColor: COLORS.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
   heading: { color: COLORS.text, fontSize: 20, fontWeight: '900', marginTop: 18, textAlign: 'center' },
   body: { color: COLORS.textSecondary, fontSize: 15, lineHeight: 22, marginTop: 9, textAlign: 'center' },
 });

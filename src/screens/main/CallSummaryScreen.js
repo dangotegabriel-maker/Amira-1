@@ -2,7 +2,8 @@ import { useActionLock } from '../../hooks/useActionLock';
 import { withRouteSafety } from '../../navigation/routeSafety';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import React, { useEffect, useState } from 'react';
-import { Alert, View, Text, StyleSheet, TouchableOpacity, Dimensions, ScrollView } from 'react-native';
+import { Alert, View, StyleSheet, TouchableOpacity, Dimensions, ScrollView } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 import { Star, UserPlus, Home, Check } from 'lucide-react-native';
 import { hapticService } from '../../services/hapticService';
@@ -116,13 +117,13 @@ const CallSummaryScreen = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF' },
+  container: { flex: 1, backgroundColor: COLORS.surface },
   scrollContent: { paddingBottom: 140, paddingTop: 80, paddingHorizontal: 30, alignItems: 'center' },
   title: { fontSize: 28, fontWeight: 'bold', color: COLORS.text, marginBottom: 40 },
   avatarContainer: { alignItems: 'center', marginBottom: 30 },
-  avatar: { width: 120, height: 120, borderRadius: 60, backgroundColor: '#EEE', marginBottom: 15 },
+  avatar: { width: 120, height: 120, borderRadius: 60, backgroundColor: COLORS.surfaceAlt, marginBottom: 15 },
   userName: { fontSize: 22, fontWeight: 'bold', color: COLORS.text },
-  statsContainer: { flexDirection: 'row', width: '100%', justifyContent: 'space-between', backgroundColor: '#F8F8F8', borderRadius: 20, padding: 20, marginBottom: 40 },
+  statsContainer: { flexDirection: 'row', width: '100%', justifyContent: 'space-between', backgroundColor: COLORS.surfaceAlt, borderRadius: 20, padding: 20, marginBottom: 40 },
   statBox: { alignItems: 'center', flex: 1 },
   statLabel: { fontSize: 12, color: COLORS.textSecondary, textTransform: 'uppercase', marginBottom: 8 },
   statValue: { fontSize: 20, fontWeight: 'bold' },

@@ -30,7 +30,7 @@ jest.mock('../../../components/ReportUserModal',()=>()=>null);
 jest.mock('../../../components/GiftTray',()=>()=>null);
 jest.mock('../../../services/giftService',()=>({giftService:{publicHostGifts:async()=>({gifts:[]})}}));
 jest.mock('expo-video',()=>({VideoView:()=>null,useVideoPlayer:()=>({})}));
-const Home=require('../HomeScreen').default,Match=require('../MatchScreen').default,Profile=require('../UserProfileScreen').default;
+const Home=require('../ExploreScreen').default,Match=require('../MatchScreen').default,Profile=require('../UserProfileScreen').default;
 const {setSessionDiscoveryFilters,EMPTY_DISCOVERY_FILTERS}=require('../../../hooks/useDiscoveryFilters');
 const host=(uid,availability='online')=>({uid,username:uid,role:'host',age:25,countryCode:'GH',languages:['English'],hostStatus:{isApproved:true,availability},hostProfile:{videoRateCredits:37,interests:[],gallery:[]},social:{liked:false,following:false,followers:2,followingCount:1,likes:0}});
 const flush=async()=>act(async()=>{for(let i=0;i<20;i++)await Promise.resolve();});

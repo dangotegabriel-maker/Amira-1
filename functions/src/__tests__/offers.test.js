@@ -27,3 +27,30 @@ test('larger packages show how many extra Credits they include',()=>{
  const list=Object.entries(DEFAULT_CREDIT_PACKAGES).map(([id,p])=>({id,...p}));
  expect(packageBonusPercent(list).map(p=>p.bonusPercent)).toEqual([undefined,4,8,12,15]);
 });
+const {activeFlashSale}=require('../offers');
+const flashSetup=({sale,claimed=false,user={hostStatus:{isApproved:false}},now=1000})=>{
+ const db={doc:path=>({get:async()=>path==='config/flashSale'?{exists:Boolean(sale),data:()=>sale}:path.includes('/ledger/bonus_flash_')?{exists:claimed,data:()=>({})}:{exists:Boolean(user),data:()=>user}}),
+  collection:()=>({where:()=>({limit:()=>({get:async()=>({size:0})})})})};
+ const grantBonus=jest.fn(async()=>({idempotent:false}));
+ return {grantBonus,offers:createOffers({db,creditService:{grantBonus},now:()=>now})};
+};
+const SALE={id:'dec',bonusPercent:20,maxBonusCredits:500,startsAt:500,endsAt:2000};
+test('a running flash sale is shown to Consumers with its end time',async()=>{
+ const {offers}=flashSetup({sale:SALE});
+ expect((await offers.status('u')).flashSale).toEqual({bonusPercent:20,maxBonusCredits:500,endsAtMs:2000});
+});
+test('a flash sale is hidden when ended, not started, invalid, already used, or for Hosts',async()=>{
+ expect((await flashSetup({sale:SALE,now:2000}).offers.status('u')).flashSale).toBeNull();
+ expect((await flashSetup({sale:SALE,now:100}).offers.status('u')).flashSale).toBeNull();
+ expect((await flashSetup({sale:{...SALE,bonusPercent:500}}).offers.status('u')).flashSale).toBeNull();
+ expect((await flashSetup({sale:{...SALE,active:false}}).offers.status('u')).flashSale).toBeNull();
+ expect((await flashSetup({sale:SALE,claimed:true}).offers.status('u')).flashSale).toBeNull();
+ expect((await flashSetup({sale:SALE,user:{hostStatus:{isApproved:true}}}).offers.status('h')).flashSale).toBeNull();
+ expect(activeFlashSale(null,1000)).toBeNull();
+});
+test('a recharge inside the sale window earns a capped bonus once per sale',async()=>{
+ const {offers,grantBonus}=flashSetup({sale:SALE});
+ expect(await offers.onRechargeFlash('u',5000,1500)).toEqual({granted:true,credits:500});
+ expect(grantBonus).toHaveBeenCalledWith('u',{eventId:'flash_dec_u',credits:500,source:'flash_sale'});
+ expect(await offers.onRechargeFlash('u',540,2500)).toEqual({skipped:true});
+});

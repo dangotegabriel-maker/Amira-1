@@ -117,7 +117,7 @@ exports.listPurchaseHistory=onCall(callable,request=>purchaseHistory.list(requir
 const {createOffers,packageBonusPercent}=require('./offers');
 const offers=createOffers({db,creditService});
 exports.listCreditPackages=onCall(callable,async request=>{const uid=requireAuth(request);
-  const {firstRecharge}=await offers.status(uid);return {packages:packageBonusPercent(creditService.list()),firstRecharge};});
+  const {firstRecharge,flashSale}=await offers.status(uid);return {packages:packageBonusPercent(creditService.list()),firstRecharge,flashSale};});
 exports.initializeCreditRecharge=onCall(paystackCallable,async request=>{
   const uid=requireAuth(request),attempt=await creditService.initialize(uid,request.data||{});
   try{
@@ -270,4 +270,10 @@ exports.rewardReferralOnPurchase=onDocumentCreated({region,document:'creditWalle
 exports.grantFirstRechargeBonus=onDocumentCreated({region,document:'creditWallets/{uid}/ledger/{entryId}'},async(event)=>{
   const entry=event.data?.data();if(entry?.type!=='recharge')return;
   try{await offers.onRecharge(event.params.uid,entry.credits);}catch(error){console.error('first recharge bonus failed',event.params.uid,error.message);}
+});
+// Flash sale: the first recharge inside a running sale window earns that sale's bonus once.
+exports.grantFlashSaleBonus=onDocumentCreated({region,document:'creditWallets/{uid}/ledger/{entryId}'},async(event)=>{
+  const entry=event.data?.data();if(entry?.type!=='recharge')return;
+  const atMs=typeof entry.createdAt?.toMillis==='function'?entry.createdAt.toMillis():Date.now();
+  try{await offers.onRechargeFlash(event.params.uid,entry.credits,atMs);}catch(error){console.error('flash sale bonus failed',event.params.uid,error.message);}
 });

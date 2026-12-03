@@ -1,7 +1,8 @@
 import { useActionLock } from '../../hooks/useActionLock';
 import {useSessionGuard} from '../../hooks/useSessionGuard';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Alert, ActivityIndicator, Switch } from "react-native";
+import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Switch } from 'react-native';
+import { Text, TextInput } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 import { ChevronLeft, Camera, Check } from 'lucide-react-native';
 import { useUser } from '../../context/UserContext';
@@ -182,27 +183,27 @@ const EditProfileScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.white },
+  container: { flex: 1, backgroundColor: COLORS.surface },
   header: { height: 100, paddingTop: 40, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: '#EEE' },
   headerTitle: { fontSize: 18, fontWeight: 'bold' },
   content: { padding: 20 },
-  photoButton: { alignItems: 'center', marginBottom: 26 }, profilePhoto: { width: 104, height: 104, borderRadius: 52 }, photoPlaceholder: { backgroundColor: '#FFF1F4', alignItems: 'center', justifyContent: 'center' }, photoText: { color: COLORS.primary, fontWeight: '800', marginTop: 9 },
+  photoButton: { alignItems: 'center', marginBottom: 26 }, profilePhoto: { width: 104, height: 104, borderRadius: 52 }, photoPlaceholder: { backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' }, photoText: { color: COLORS.primary, fontWeight: '800', marginTop: 9 },
   section: { marginBottom: 25 },
   label: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 8, fontWeight: '600' },
   input: { fontSize: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border, paddingVertical: 10, color: COLORS.text },
   bioInput: { height: 100, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 13, height: 34, borderRadius: 17, borderWidth: 1, borderColor: COLORS.border, justifyContent: 'center', backgroundColor: '#FAFAFB' },
+  chip: { paddingHorizontal: 13, height: 34, borderRadius: 17, borderWidth: 1, borderColor: COLORS.border, justifyContent: 'center', backgroundColor: COLORS.surfaceAlt },
   chipOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   chipText: { color: COLORS.text, fontWeight: '700', fontSize: 13 },
   chipTextOn: { color: '#FFFFFF' },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   switchTitle: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
-  countryButton: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, padding: 15, backgroundColor: '#FAFAFB' },
+  countryButton: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, padding: 15, backgroundColor: COLORS.surfaceAlt },
   countryButtonText: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
   countryMeta: { color: COLORS.textSecondary, marginTop: 4 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 24 },
-  countryModal: { maxHeight: 480, backgroundColor: COLORS.white, borderRadius: 20, overflow: 'hidden' },
+  countryModal: { maxHeight: 480, backgroundColor: COLORS.surface, borderRadius: 20, overflow: 'hidden' },
   modalTitle: { color: COLORS.text, fontSize: 20, fontWeight: '800', padding: 18 },
   countryOption: { padding: 16, borderTopWidth: 1, borderTopColor: '#EFEFF2' },
 });

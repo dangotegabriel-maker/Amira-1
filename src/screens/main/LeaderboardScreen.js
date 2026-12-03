@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { useFocusEffect } from '@react-navigation/native';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
@@ -53,18 +54,18 @@ const LeaderboardScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F8F8' },
+  container: { flex: 1, backgroundColor: COLORS.surfaceAlt },
   caption: { color: COLORS.textSecondary, fontSize: 12, paddingHorizontal: 16, paddingTop: 14 },
   list: { padding: 12, flexGrow: 1 },
-  row: { backgroundColor: 'white', borderRadius: 16, padding: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  row: { backgroundColor: COLORS.surface, borderRadius: 16, padding: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 11 },
   rank: { width: 26, textAlign: 'center', fontWeight: '900', color: COLORS.textSecondary, fontSize: 16 },
   topRank: { color: COLORS.primary },
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#DDD' },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: COLORS.border },
   name: { fontSize: 15, fontWeight: '800', color: COLORS.text },
   meta: { color: COLORS.textSecondary, fontSize: 12, marginTop: 3 },
   amount: { fontWeight: '900', color: COLORS.primary },
   empty: { textAlign: 'center', color: COLORS.textSecondary, marginTop: 90, paddingHorizontal: 24, lineHeight: 21 },
-  card: { margin: 20, padding: 22, backgroundColor: 'white', borderRadius: 18 },
+  card: { margin: 20, padding: 22, backgroundColor: COLORS.surface, borderRadius: 18 },
   cardTitle: { fontSize: 18, fontWeight: '900', color: COLORS.text },
   cardText: { color: COLORS.textSecondary, marginTop: 8, lineHeight: 20 },
   button: { marginTop: 18, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 13, alignItems: 'center' },

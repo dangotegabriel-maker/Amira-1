@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 
 const WelcomeScreen = ({ navigation }) => {
@@ -60,14 +61,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#ECECF0',
-    backgroundColor: COLORS.white,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
   },
   secondaryButtonText: { color: COLORS.text, fontSize: 17, fontWeight: '800' },
   disabledButton: {
     marginTop: 12,
-    borderColor: '#ECECF0',
-    backgroundColor: '#F7F7F8',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surfaceAlt,
   },
   disabledButtonText: {
     color: COLORS.textSecondary,

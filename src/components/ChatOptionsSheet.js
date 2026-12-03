@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from './ThemedText';
 import { COLORS } from '../theme/COLORS';
 
 // Bottom sheet for per-chat actions. Android alerts show at most three buttons,
@@ -25,7 +26,7 @@ const ChatOptionsSheet = ({ visible, title, actions, onClose }) => (
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
-  sheet: { backgroundColor: 'white', borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingBottom: 28, paddingTop: 10 },
+  sheet: { backgroundColor: COLORS.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingBottom: 28, paddingTop: 10 },
   title: { textAlign: 'center', fontWeight: '800', color: COLORS.textSecondary, paddingVertical: 10, paddingHorizontal: 24 },
   row: { minHeight: 54, justifyContent: 'center', paddingHorizontal: 24, borderTopWidth: 1, borderTopColor: '#F2F2F4' },
   label: { fontSize: 16, color: COLORS.text, fontWeight: '600' },

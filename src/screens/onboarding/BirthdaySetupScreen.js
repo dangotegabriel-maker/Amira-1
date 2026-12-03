@@ -1,7 +1,8 @@
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Platform } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Alert, Platform } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
@@ -85,7 +86,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background, padding: 20, paddingTop: 100 },
   title: { fontSize: 32, fontWeight: 'bold', marginBottom: 10 },
   subtitle: { fontSize: 16, color: COLORS.textSecondary, marginBottom: 40 },
-  dateButton: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 16, padding: 18, backgroundColor: COLORS.white },
+  dateButton: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 16, padding: 18, backgroundColor: COLORS.surface },
   dateText: { color: COLORS.text, fontSize: 20, fontWeight: '700' },
   button: { backgroundColor: COLORS.primary, padding: 16, borderRadius: 30, alignItems: 'center', marginTop: 40 },
   buttonText: { color: COLORS.white, fontSize: 18, fontWeight: 'bold' },

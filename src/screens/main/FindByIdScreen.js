@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../../components/ThemedText';
 import { Search, UserRound } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
@@ -58,10 +59,10 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', gap: 10 },
   input: { flex: 1, height: 50, borderRadius: 14, backgroundColor: COLORS.surface, paddingHorizontal: 16, fontSize: 17, fontWeight: '700', color: COLORS.text, letterSpacing: 1, borderWidth: 1, borderColor: COLORS.divider },
   button: { width: 50, height: 50, borderRadius: 14, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
-  error: { color: '#B42318', marginTop: 12, lineHeight: 19 },
+  error: { color: COLORS.text, marginTop: 12, lineHeight: 19 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: COLORS.surface, borderRadius: 16, padding: 14, marginTop: 18 },
   avatar: { width: 52, height: 52, borderRadius: 26 },
-  avatarEmpty: { backgroundColor: '#FFF0F3', alignItems: 'center', justifyContent: 'center' },
+  avatarEmpty: { backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
   name: { color: COLORS.text, fontWeight: '800', fontSize: 16 },
   meta: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
   action: { color: COLORS.primary, fontWeight: '800' },

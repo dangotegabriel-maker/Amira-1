@@ -1,6 +1,7 @@
 import { withRouteSafety } from '../../navigation/routeSafety';
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { useFocusEffect } from '@react-navigation/native';
 import { ChevronLeft, Gift } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
@@ -69,25 +70,25 @@ const GiftLedgerScreen = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F8F8' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 15, paddingTop: 50, paddingBottom: 15, backgroundColor: 'white' },
+  container: { flex: 1, backgroundColor: COLORS.surfaceAlt },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 15, paddingTop: 50, paddingBottom: 15, backgroundColor: COLORS.surface },
   title: { fontSize: 18, fontWeight: 'bold', color: COLORS.text },
-  tabs: { flexDirection: 'row', backgroundColor: 'white', borderBottomWidth: 1, borderBottomColor: '#EEE' },
+  tabs: { flexDirection: 'row', backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: '#EEE' },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: 'transparent' },
   activeTab: { borderBottomColor: COLORS.primary },
   tabText: { fontWeight: '800', color: COLORS.textSecondary },
   activeTabText: { color: COLORS.primary },
   summary: { color: COLORS.textSecondary, fontSize: 12, paddingHorizontal: 16, paddingTop: 12 },
   list: { padding: 12, flexGrow: 1 },
-  row: { backgroundColor: 'white', borderRadius: 16, padding: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 11 },
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#EEE' },
+  row: { backgroundColor: COLORS.surface, borderRadius: 16, padding: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: COLORS.surfaceAlt },
   giftIcon: { alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1 },
   name: { fontSize: 15, fontWeight: '800', color: COLORS.text },
   meta: { color: COLORS.textSecondary, fontSize: 12, marginTop: 3 },
   amount: { fontWeight: '900', color: COLORS.primary },
   empty: { alignItems: 'center', marginTop: 90, paddingHorizontal: 30 },
-  emptyText: { color: '#999', marginTop: 15, fontSize: 15, textAlign: 'center' },
+  emptyText: { color: COLORS.textSecondary, marginTop: 15, fontSize: 15, textAlign: 'center' },
 });
 
 export default withRouteSafety('GiftLedger', GiftLedgerScreen);

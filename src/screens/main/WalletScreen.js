@@ -1,6 +1,7 @@
 import {useSessionGuard} from '../../hooks/useSessionGuard';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { Wallet } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { creditWalletService } from '../../services/creditWalletService';
@@ -68,10 +69,10 @@ const WalletScreen = ({ navigation }) => {
         renderItem={purchasesView ? purchaseRow : entryRow} />}
   </View>;
 };
-const styles=StyleSheet.create({container:{flex:1,backgroundColor:'#FFF7F8',padding:16},center:{flex:1,alignItems:'center',justifyContent:'center'},
+const styles=StyleSheet.create({container:{flex:1,backgroundColor:COLORS.background,padding:16},center:{flex:1,alignItems:'center',justifyContent:'center'},
   balanceCard:{backgroundColor:COLORS.primary,padding:22,borderRadius:22,alignItems:'center'},balanceLabel:{color:'rgba(255,255,255,0.85)',fontSize:14,marginTop:8},balanceValue:{color:COLORS.white,fontSize:32,fontWeight:'900',marginTop:4},
-  recharge:{marginTop:12,backgroundColor:'white',borderRadius:18,paddingHorizontal:22,height:36,justifyContent:'center'},rechargeText:{color:COLORS.primary,fontWeight:'900'},
-  filters:{flexDirection:'row',gap:8,marginTop:18,marginBottom:12},filter:{paddingHorizontal:14,height:34,borderRadius:17,backgroundColor:'white',justifyContent:'center',borderWidth:1,borderColor:COLORS.divider},filterOn:{backgroundColor:COLORS.primary,borderColor:COLORS.primary},filterText:{color:COLORS.text,fontWeight:'700'},filterTextOn:{color:'white'},
-  entry:{backgroundColor:COLORS.white,padding:14,borderRadius:12,marginBottom:8,flexDirection:'row',alignItems:'center',gap:10},entryType:{color:COLORS.text,fontWeight:'700'},entryMeta:{color:COLORS.textSecondary,fontSize:12,marginTop:2},entryAmount:{color:COLORS.primary,fontWeight:'800'},debit:{color:COLORS.text},muted:{color:COLORS.textSecondary},
-  note:{color:COLORS.textSecondary,textAlign:'center',marginTop:12},error:{color:'#B42318',textAlign:'center',marginTop:30}});
+  recharge:{marginTop:12,backgroundColor:COLORS.surface,borderRadius:18,paddingHorizontal:22,height:36,justifyContent:'center'},rechargeText:{color:COLORS.primary,fontWeight:'900'},
+  filters:{flexDirection:'row',gap:8,marginTop:18,marginBottom:12},filter:{paddingHorizontal:14,height:34,borderRadius:17,backgroundColor:COLORS.surface,justifyContent:'center',borderWidth:1,borderColor:COLORS.divider},filterOn:{backgroundColor:COLORS.primary,borderColor:COLORS.primary},filterText:{color:COLORS.text,fontWeight:'700'},filterTextOn:{color:'white'},
+  entry:{backgroundColor:COLORS.surface,padding:14,borderRadius:12,marginBottom:8,flexDirection:'row',alignItems:'center',gap:10},entryType:{color:COLORS.text,fontWeight:'700'},entryMeta:{color:COLORS.textSecondary,fontSize:12,marginTop:2},entryAmount:{color:COLORS.primary,fontWeight:'800'},debit:{color:COLORS.text},muted:{color:COLORS.textSecondary},
+  note:{color:COLORS.textSecondary,textAlign:'center',marginTop:12},error:{color:COLORS.text,textAlign:'center',marginTop:30}});
 export default WalletScreen;

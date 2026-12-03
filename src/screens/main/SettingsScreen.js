@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { ChevronRight } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
@@ -71,8 +72,8 @@ const SettingsScreen = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background }, section: { marginTop: 25 }, sectionTitle: { fontSize: 13, fontWeight: 'bold', color: COLORS.textSecondary, marginLeft: 20, marginBottom: 10 },
-  itemList: { backgroundColor: 'white', borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#EEE' }, item: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#F5F5F5' },
-  disabled: { opacity: 0.62 }, itemText: { fontSize: 16, color: COLORS.text }, danger: { color: '#E5484D' }, detail: { color: COLORS.textSecondary, fontSize: 12, marginTop: 3 }, logoutBtn: { backgroundColor: 'white', marginTop: 40, padding: 18, alignItems: 'center', borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#EEE' }, logoutText: { color: '#FF3B30', fontWeight: 'bold', fontSize: 16 },
+  itemList: { backgroundColor: COLORS.surface, borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLORS.border }, item: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#F5F5F5' },
+  disabled: { opacity: 0.62 }, itemText: { fontSize: 16, color: COLORS.text }, danger: { color: '#E5484D' }, detail: { color: COLORS.textSecondary, fontSize: 12, marginTop: 3 }, logoutBtn: { backgroundColor: COLORS.surface, marginTop: 40, padding: 18, alignItems: 'center', borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLORS.border }, logoutText: { color: '#FF3B30', fontWeight: 'bold', fontSize: 16 },
 });
 
 export default SettingsScreen;

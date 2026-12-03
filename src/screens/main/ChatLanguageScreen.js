@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, FlatList, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { useUser } from '../../context/UserContext';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { chatLanguageService } from '../../services/chatLanguageService';

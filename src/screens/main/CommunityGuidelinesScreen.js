@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 
 // Plain-language rules shown in the app. The binding Terms of Service and
@@ -21,9 +22,9 @@ const CommunityGuidelinesScreen = () => <ScrollView style={styles.container} con
 </ScrollView>;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F8F8', padding: 14 },
+  container: { flex: 1, backgroundColor: COLORS.surfaceAlt, padding: 14 },
   intro: { color: COLORS.text, fontSize: 15, lineHeight: 22, marginBottom: 12 },
-  card: { backgroundColor: 'white', borderRadius: 16, padding: 14, marginBottom: 10 },
+  card: { backgroundColor: COLORS.surface, borderRadius: 16, padding: 14, marginBottom: 10 },
   title: { fontSize: 15, fontWeight: '800', color: COLORS.text },
   body: { color: COLORS.textSecondary, marginTop: 6, lineHeight: 20 },
   footer: { color: COLORS.textSecondary, fontSize: 12, marginTop: 8, textAlign: 'center' },

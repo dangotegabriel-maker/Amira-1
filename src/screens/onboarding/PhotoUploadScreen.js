@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, Image } from "react-native";
+import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Image } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import * as ImagePicker from 'expo-image-picker';
 import { COLORS } from '../../theme/COLORS';
 import { Camera, X } from 'lucide-react-native';
@@ -106,7 +107,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 16, color: COLORS.textSecondary, marginBottom: 30 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 40 },
   photoPlaceholder: {
-    width: '31%', aspectRatio: 0.8, backgroundColor: '#F2F2F7', borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginBottom: 10, borderStyle: 'dashed', borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden'
+    width: '31%', aspectRatio: 0.8, backgroundColor: COLORS.surfaceAlt, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginBottom: 10, borderStyle: 'dashed', borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden'
   },
   imageWrapper: { width: '100%', height: '100%' },
   image: { width: '100%', height: '100%' },

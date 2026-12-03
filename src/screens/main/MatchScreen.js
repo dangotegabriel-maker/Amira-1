@@ -1,6 +1,7 @@
 import {useSessionGuard} from '../../hooks/useSessionGuard';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, AppState, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, AppState, Easing, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { History, MessageCircle, RefreshCw, Sparkles, UserRound, Video } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
@@ -87,10 +88,10 @@ const MatchScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF7F8', padding: 20, paddingTop: 58 }, center: { flex: 1, backgroundColor: '#FFF7F8', alignItems: 'center', justifyContent: 'center', padding: 30 },
+  container: { flex: 1, backgroundColor: COLORS.background, padding: 20, paddingTop: 58 }, center: { flex: 1, backgroundColor: COLORS.background, alignItems: 'center', justifyContent: 'center', padding: 30 },
   title: { color: COLORS.text, fontSize: 28, fontWeight: '900' }, subtitle: { color: COLORS.textSecondary, marginTop: 5, marginBottom: 18, lineHeight: 19 }, finding: { color: COLORS.text, fontSize: 20, fontWeight: '900', marginVertical: 18 }, emptyTitle: { color: COLORS.text, fontSize: 23, fontWeight: '900', marginTop: 16 }, emptyText: { color: COLORS.textSecondary, textAlign: 'center', lineHeight: 21, marginTop: 8, marginBottom: 18 },
-  quickBox:{backgroundColor:'white',borderRadius:18,padding:14,marginBottom:14},quickHead:{flexDirection:'row',alignItems:'center',gap:12},quickCount:{color:COLORS.primary,fontWeight:'800',fontSize:12,marginTop:2},historyButton:{width:36,height:36,borderRadius:18,backgroundColor:'#FFF0F3',alignItems:'center',justifyContent:'center'},quickMuted:{backgroundColor:'#FFF0F3'},quickMutedText:{color:COLORS.primary,fontWeight:'800'},
+  quickBox:{backgroundColor:COLORS.surface,borderRadius:18,padding:14,marginBottom:14},quickHead:{flexDirection:'row',alignItems:'center',gap:12},quickCount:{color:COLORS.primary,fontWeight:'800',fontSize:12,marginTop:2},historyButton:{width:36,height:36,borderRadius:18,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},quickMuted:{backgroundColor:COLORS.primarySoft},quickMutedText:{color:COLORS.primary,fontWeight:'800'},
   pulseWrap:{width:44,height:44,alignItems:'center',justifyContent:'center'},pulseRing:{position:'absolute',width:44,height:44,borderRadius:22,backgroundColor:COLORS.primary},pulseCore:{width:40,height:40,borderRadius:20,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},quickTitle:{fontSize:18,fontWeight:'900',color:COLORS.text},quickCopy:{color:COLORS.textSecondary,marginVertical:7},quickButton:{backgroundColor:COLORS.primary,borderRadius:18,padding:11,alignItems:'center'},white:{color:'white',fontWeight:'900'},cancel:{color:'#DC2626',fontWeight:'900'},
-  actions: { flexDirection: 'row', gap: 8 }, secondary: { flex: 1, minHeight: 58, backgroundColor: 'white', borderRadius: 15, alignItems: 'center', justifyContent: 'center' }, secondaryText: { color: COLORS.text, fontSize: 11, fontWeight: '800', marginTop: 3 }, primary: { minHeight: 56, borderRadius: 28, backgroundColor: COLORS.primary, marginTop: 16, paddingHorizontal: 24, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }, primaryText: { color: 'white', fontSize: 16, fontWeight: '900' },
+  actions: { flexDirection: 'row', gap: 8 }, secondary: { flex: 1, minHeight: 58, backgroundColor: COLORS.surface, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }, secondaryText: { color: COLORS.text, fontSize: 11, fontWeight: '800', marginTop: 3 }, primary: { minHeight: 56, borderRadius: 28, backgroundColor: COLORS.primary, marginTop: 16, paddingHorizontal: 24, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }, primaryText: { color: 'white', fontSize: 16, fontWeight: '900' },
 });
 export default MatchScreen;
