@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, FlatList, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
-import { Text } from '../../components/ThemedText';
+import { Alert, FlatList, StyleSheet, View } from 'react-native';
+import { Languages } from 'lucide-react-native';
+import { FadeIn, Option, Row, SectionLabel, Toggle } from '../../components/ui';
 import { useUser } from '../../context/UserContext';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { chatLanguageService } from '../../services/chatLanguageService';
@@ -22,27 +23,17 @@ const ChatLanguageScreen = () => {
   };
   const toggle = (value) => { const before = auto; setAuto(value); save({ autoTranslate: value }, () => setAuto(before)); };
   const choose = (code) => { if (saving || code === language) return; const before = language; setLanguage(code); save({ language: code }, () => setLanguage(before)); };
-  return <View style={styles.container}>
-    <View style={styles.card}>
-      <View style={{ flex: 1 }}><Text style={styles.title}>Translate messages</Text><Text style={styles.detail}>Messages from others appear in your language. You can always tap to see the original.</Text></View>
-      <Switch accessibilityLabel="Translate messages" value={auto} onValueChange={toggle} disabled={saving} trackColor={{ true: COLORS.primary }} />
-    </View>
-    <Text style={styles.section}>Your language</Text>
-    <FlatList data={CHAT_LANGUAGES} keyExtractor={(item) => item.code} contentContainerStyle={styles.list}
-      renderItem={({ item }) => <TouchableOpacity accessibilityRole="radio" accessibilityState={{ checked: item.code === language }} style={styles.row} onPress={() => choose(item.code)}>
-        <Text style={styles.rowText}>{item.name}</Text>{item.code === language ? <View style={styles.dot} /> : null}
-      </TouchableOpacity>} />
-  </View>;
+  return <FlatList style={styles.container} data={CHAT_LANGUAGES} keyExtractor={(item) => item.code} contentContainerStyle={styles.list}
+    ListHeaderComponent={<View>
+      <Row icon={Languages} title="Translate messages" sub="Messages from others appear in your language. You can always tap to see the original." right={<Toggle accessibilityLabel="Translate messages" value={auto} onValueChange={toggle} disabled={saving} />} />
+      <SectionLabel>Your language</SectionLabel>
+    </View>}
+    renderItem={({ item, index }) => <FadeIn index={Math.min(index, 8)}><Option compact title={item.name} accessibilityLabel={item.name} selected={item.code === language} onPress={() => choose(item.code)} style={{ marginBottom: 8 }} /></FadeIn>} />;
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  card: { margin: 16, padding: 16, borderRadius: 16, backgroundColor: COLORS.surface, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { color: COLORS.text, fontSize: 16, fontWeight: '800' }, detail: { color: COLORS.textSecondary, fontSize: 13, marginTop: 4, lineHeight: 18 },
-  section: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '800', marginHorizontal: 20, marginBottom: 6, letterSpacing: 0.6 },
-  list: { marginHorizontal: 16, backgroundColor: COLORS.surface, borderRadius: 16, overflow: 'hidden', paddingBottom: 4 },
-  row: { minHeight: 50, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: COLORS.divider },
-  rowText: { color: COLORS.text, fontSize: 15 }, dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: COLORS.primary },
+  list: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 30 },
 });
 
 export default ChatLanguageScreen;

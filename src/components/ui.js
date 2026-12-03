@@ -134,7 +134,7 @@ export const Row = ({ icon, image, title, sub, right, onPress, danger, style, ac
   </>;
   return onPress
     ? <Pressy testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel || title} disabled={disabled} onPress={onPress} style={[styles.row, disabled && { opacity: 0.6 }, style]}>{content}</Pressy>
-    : <View testID={testID} accessibilityLabel={accessibilityLabel} style={[styles.row, disabled && { opacity: 0.6 }, style]}>{content}</View>;
+    : <View testID={testID} accessibilityLabel={accessibilityLabel} accessibilityState={disabled ? { disabled: true } : undefined} style={[styles.row, disabled && { opacity: 0.6 }, style]}>{content}</View>;
 };
 
 export const Pill = ({ label, active, onPress, icon: Icon, gold, style, accessibilityLabel, small }) => {

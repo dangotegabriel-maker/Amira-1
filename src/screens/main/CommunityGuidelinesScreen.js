@@ -1,5 +1,7 @@
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Ban, Banknote, Flag, Heart, Lock, Scale, ShieldCheck } from 'lucide-react-native';
+import { FadeIn, IconTile, Screen } from '../../components/ui';
 import { Text } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 
@@ -15,19 +17,19 @@ export const GUIDELINES = [
   ['Consequences', 'Breaking these rules can lead to content removal, loss of Host status, suspension or a permanent ban. You can appeal through Help & Support.'],
 ];
 
-const CommunityGuidelinesScreen = () => <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
+const ICONS = [ShieldCheck, Heart, Ban, Banknote, Lock, Flag, Scale];
+const CommunityGuidelinesScreen = () => <Screen>
   <Text style={styles.intro}>Amira is a place for adults to meet and talk safely. These rules apply to everyone, Hosts and members alike.</Text>
-  {GUIDELINES.map(([title, body]) => <View key={title} style={styles.card}><Text style={styles.title}>{title}</Text><Text style={styles.body}>{body}</Text></View>)}
+  {GUIDELINES.map(([title, body], i) => <FadeIn key={title} index={i}><View style={styles.row}><IconTile icon={ICONS[i] || ShieldCheck} size={38} /><View style={{ flex: 1 }}><Text style={styles.title}>{title}</Text><Text style={styles.body}>{body}</Text></View></View></FadeIn>)}
   <Text style={styles.footer}>In danger right now? Contact local emergency services first, then report the account.</Text>
-</ScrollView>;
+</Screen>;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.surfaceAlt, padding: 14 },
-  intro: { color: COLORS.text, fontSize: 15, lineHeight: 22, marginBottom: 12 },
-  card: { backgroundColor: COLORS.surface, borderRadius: 16, padding: 14, marginBottom: 10 },
-  title: { fontSize: 15, fontWeight: '800', color: COLORS.text },
-  body: { color: COLORS.textSecondary, marginTop: 6, lineHeight: 20 },
-  footer: { color: COLORS.textSecondary, fontSize: 12, marginTop: 8, textAlign: 'center' },
+  intro: { color: COLORS.textSecondary, fontSize: 13.5, lineHeight: 20, marginBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  title: { fontSize: 15, fontWeight: '700', color: COLORS.text },
+  body: { color: COLORS.textSecondary, marginTop: 3, lineHeight: 19, fontSize: 13 },
+  footer: { color: COLORS.textSecondary, fontSize: 12, marginTop: 14, textAlign: 'center' },
 });
 
 export default CommunityGuidelinesScreen;

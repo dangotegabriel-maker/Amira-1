@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Card, FadeIn, Screen, SectionLabel } from '../../components/ui';
 import { Text } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 
@@ -21,24 +22,22 @@ export const PRIVACY = [
 ];
 
 const Section = ({ title, items }) => <>
-  <Text style={styles.heading}>{title}</Text>
-  {items.map(([name, body]) => <View key={name} style={styles.card}><Text style={styles.title}>{name}</Text><Text style={styles.body}>{body}</Text></View>)}
+  <SectionLabel>{title}</SectionLabel>
+  {items.map(([name, body], i) => <FadeIn key={name} index={i}><Card style={styles.card}><Text style={styles.title}>{name}</Text><Text style={styles.body}>{body}</Text></Card></FadeIn>)}
 </>;
 
-const TermsPrivacyScreen = () => <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
+const TermsPrivacyScreen = () => <Screen>
   <Text style={styles.intro}>The short version of how Amira works and how we look after your information.</Text>
-  <Section title="TERMS" items={TERMS} />
-  <Section title="PRIVACY" items={PRIVACY} />
+  <Section title="Terms" items={TERMS} />
+  <Section title="Privacy" items={PRIVACY} />
   <Text style={styles.footer}>Questions? Contact us from Help & Customer Service.</Text>
-</ScrollView>;
+</Screen>;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.surfaceAlt, padding: 14 },
-  intro: { color: COLORS.text, fontSize: 15, lineHeight: 22, marginBottom: 4 },
-  heading: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '800', letterSpacing: 0.6, marginTop: 14, marginBottom: 8 },
-  card: { backgroundColor: COLORS.surface, borderRadius: 16, padding: 14, marginBottom: 10 },
-  title: { fontSize: 15, fontWeight: '800', color: COLORS.text },
-  body: { color: COLORS.textSecondary, marginTop: 6, lineHeight: 20 },
-  footer: { color: COLORS.textSecondary, fontSize: 12, marginTop: 8, textAlign: 'center' },
+  intro: { color: COLORS.textSecondary, fontSize: 13.5, lineHeight: 20 },
+  card: { marginBottom: 8 },
+  title: { fontSize: 15, fontWeight: '700', color: COLORS.text },
+  body: { color: COLORS.textSecondary, marginTop: 4, lineHeight: 19, fontSize: 13 },
+  footer: { color: COLORS.textSecondary, fontSize: 12, marginTop: 10, textAlign: 'center' },
 });
 export default TermsPrivacyScreen;

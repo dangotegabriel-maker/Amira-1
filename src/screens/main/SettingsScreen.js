@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
-import { Text } from '../../components/ThemedText';
-import { ChevronRight } from 'lucide-react-native';
-import { COLORS } from '../../theme/COLORS';
+import { Alert, StyleSheet } from 'react-native';
+import { Ban, FileText, Headphones, KeyRound, Languages, LogOut, Moon, Phone, ShieldCheck, Trash2, Undo2 } from 'lucide-react-native';
+import { Button, Row, Screen, SectionLabel, Toggle } from '../../components/ui';
 import { useUser } from '../../context/UserContext';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
@@ -11,18 +10,10 @@ import { LANGUAGE_NAMES, chatLanguageFor } from '../../utils/chatLanguages';
 import { dbService } from '../../services/firebaseService';
 import { isApprovedHost } from '../../models/userModel';
 
-const UnavailableRow = ({ label }) => (
-  <View style={[styles.item, styles.disabled]} accessibilityLabel={`${label}, not available yet`} accessibilityState={{ disabled: true }}>
-    <View><Text style={styles.itemText}>{label}</Text><Text style={styles.detail}>Not available yet</Text></View>
-  </View>
+const UnavailableRow = ({ icon, label }) => (
+  <Row icon={icon} title={label} sub="Not available yet" disabled accessibilityLabel={`${label}, not available yet`} />
 );
-
-const LinkRow = ({ label, detail, onPress, danger }) => (
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} style={styles.item} onPress={onPress}>
-    <View style={{ flex: 1 }}><Text style={[styles.itemText, danger && styles.danger]}>{label}</Text>{detail ? <Text style={styles.detail}>{detail}</Text> : null}</View>
-    <ChevronRight color="#B5B5BC" size={20} />
-  </TouchableOpacity>
-);
+const LinkRow = ({ icon, label, detail, onPress, danger }) => <Row icon={icon} title={label} sub={detail} onPress={onPress} danger={danger} accessibilityLabel={label} />;
 
 const SettingsScreen = ({ navigation }) => {
   const { terminateSession, user, refreshUser } = useUser();
@@ -57,23 +48,27 @@ const SettingsScreen = ({ navigation }) => {
     { text: 'Logout', onPress: logout },
   ]);
 
-  return <ScrollView style={styles.container}>
-    <View style={styles.section}><Text style={styles.sectionTitle}>ACCOUNT</Text><View style={styles.itemList}><UnavailableRow label="Update Phone Number" /><LinkRow label="Password" detail={user?.accountId ? `Account ID ${user.accountId}` : 'Change your login password'} onPress={() => navigation.navigate('ChangePassword')} /></View></View>
-    <View style={styles.section}><Text style={styles.sectionTitle}>CHAT</Text><View style={styles.itemList}><LinkRow label="Chat language" detail={`${LANGUAGE_NAMES[chatLanguageFor(user)] || 'English'}${user?.autoTranslate === false ? ' · translation off' : ' · translate messages on'}`} onPress={() => navigation.navigate('ChatLanguage')} /></View></View>
-    {!isApprovedHost(user) ? <View style={styles.section}><Text style={styles.sectionTitle}>NOTIFICATIONS</Text><View style={styles.itemList}><View style={styles.item}><View style={{ flex: 1 }}><Text style={styles.itemText}>Do not disturb</Text><Text style={styles.detail}>Hosts can't send you video call invites while this is on.</Text></View><Switch accessibilityLabel="Do not disturb" value={quiet} onValueChange={setDoNotDisturb} trackColor={{ true: COLORS.primary }} /></View></View></View> : null}
-    <View style={styles.section}><Text style={styles.sectionTitle}>PRIVACY</Text><View style={styles.itemList}><TouchableOpacity accessibilityLabel="Open Blocked Users" style={styles.item} onPress={() => navigation.navigate('BlockedUsers')}><Text style={styles.itemText}>Block List</Text><ChevronRight color="#B5B5BC" size={20} /></TouchableOpacity><LinkRow label="Community rules" detail="What is allowed and how to stay safe" onPress={() => navigation.navigate('CommunityGuidelines')} /><LinkRow label="Terms and Privacy" detail="How Amira works and how your data is used" onPress={() => navigation.navigate('TermsPrivacy')} /></View></View>
-    <View style={styles.section}><Text style={styles.sectionTitle}>SUPPORT</Text><View style={styles.itemList}><LinkRow label="Help & Customer Service" detail="FAQ, report a problem, send feedback" onPress={() => navigation.navigate('HelpSupport')} /></View></View>
-    <View style={styles.section}><Text style={styles.sectionTitle}>DATA</Text><View style={styles.itemList}>{deletion === 'pending'
-      ? <LinkRow label="Cancel account deletion" detail="Deletion requested. Tap to keep your account." onPress={cancelDeletion} />
-      : <LinkRow label="Delete account" danger detail={deletion === 'unknown' ? 'Status unavailable right now' : 'Ask us to close your account'} onPress={requestDeletion} />}</View></View>
-    <TouchableOpacity accessibilityLabel="Logout" style={styles.logoutBtn} onPress={handleLogout}><Text style={styles.logoutText}>Logout</Text></TouchableOpacity>
-  </ScrollView>;
+  return <Screen>
+    <SectionLabel style={styles.first}>Account</SectionLabel>
+    <UnavailableRow icon={Phone} label="Update Phone Number" />
+    <LinkRow icon={KeyRound} label="Password" detail={user?.accountId ? `Account ID ${user.accountId}` : 'Change your login password'} onPress={() => navigation.navigate('ChangePassword')} />
+    <SectionLabel>Chat</SectionLabel>
+    <LinkRow icon={Languages} label="Chat language" detail={`${LANGUAGE_NAMES[chatLanguageFor(user)] || 'English'}${user?.autoTranslate === false ? ' · translation off' : ' · translate messages on'}`} onPress={() => navigation.navigate('ChatLanguage')} />
+    {!isApprovedHost(user) ? <Row icon={Moon} title="Do not disturb" sub="Hosts can't send you video call invites while this is on." right={<Toggle accessibilityLabel="Do not disturb" value={quiet} onValueChange={setDoNotDisturb} />} /> : null}
+    <SectionLabel>Privacy and safety</SectionLabel>
+    <Row icon={Ban} title="Block List" sub="People you blocked" accessibilityLabel="Open Blocked Users" onPress={() => navigation.navigate('BlockedUsers')} />
+    <LinkRow icon={ShieldCheck} label="Community rules" detail="What is allowed and how to stay safe" onPress={() => navigation.navigate('CommunityGuidelines')} />
+    <LinkRow icon={FileText} label="Terms and Privacy" detail="How Amira works and how your data is used" onPress={() => navigation.navigate('TermsPrivacy')} />
+    <SectionLabel>Support</SectionLabel>
+    <LinkRow icon={Headphones} label="Help & Customer Service" detail="FAQ, report a problem, send feedback" onPress={() => navigation.navigate('HelpSupport')} />
+    <SectionLabel>Data</SectionLabel>
+    {deletion === 'pending'
+      ? <LinkRow icon={Undo2} label="Cancel account deletion" detail="Deletion requested. Tap to keep your account." onPress={cancelDeletion} />
+      : <LinkRow icon={Trash2} label="Delete account" danger detail={deletion === 'unknown' ? 'Status unavailable right now' : 'Ask us to close your account'} onPress={requestDeletion} />}
+    <Button variant="danger" icon={LogOut} title="Logout" accessibilityLabel="Logout" onPress={handleLogout} style={{ marginTop: 24 }} />
+  </Screen>;
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background }, section: { marginTop: 25 }, sectionTitle: { fontSize: 13, fontWeight: 'bold', color: COLORS.textSecondary, marginLeft: 20, marginBottom: 10 },
-  itemList: { backgroundColor: COLORS.surface, borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLORS.border }, item: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#F5F5F5' },
-  disabled: { opacity: 0.62 }, itemText: { fontSize: 16, color: COLORS.text }, danger: { color: '#E5484D' }, detail: { color: COLORS.textSecondary, fontSize: 12, marginTop: 3 }, logoutBtn: { backgroundColor: COLORS.surface, marginTop: 40, padding: 18, alignItems: 'center', borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLORS.border }, logoutText: { color: '#FF3B30', fontWeight: 'bold', fontSize: 16 },
-});
+const styles = StyleSheet.create({ first: { marginTop: 4 } });
 
 export default SettingsScreen;

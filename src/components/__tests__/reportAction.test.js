@@ -12,7 +12,7 @@ test('report stays open through failure, prevents double submit, and closes only
   const screen = render(<Report visible targetKey="a" userName="Alice" {...{ onReport, onClose }} />);
   fireEvent.press(screen.getByText('Harassment'));
   fireEvent.changeText(screen.getByPlaceholderText('Tell us more (optional)...'), 'Evidence');
-  const send = screen.UNSAFE_getAllByType(TouchableOpacity).find(node => node.props.onPress?.name === 'handleReport').props.onPress;
+  const send = screen.UNSAFE_root.findAll(node=>node.props.onPress?.name==='handleReport')[0].props.onPress;
   act(() => { send(); send(); }); expect(onReport).toHaveBeenCalledTimes(1); expect(onReport).toHaveBeenCalledWith('Harassment', 'Evidence', 'report-stable');
   expect(onClose).not.toHaveBeenCalled(); await act(async () => resolve(false));
   expect(onClose).not.toHaveBeenCalled(); expect(screen.getByDisplayValue('Evidence')).toBeTruthy();
