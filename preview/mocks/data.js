@@ -46,3 +46,4 @@ export const NOTICES = [
   { id: 'n1', title: 'New fan', body: 'Abena followed you.', isRead: false, actorUid: 'h2' },
   { id: 'n2', title: 'New friend', body: 'You and Esi follow each other. Chat is free between friends.', isRead: true, actorUid: 'h1' },
 ];
+export const STORIES_PREVIEW = HOSTS[0].stories;
