@@ -5,6 +5,7 @@ import { AppHeader } from '../components/ui';
 // back button and a centred bold title. Screens slide in from the right.
 export const swipeFeedHeader = ({ navigation, options, back }) => <AppHeader
   title={options.title}
+  titleNode={typeof options.headerTitle === 'function' ? options.headerTitle({ children: options.title }) : null}
   onBack={back || navigation.canGoBack() ? navigation.goBack : undefined}
   right={options.headerRight ? options.headerRight({ tintColor: undefined }) : null}
 />;

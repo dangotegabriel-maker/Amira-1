@@ -3,7 +3,8 @@ import { withRouteSafety } from '../../navigation/routeSafety';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Alert, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '../../components/ThemedText';
-import { MoreVertical, Send, Video, Gift } from 'lucide-react-native';
+import { MoreHorizontal, Send, Video, Gift, Sparkles } from 'lucide-react-native';
+import { FadeIn, Pressy } from '../../components/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIsFocused } from '@react-navigation/native';
@@ -174,21 +175,21 @@ const ChatDetailScreen = ({ route, navigation }) => {
           {recipient?.profilePic ? <Image source={{ uri: recipient.profilePic }} style={styles.headerAvatar} /> : <View style={[styles.headerAvatar, styles.headerAvatarEmpty]}><Text style={styles.headerAvatarLetter}>{String(name || '?').slice(0, 1).toUpperCase()}</Text></View>}
           <View style={{ flexShrink: 1 }}>
             <Text numberOfLines={1} style={styles.headerName}>{identityError ? 'Identity unavailable. Retry' : name}</Text>
-            {!identityError && headerStatus ? <Text style={[styles.headerStatus, { color: headerStatus.color }]}>{headerStatus.label}</Text> : null}
+            {!identityError && headerStatus ? <View style={styles.statusRow}><View style={[styles.statusDot, { backgroundColor: headerStatus.color }]} /><Text style={[styles.headerStatus, { color: headerStatus.color }]}>{headerStatus.label}</Text></View> : null}
           </View>
         </TouchableOpacity>
       ),
 
       headerRight: () => (
         <View style={styles.headerActions}>
-        {hostActions && <TouchableOpacity accessibilityLabel="Video call" style={styles.headerCall} onPress={() => startVideoCall({ navigation, isCurrent: current, creator: recipient })}><Video color="#FFFFFF" size={18} /></TouchableOpacity>}
-        {sponsoredAction&&<TouchableOpacity accessibilityLabel="Video Call Invite" style={styles.headerCall} onPress={invite}><Video color="#FFFFFF" size={18}/></TouchableOpacity>}
+        {hostActions && <TouchableOpacity accessibilityLabel="Video call" style={styles.headerCall} onPress={() => startVideoCall({ navigation, isCurrent: current, creator: recipient })}><Video color="#FFFFFF" fill="#FFFFFF" size={19} /></TouchableOpacity>}
+        {sponsoredAction&&<TouchableOpacity accessibilityLabel="Video Call Invite" style={styles.headerCall} onPress={invite}><Video color="#FFFFFF" fill="#FFFFFF" size={19}/></TouchableOpacity>}
         <TouchableOpacity
           accessibilityLabel="Chat options"
           style={styles.headerIcon}
           onPress={() => setOptionsOpen(true)}
         >
-          <MoreVertical color={COLORS.text} size={20} />
+          <MoreHorizontal color={COLORS.text} size={20} />
         </TouchableOpacity></View>
       ),
     });
@@ -430,6 +431,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
               mine && isMessageRead(item);
 
             return (
+              <FadeIn from={8} duration={240} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '75%' }}>
               <View
                 style={[
                   styles.bubble,
@@ -459,6 +461,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
                   </TouchableOpacity>
                 ) : null}
               </View>
+              </FadeIn>
             );
           }}
         />
@@ -471,7 +474,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
           <TouchableOpacity accessibilityLabel="Dismiss safety tip" onPress={() => setSafetyDismissed(conversationId)}><Text style={styles.safetyDismiss}>Got it</Text></TouchableOpacity>
         </View>
       </View>}
-      {isConsumer(user) && !blocked.blocked && <Text style={{ color: COLORS.textSecondary, fontSize: 12, paddingHorizontal: 14, paddingVertical: 6 }}>{chatAccessLabel(access)}</Text>}
+      {isConsumer(user) && !blocked.blocked && <View style={styles.pass}><Sparkles color={COLORS.primary} size={15} /><Text style={styles.passText}>{chatAccessLabel(access)}</Text></View>}
       <View
         testID="chat-composer"
         style={[
@@ -489,7 +492,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
           </Text>
         ) : (
           <>
-            {hostActions && <TouchableOpacity accessibilityLabel="Gifts" style={styles.giftButton} onPress={() => setGiftOpen(true)}><Gift color={COLORS.primary} size={20} /></TouchableOpacity>}
+            {hostActions && <Pressy accessibilityLabel="Gifts" style={styles.giftButton} onPress={() => setGiftOpen(true)}><Gift color="#1A1208" size={20} /></Pressy>}
             <TextInput
               style={styles.input}
               value={text}
@@ -497,6 +500,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
               placeholder="Type a message..."
               placeholderTextColor={COLORS.textSecondary}
               multiline
+              underlineColorAndroid="transparent"
               maxLength={2000}
             />
 
@@ -572,15 +576,19 @@ const languageName = (code) => LANGUAGE_NAMES[code] || '';
 const styles = StyleSheet.create({
   translated: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', marginTop: 5 },
   headerIdentity: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 220 },
-  headerAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: COLORS.primarySoft },
+  headerAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.primarySoft },
   headerAvatarEmpty: { alignItems: 'center', justifyContent: 'center' },
   headerAvatarLetter: { color: COLORS.primary, fontWeight: '800', fontSize: 16 },
-  headerName: { fontSize: 16, fontWeight: '800', color: COLORS.text },
-  headerStatus: { fontSize: 12, fontWeight: '700', marginTop: 1 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  headerCall: { width: 38, height: 38, borderRadius: 19, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
-  headerIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  giftButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  headerName: { fontSize: 16, fontWeight: '700', color: COLORS.text },
+  headerStatus: { fontSize: 12, fontWeight: '600' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  pass: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 18, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 14, backgroundColor: COLORS.primarySoft },
+  passText: { flex: 1, color: COLORS.text, fontSize: 12.5, fontWeight: '600' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerCall: { width: 44, height: 44, borderRadius: 14, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  headerIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: COLORS.surface, alignItems: 'center', justifyContent: 'center' },
+  giftButton: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FFB547', alignItems: 'center', justifyContent: 'center' },
   safety: { marginHorizontal: 12, marginBottom: 6, padding: 12, borderRadius: 14, backgroundColor: COLORS.warningBg, borderWidth: 1, borderColor: COLORS.border },
   safetyText: { color: COLORS.warningText, fontSize: 13, lineHeight: 18 },
   safetyActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 18, marginTop: 8 },
@@ -592,7 +600,8 @@ const styles = StyleSheet.create({
   },
 
   list: {
-    padding: 14,
+    paddingHorizontal: 18,
+    paddingTop: 14,
     paddingBottom: 20,
     flexGrow: 1,
   },
@@ -603,26 +612,25 @@ const styles = StyleSheet.create({
     marginTop: 90,
   },
 
-  systemMessage: { alignSelf: 'center', color: COLORS.textSecondary, textAlign: 'center', marginVertical: 12, fontSize: 13 },
+  systemMessage: { alignSelf: 'center', color: '#FFB547', backgroundColor: 'rgba(255,181,71,0.12)', overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, textAlign: 'center', marginVertical: 12, fontSize: 12.5, fontWeight: '600' },
 
   bubble: {
-    maxWidth: '78%',
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 18,
+    borderRadius: 16,
     marginBottom: 8,
   },
 
   mine: {
     alignSelf: 'flex-end',
     backgroundColor: COLORS.primary,
-    borderBottomRightRadius: 6,
+    borderBottomRightRadius: 4,
   },
 
   theirs: {
     alignSelf: 'flex-start',
     backgroundColor: COLORS.surface,
-    borderBottomLeftRadius: 6,
+    borderBottomLeftRadius: 4,
   },
 
   body: {
@@ -644,11 +652,11 @@ const styles = StyleSheet.create({
 
   composer: {
     flexShrink: 0,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
     borderTopWidth: 1,
-    borderTopColor: COLORS.divider,
-    paddingTop: 8,
-    paddingHorizontal: 10,
+    borderTopColor: COLORS.border,
+    paddingTop: 10,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 8,
@@ -657,21 +665,22 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     maxHeight: 110,
-    minHeight: 44,
-    backgroundColor: COLORS.background,
+    minHeight: 46,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 22,
-    paddingHorizontal: 15,
-    paddingVertical: 11,
+    borderRadius: 23,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    outlineStyle: 'none',
     color: COLORS.text,
     fontSize: 16,
   },
 
   send: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',

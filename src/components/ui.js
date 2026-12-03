@@ -77,12 +77,12 @@ export const Screen = ({ children, footer, scroll = true, padded = true, top = f
 };
 
 // Header with a rounded back button and a centred bold title.
-export const AppHeader = ({ title, onBack, right, style }) => {
+export const AppHeader = ({ title, titleNode, onBack, right, style }) => {
   const insets = useInsets();
-  return <View style={[styles.header, { paddingTop: insets.top + 6 }, style]}>
-    {onBack ? <Pressy accessibilityRole="button" accessibilityLabel="Go back" onPress={onBack} style={styles.back}><ChevronLeft color={UI.ink} size={20} strokeWidth={2.2} /></Pressy> : <View style={styles.backSpace} />}
-    <Text style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">{title}</Text>
-    {right ? <View style={styles.headerRight}>{right}</View> : <View style={styles.backSpace} />}
+  return <View style={[styles.header, { paddingTop: insets.top + 6 }, titleNode && styles.headerLine, style]}>
+    {onBack ? <Pressy accessibilityRole="button" accessibilityLabel="Go back" onPress={onBack} style={[styles.back, titleNode && styles.backBare]}><ChevronLeft color={UI.ink} size={titleNode ? 24 : 20} strokeWidth={2.2} /></Pressy> : <View style={styles.backSpace} />}
+    {titleNode ? <View style={{ flex: 1, marginLeft: 4 }}>{titleNode}</View> : <Text style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">{title}</Text>}
+    {right ? <View style={styles.headerRight}>{right}</View> : titleNode ? null : <View style={styles.backSpace} />}
   </View>;
 };
 
@@ -312,6 +312,8 @@ export const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: UI.bg },
   back: { width: 38, height: 38, borderRadius: 12, backgroundColor: UI.sf, alignItems: 'center', justifyContent: 'center' },
   backSpace: { width: 38 },
+  headerLine: { borderBottomWidth: 1, borderBottomColor: UI.line, paddingBottom: 10, paddingHorizontal: 12 },
+  backBare: { backgroundColor: 'transparent', width: 30 },
   headerRight: { minWidth: 38, alignItems: 'flex-end' },
   headerTitle: { flex: 1, textAlign: 'center', fontSize: 19, fontWeight: '800', color: UI.ink, marginHorizontal: 8 },
   big: { fontSize: 28, fontWeight: '800', color: UI.ink, marginTop: 8, marginBottom: 4, letterSpacing: -0.3 },
