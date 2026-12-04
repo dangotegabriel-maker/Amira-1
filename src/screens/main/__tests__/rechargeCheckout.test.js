@@ -46,3 +46,16 @@ test('an unpaid checkout keeps a Check payment button and adds nothing',async()=
  expect(screen.getByText('20')).toBeTruthy();
  expect(screen.getByLabelText('Check payment')).toBeTruthy();screen.unmount();
 });
+
+test('first top-up bonus and extra-Credit badges are shown from the server offer',async()=>{
+ process.env.EXPO_PUBLIC_PAYSTACK_CHECKOUT='true';
+ mockService.listPackages.mockResolvedValue({firstRecharge:{eligible:true,bonusPercent:30,maxBonusCredits:300},
+  packages:[{id:'ghs_10',credits:100,amountMinor:1000,currency:'GHS',label:'100 Credits'},{id:'ghs_50',credits:540,amountMinor:5000,currency:'GHS',label:'540 Credits',bonusPercent:8}]});
+ mockService.verifyRecharge.mockResolvedValue({status:'succeeded',creditedCredits:100,totalCredits:120,idempotent:false});
+ const screen=render(<Recharge navigation={{}}/>);await flush();
+ expect(screen.getByText('First top-up bonus: +30%')).toBeTruthy();
+ expect(screen.getByText('+8% extra')).toBeTruthy();
+ await act(async()=>fireEvent.press(screen.getByLabelText('Buy 100 Credits for GH₵10')));await flush();
+ expect(Alert.alert).toHaveBeenCalledWith('Credits added',expect.stringContaining('first top-up bonus'));
+ expect(screen.queryByText('First top-up bonus: +30%')).toBeNull();screen.unmount();
+});

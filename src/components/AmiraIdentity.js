@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useState} from 'react';
-import {Alert,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
+import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from './ThemedText';
 import {Copy} from 'lucide-react-native';
 import {COLORS} from '../theme/COLORS';
 import {useIsFocused} from '@react-navigation/native';

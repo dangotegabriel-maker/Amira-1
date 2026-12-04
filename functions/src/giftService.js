@@ -41,7 +41,7 @@ const createGiftService=({db,FieldValue,HttpsError,now=()=>Date.now()})=>{
    return {transactionId,giftId,chargedCredits:gift.priceCredits,idempotent:false};
   });
  };
- const publicAggregates=async(hostUid)=>{text(hostUid,'Host UID');const host=await db.doc(`users/${hostUid}`).get();if(!host.exists||!isApprovedHost(host.data())||host.data().isDemo)fail('not-found','Host unavailable.');const page=await db.collection(`hostGiftAggregates/${hostUid}/types`).limit(25).get();return {gifts:page.docs.map(d=>({giftId:d.data().giftId,name:d.data().giftSnapshot?.name||'Gift',asset:d.data().giftSnapshot?.asset||{},count:d.data().count||0,valueOrder:d.data().highestValueCredits||0})).sort((a,b)=>b.valueOrder-a.valueOrder).slice(0,10).map(({valueOrder,...g})=>g)};};
+ const publicAggregates=async(hostUid)=>{text(hostUid,'Host UID');const host=await db.doc(`users/${hostUid}`).get();if(!host.exists||!isApprovedHost(host.data())||host.data().isDemo)fail('not-found','Host unavailable.');if(host.data().privacy?.showGiftsReceived===false)return {gifts:[],hidden:true};const page=await db.collection(`hostGiftAggregates/${hostUid}/types`).limit(25).get();return {gifts:page.docs.map(d=>({giftId:d.data().giftId,name:d.data().giftSnapshot?.name||'Gift',asset:d.data().giftSnapshot?.asset||{},count:d.data().count||0,valueOrder:d.data().highestValueCredits||0})).sort((a,b)=>b.valueOrder-a.valueOrder).slice(0,10).map(({valueOrder,...g})=>g)};};
  return {catalog,send,publicAggregates};
 };
 module.exports={createGiftService};

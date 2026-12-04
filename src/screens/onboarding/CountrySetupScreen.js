@@ -1,11 +1,15 @@
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
-import React, { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Alert, FlatList, Text as RNText } from 'react-native';
+import { Search } from 'lucide-react-native';
 import { COUNTRIES, DEFAULT_COUNTRY } from '../../data/countries';
 import { useUser } from '../../context/UserContext';
-import { COLORS } from '../../theme/COLORS';
-import CountrySelectorModal from '../../components/CountrySelectorModal';
+import { Button, Field, Option } from '../../components/ui';
+import SetupFrame from './SetupFrame';
+
+// Countries Amira users come from most often are listed first.
+const FIRST = ['GH', 'NG', 'KE', 'CI', 'ZA', 'TG'];
 
 const CountrySetupScreen = () => {
   const current = useSessionGuard();
@@ -15,7 +19,13 @@ const CountrySetupScreen = () => {
     COUNTRIES.find((country) => country.cca2 === user?.countryCode) || DEFAULT_COUNTRY,
   );
   const [saving, setSaving] = useState(false);
-  const [showSelector, setShowSelector] = useState(false);
+  const [query, setQuery] = useState('');
+  const list = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (q) return COUNTRIES.filter((c) => c.name.toLowerCase().includes(q) || c.callingCode.includes(q.replace('+', '')));
+    const top = FIRST.map((code) => COUNTRIES.find((c) => c.cca2 === code)).filter(Boolean);
+    return [...top, ...COUNTRIES.filter((c) => !FIRST.includes(c.cca2))];
+  }, [query]);
 
   const handleContinue = () => runAction('save', async () => {
     if (!user?.uid || !selectedCountry) return;
@@ -33,33 +43,13 @@ const CountrySetupScreen = () => {
     }
   });
 
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Where are you based?</Text>
-      <Text style={styles.subtitle}>This helps us show the correct region and calling code.</Text>
-      <TouchableOpacity style={[styles.option, styles.selectedOption]} onPress={() => setShowSelector(true)} disabled={saving}>
-        <Text style={styles.countryName}>{selectedCountry.flag} {selectedCountry.name}</Text>
-        <Text style={styles.countryMeta}>{selectedCountry.callingCode ? `+${selectedCountry.callingCode}` : '—'}</Text>
-      </TouchableOpacity>
-      <CountrySelectorModal visible={showSelector} onClose={() => setShowSelector(false)} onSelect={setSelectedCountry} />
-      <TouchableOpacity style={styles.button} onPress={handleContinue} disabled={saving}>
-        {saving ? <ActivityIndicator color={COLORS.white} /> : <Text style={styles.buttonText}>Continue</Text>}
-      </TouchableOpacity>
-    </View>
-  );
+  return <SetupFrame step={4} scroll={false} title="Where are you based?" lead="We use this for your region and payment options."
+    footer={<Button title="Continue" onPress={handleContinue} loading={saving} />}>
+    <Field icon={Search} placeholder="Search country" value={query} onChangeText={setQuery} accessibilityLabel="Search country" />
+    <FlatList data={list} keyExtractor={(c) => c.cca2} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} initialNumToRender={12}
+      renderItem={({ item }) => <Option compact accessibilityLabel={item.name} title={item.name} sub={item.callingCode ? `+${item.callingCode}` : undefined}
+        image={<RNText style={{ fontSize: 24 }}>{item.flag}</RNText>} selected={selectedCountry?.cca2 === item.cca2} onPress={() => !saving && setSelectedCountry(item)} />} />
+  </SetupFrame>;
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background, padding: 20, paddingTop: 80 },
-  title: { color: COLORS.text, fontSize: 32, fontWeight: 'bold' },
-  subtitle: { color: COLORS.textSecondary, fontSize: 16, lineHeight: 23, marginTop: 10, marginBottom: 20 },
-  list: { flex: 1 },
-  option: { minHeight: 58, borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, paddingHorizontal: 16, marginBottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  selectedOption: { borderColor: COLORS.primary, backgroundColor: `${COLORS.primary}10` },
-  countryName: { color: COLORS.text, fontSize: 17, fontWeight: '700' },
-  countryMeta: { color: COLORS.textSecondary, fontSize: 15 },
-  button: { backgroundColor: COLORS.primary, minHeight: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
-  buttonText: { color: COLORS.white, fontSize: 18, fontWeight: 'bold' },
-});
 
 export default CountrySetupScreen;

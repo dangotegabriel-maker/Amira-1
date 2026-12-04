@@ -1,30 +1,43 @@
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Platform } from "react-native";
-import DateTimePicker from '@react-native-community/datetimepicker';
-import { COLORS } from '../../theme/COLORS';
+import { Alert, StyleSheet, View } from 'react-native';
+import { ShieldCheck } from 'lucide-react-native';
+import { Text } from '../../components/ThemedText';
+import { Button, Card, UI } from '../../components/ui';
+import WheelPicker from '../../components/WheelPicker';
+import SetupFrame from './SetupFrame';
 import { useUser } from '../../context/UserContext';
 
-const BirthdaySetupScreen = ({ navigation }) => {
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const daysIn = (year, month) => new Date(year, month + 1, 0).getDate();
+
+const calculateAge = (birthDate) => {
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const m = today.getMonth() - birthDate.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--;
+  return age;
+};
+
+const BirthdaySetupScreen = () => {
   const current = useSessionGuard();
   const runAction = useActionLock(current);
   const today = new Date();
   const maximumDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
-  const minimumDate = new Date(today.getFullYear() - 120, today.getMonth(), today.getDate());
+  const newestYear = maximumDate.getFullYear();
+  const years = Array.from({ length: 103 }, (_, i) => newestYear - 102 + i);
   const [date, setDate] = useState(maximumDate);
-  const [showPicker, setShowPicker] = useState(Platform.OS === 'ios');
   const { user, updateProfile } = useUser();
 
-  const calculateAge = (birthDate) => {
-    const today = new Date();
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const m = today.getMonth() - birthDate.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    return age;
+  const pick = (year, month, day) => {
+    const d = Math.min(day, daysIn(year, month));
+    let next = new Date(year, month, d);
+    if (next > maximumDate) next = maximumDate;
+    setDate(next);
   };
+  const days = Array.from({ length: daysIn(date.getFullYear(), date.getMonth()) }, (_, i) => String(i + 1));
+  const age = calculateAge(date);
 
   const handleContinue = () => runAction('save', async () => {
     const age = calculateAge(date);
@@ -49,46 +62,25 @@ const BirthdaySetupScreen = ({ navigation }) => {
     }
   });
 
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>When's your birthday?</Text>
-      <Text style={styles.subtitle}>Your age will be public</Text>
-
-      <TouchableOpacity style={styles.dateButton} onPress={() => setShowPicker(true)}>
-        <Text style={styles.dateText}>{date.toLocaleDateString()}</Text>
-      </TouchableOpacity>
-      {showPicker && (
-        <DateTimePicker
-          value={date}
-          mode="date"
-          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-          minimumDate={minimumDate}
-          maximumDate={maximumDate}
-          onChange={(event, selectedDate) => {
-            if (Platform.OS === 'android') setShowPicker(false);
-            if (event.type !== 'dismissed' && selectedDate) setDate(selectedDate);
-          }}
-        />
-      )}
-
-      <TouchableOpacity
-        style={styles.button}
-        onPress={handleContinue}
-      >
-        <Text style={styles.buttonText}>Continue</Text>
-      </TouchableOpacity>
+  return <SetupFrame step={2} title="When's your birthday?" lead="Amira is for adults 18 and over. Only your age is shown."
+    footer={<Button title="Continue" onPress={handleContinue} />}>
+    <View style={styles.wheels}>
+      <WheelPicker accessibilityLabel="Day" items={days} index={date.getDate() - 1} onChange={(i) => pick(date.getFullYear(), date.getMonth(), i + 1)} />
+      <WheelPicker accessibilityLabel="Month" items={MONTHS} index={date.getMonth()} onChange={(i) => pick(date.getFullYear(), i, date.getDate())} />
+      <WheelPicker accessibilityLabel="Year" items={years.map(String)} index={years.indexOf(date.getFullYear())} onChange={(i) => pick(years[i], date.getMonth(), date.getDate())} />
     </View>
-  );
+    <Card style={styles.age}>
+      <ShieldCheck color="#22C55E" size={20} />
+      <View style={{ flex: 1 }}><Text style={styles.ageTitle}>You're {age}</Text><Text style={styles.ageSub}>Your profile shows {age}, never your birth date.</Text></View>
+    </Card>
+  </SetupFrame>;
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background, padding: 20, paddingTop: 100 },
-  title: { fontSize: 32, fontWeight: 'bold', marginBottom: 10 },
-  subtitle: { fontSize: 16, color: COLORS.textSecondary, marginBottom: 40 },
-  dateButton: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 16, padding: 18, backgroundColor: COLORS.white },
-  dateText: { color: COLORS.text, fontSize: 20, fontWeight: '700' },
-  button: { backgroundColor: COLORS.primary, padding: 16, borderRadius: 30, alignItems: 'center', marginTop: 40 },
-  buttonText: { color: COLORS.white, fontSize: 18, fontWeight: 'bold' },
+  wheels: { flexDirection: 'row', gap: 8, marginTop: 4, backgroundColor: UI.sf, borderWidth: 1, borderColor: UI.line, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 8 },
+  age: { flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 14 },
+  ageTitle: { color: UI.ink, fontWeight: '800', fontSize: 14 },
+  ageSub: { color: UI.mute, fontSize: 12, marginTop: 2 },
 });
 
 export default BirthdaySetupScreen;

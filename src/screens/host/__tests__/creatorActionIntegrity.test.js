@@ -51,7 +51,7 @@ test.each(['draft response', 'profile mirror'])('failed %s never deletes media t
 test('confirmed application submission is single-flight and remains submitted when profile refresh fails', async () => {
   const screen = await openAt(6); mockRefresh.mockRejectedValueOnce(new Error('offline'));
   let resolve; mockSubmit.mockReturnValueOnce(new Promise(done => { resolve = done; }));
-  const send = screen.UNSAFE_getAllByType(TouchableOpacity).find(node => node.props.onPress?.name === 'submit').props.onPress;
+  const send = screen.UNSAFE_root.findAll(node=>node.props.onPress?.name==='submit')[0].props.onPress;
   act(() => { send(); send(); }); expect(mockSubmit).toHaveBeenCalledTimes(1);
   await act(async () => resolve({ success: true }));
   expect(screen.getByText('Application Under Review')).toBeTruthy();

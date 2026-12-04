@@ -1,3 +1,4 @@
+jest.mock('../../components/GiftTray',()=>()=>null);
 import React from 'react';
 import { Text, TouchableOpacity } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';

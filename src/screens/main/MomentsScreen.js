@@ -1,27 +1,16 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { View } from 'react-native';
 import { Images } from 'lucide-react-native';
-import { COLORS } from '../../theme/COLORS';
+import { EmptyState, Screen, Segmented } from '../../components/ui';
 
-const MomentsScreen = () => (
-  <View style={styles.container} accessibilityLabel="Moments unavailable">
-    <View style={styles.header}><Text style={styles.title}>Moments</Text></View>
-    <View style={styles.content}>
-      <View style={styles.icon}><Images color={COLORS.primary} size={34} /></View>
-      <Text style={styles.heading}>Moments are not available yet</Text>
-      <Text style={styles.body}>Moments from Hosts will appear here when this feature becomes available.</Text>
+const MomentsScreen = () => {
+  const [tab, setTab] = useState('foryou');
+  return <Screen scroll={false} testID="moments">
+    <Segmented options={[{ key: 'foryou', label: 'For you' }, { key: 'following', label: 'Following' }]} value={tab} onChange={setTab} />
+    <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 60 }} accessibilityLabel="Moments unavailable">
+      <EmptyState icon={Images} title="Moments are not available yet" sub={tab === 'following' ? 'Moments from Hosts you follow will appear here when this feature becomes available.' : 'Moments from Hosts will appear here when this feature becomes available.'} />
     </View>
-  </View>
-);
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF7F8' },
-  header: { paddingTop: 60, paddingBottom: 16, paddingHorizontal: 20, backgroundColor: 'white' },
-  title: { color: COLORS.text, fontSize: 24, fontWeight: '900' },
-  content: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 36, paddingBottom: 90 },
-  icon: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#FCE7F3', alignItems: 'center', justifyContent: 'center' },
-  heading: { color: COLORS.text, fontSize: 20, fontWeight: '900', marginTop: 18, textAlign: 'center' },
-  body: { color: COLORS.textSecondary, fontSize: 15, lineHeight: 22, marginTop: 9, textAlign: 'center' },
-});
+  </Screen>;
+};
 
 export default MomentsScreen;

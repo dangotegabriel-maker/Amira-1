@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Modal, Text, TouchableOpacity, View } from 'react-native';
+import { AppState, Modal, TouchableOpacity, View } from 'react-native';
+import { Text } from './ThemedText';
 import { useNavigation } from '@react-navigation/native';
 import { useUser } from '../context/UserContext';
 import { isApprovedHost } from '../models/userModel';

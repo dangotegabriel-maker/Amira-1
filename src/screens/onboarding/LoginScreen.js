@@ -1,26 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
+import { BigTitle, Button, FadeIn, Field, Lead, Screen } from '../../components/ui';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
-import { LogIn, Sparkles } from 'lucide-react-native';
+import { IdCard, Lock, Smartphone, Sparkles } from 'lucide-react-native';
 import { authService } from '../../services/firebaseService';
 import { COLORS } from '../../theme/COLORS';
 import { DEV_FEATURES } from '../../config/devFeatures';
 
 WebBrowser.maybeCompleteAuthSession();
 
-const LoginScreen = () => {
+const GoogleMark = ({ color, size }) => <Text style={{ color, fontSize: size, fontWeight: '900' }}>G</Text>;
+
+const LoginScreen = ({ navigation }) => {
   const actionOwner = useRef({ mounted: false, kind: null, response: null });
   useEffect(() => { const owner=actionOwner.current;owner.mounted=true;return()=>{owner.mounted=false;}; }, []);
   const [accountId, setAccountId] = useState('');
@@ -116,139 +109,38 @@ const LoginScreen = () => {
   const busy = Boolean(loading);
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.brandMark}>
-          <Sparkles color={COLORS.white} size={28} />
-        </View>
-        <Text style={styles.title}>Welcome to Amira</Text>
-        <Text style={styles.subtitle}>Connect, chat, and enjoy every moment.</Text>
-
-        {DEV_FEATURES.enableQuickLogin && <TouchableOpacity style={styles.primaryButton} onPress={quickLogin} disabled={busy}>
-          {loading === 'quick' ? (
-            <ActivityIndicator color={COLORS.white} />
-          ) : (
-            <Text style={styles.primaryText}>QUICK LOGIN</Text>
-          )}
-        </TouchableOpacity>}
-        {DEV_FEATURES.enableQuickLogin && <Text style={styles.helper}>Development only. Save the generated credentials when shown.</Text>}
-
-        <View style={styles.accountCard}>
-          <Text style={styles.cardTitle}>EXISTING ACCOUNT LOGIN</Text>
-          <TextInput
-            style={styles.input}
-            value={accountId}
-            onChangeText={(value) => setAccountId(value.replace(/\D/g, ''))}
-            placeholder="Account ID"
-            keyboardType="number-pad"
-            placeholderTextColor="#A09AAD"
-            editable={!busy}
-          />
-          <TextInput
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Password"
-            secureTextEntry
-            autoCapitalize="none"
-            placeholderTextColor="#A09AAD"
-            editable={!busy}
-          />
-          <TouchableOpacity style={styles.accountButton} onPress={accountLogin} disabled={busy}>
-            {loading === 'account' ? (
-              <ActivityIndicator color={COLORS.primary} />
-            ) : (
-              <>
-                <LogIn color={COLORS.primary} size={19} />
-                <Text style={styles.accountButtonText}>Log in to account</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity
-          style={styles.googleButton}
-          onPress={googleLogin}
-          disabled={busy || !request}
-        >
-          {loading === 'google' ? (
-            <ActivityIndicator color={COLORS.text} />
-          ) : (
-            <Text style={styles.googleText}>G&nbsp;&nbsp; GOOGLE LOGIN</Text>
-          )}
-        </TouchableOpacity>
-      </ScrollView>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: COLORS.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Screen top contentStyle={{ paddingTop: 30 }}>
+        <FadeIn>
+          <Text style={styles.logo}>amira</Text>
+          <BigTitle>Welcome back</BigTitle>
+          <Lead>Log in with your Amira ID or the way you signed up.</Lead>
+        </FadeIn>
+        <FadeIn index={1}>
+          <Field label="Amira ID" icon={IdCard} value={accountId} onChangeText={(value) => setAccountId(value.replace(/\D/g, ''))} placeholder="Account ID" keyboardType="number-pad" editable={!busy} accessibilityLabel="Account ID" />
+          <Field label="Password" icon={Lock} value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry autoCapitalize="none" editable={!busy} accessibilityLabel="Password" />
+          <View style={{ height: 8 }} />
+          <Button title="Log in to account" onPress={accountLogin} disabled={busy && loading !== 'account'} loading={loading === 'account'} />
+          <Text style={styles.or}>or</Text>
+          <Button variant="ghost" icon={GoogleMark} title="Continue with Google" onPress={googleLogin} disabled={busy || !request} loading={loading === 'google'} />
+          <View style={{ height: 10 }} />
+          <Button variant="ghost" icon={Smartphone} title="Continue with phone" onPress={() => navigation?.navigate?.('PhoneLogin')} disabled={busy} />
+          {DEV_FEATURES.enableQuickLogin ? <>
+            <View style={{ height: 10 }} />
+            <Button variant="ghost" icon={Sparkles} title="Create a test account" accessibilityLabel="Quick login" onPress={quickLogin} disabled={busy && loading !== 'quick'} loading={loading === 'quick'} />
+            <Text style={styles.legal}>Development only. Save the generated credentials when shown.</Text>
+          </> : null}
+          <Text style={styles.legal}>18+ only. By continuing you agree to the Terms and Privacy Policy and the Community Guidelines.</Text>
+        </FadeIn>
+      </Screen>
     </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F4FC' },
-  content: { flexGrow: 1, padding: 24, paddingTop: 72, paddingBottom: 36 },
-  brandMark: {
-    width: 58,
-    height: 58,
-    borderRadius: 18,
-    backgroundColor: '#7C3AED',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 22,
-  },
-  title: { fontSize: 34, fontWeight: '900', color: '#241532' },
-  subtitle: { fontSize: 16, color: '#756B7E', marginTop: 8, marginBottom: 30 },
-  primaryButton: {
-    minHeight: 58,
-    borderRadius: 18,
-    backgroundColor: '#7C3AED',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryText: { color: COLORS.white, fontWeight: '900', fontSize: 16, letterSpacing: 0.5 },
-  helper: { color: '#857B8D', fontSize: 12, textAlign: 'center', marginTop: 9, marginBottom: 20 },
-  accountCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 24,
-    padding: 18,
-    shadowColor: '#42235E',
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
-  },
-  cardTitle: { color: '#4D3C59', fontSize: 13, fontWeight: '900', marginBottom: 12 },
-  input: {
-    minHeight: 52,
-    borderRadius: 15,
-    backgroundColor: '#F6F3F9',
-    paddingHorizontal: 16,
-    color: '#241532',
-    fontSize: 16,
-    marginBottom: 11,
-  },
-  accountButton: {
-    minHeight: 52,
-    borderRadius: 15,
-    borderWidth: 1,
-    borderColor: '#DACAF0',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  accountButtonText: { color: COLORS.primary, fontWeight: '800', marginLeft: 8 },
-  googleButton: {
-    minHeight: 56,
-    borderRadius: 18,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: '#E5DFE9',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 16,
-  },
-  googleText: { color: '#302638', fontWeight: '900', fontSize: 15 },
+  logo: { fontSize: 44, fontWeight: '800', color: COLORS.primary, letterSpacing: -0.5 },
+  or: { textAlign: 'center', color: COLORS.textSecondary, fontSize: 13, marginVertical: 18 },
+  legal: { fontSize: 11.5, color: COLORS.textSecondary, textAlign: 'center', marginTop: 12, marginHorizontal: 10, lineHeight: 17 },
 });
 
 export default LoginScreen;

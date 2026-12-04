@@ -1,13 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Animated, Image, StyleSheet, View } from 'react-native';
+import { PhoneOff, Video } from 'lucide-react-native';
+import { Avatar, FadeIn, Pressy, Shade, usePulse } from './ui';
+import { Text } from './ThemedText';
 import { COLORS } from '../theme/COLORS';
 import { blockService } from '../services/blockService';
 import { callService } from '../services/callService';
@@ -17,6 +12,7 @@ import { AmiraLevelBadge } from './AmiraLevelBadge';
 
 const alwaysCurrent = () => true;
 const IncomingCallCard = ({ call, navigation, onDismiss, isSessionCurrent = alwaysCurrent }) => {
+  const pulse = usePulse(true, 1.14, 1000);
   const responseLock = useRef(false);
   const {user} = useUser();
   const [identityError,setIdentityError]=useState(false);
@@ -141,13 +137,13 @@ const IncomingCallCard = ({ call, navigation, onDismiss, isSessionCurrent = alwa
 
   return (
     <View style={styles.overlay}>
-      <View style={styles.card}>
-        {caller?.profilePic ? (
-          <Image
-            source={{ uri: caller.profilePic }}
-            style={styles.avatar}
-          />
-        ) : null}
+      {caller?.profilePic ? <Image source={{ uri: caller.profilePic }} style={StyleSheet.absoluteFill} blurRadius={8} /> : null}
+      <Shade from="rgba(13,12,15,0.55)" to="rgba(13,12,15,0.95)" />
+      <FadeIn from={24} style={styles.card}>
+        <View style={styles.ring}>
+          <Animated.View style={[styles.halo, { transform: [{ scale: pulse }] }]} />
+          <Avatar uri={caller?.profilePic} name={caller?.username} size={112} ring="#FFFFFF" />
+        </View>
 
         <Text style={styles.label}>Incoming video call</Text>
 
@@ -165,104 +161,39 @@ const IncomingCallCard = ({ call, navigation, onDismiss, isSessionCurrent = alwa
             {caller.countryName}
           </Text>
         ) : null}
+      </FadeIn>
 
-        <View style={styles.actions}>
-          <TouchableOpacity
-            style={[
-              styles.decline,
-              responding && styles.disabled,
-            ]}
-            onPress={decline}
-            disabled={responding}
-          >
-            <Text style={styles.white}>Decline</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.accept,
-              responding && styles.disabled,
-            ]}
-            onPress={accept}
-            disabled={responding}
-          >
-            {responding ? (
-              <ActivityIndicator color="white" />
-            ) : (
-              <Text style={styles.white}>Accept</Text>
-            )}
-          </TouchableOpacity>
-        </View>
+      <View style={styles.actions}>
+        <Pressy style={[styles.action, responding && styles.disabled]} onPress={decline} disabled={responding} accessibilityRole="button">
+          <View style={[styles.round, styles.decline]}><PhoneOff color="#FFFFFF" size={28} /></View>
+          <Text style={styles.white}>Decline</Text>
+        </Pressy>
+        <Pressy style={[styles.action, responding && styles.disabled]} onPress={accept} disabled={responding} accessibilityRole="button">
+          <View style={[styles.round, styles.accept]}>{responding ? <ActivityIndicator color="white" /> : <Video color="#FFFFFF" fill="#FFFFFF" size={28} />}</View>
+          <Text style={styles.white}>Accept</Text>
+        </Pressy>
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 20,
-    backgroundColor: 'rgba(0,0,0,.55)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  card: {
-    width: '88%',
-    backgroundColor: 'white',
-    borderRadius: 24,
-    padding: 24,
-    alignItems: 'center',
-  },
-  avatar: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    marginBottom: 14,
-  },
-  label: {
-    color: COLORS.primary,
-    fontWeight: '900',
-  },
-  name: {
-    fontSize: 25,
-    fontWeight: '900',
-    color: COLORS.text,
-    marginTop: 5,
-  },
-  country: {
-    color: COLORS.textSecondary,
-    marginTop: 3,
-  },
+  overlay: { ...StyleSheet.absoluteFillObject, zIndex: 20, backgroundColor: '#0D0C0F', alignItems: 'center', justifyContent: 'space-between', paddingTop: '22%', paddingBottom: 70 },
+  card: { alignItems: 'center', paddingHorizontal: 24 },
+  ring: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  halo: { position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,77,122,0.28)' },
+  label: { color: 'rgba(255,255,255,0.8)', fontWeight: '600', fontSize: 13.5 },
+  name: { fontSize: 28, fontWeight: '800', color: '#FFFFFF', marginTop: 4, textAlign: 'center' },
+  country: { color: 'rgba(255,255,255,0.75)', marginTop: 4 },
   identityBadges: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-  vip: { color: '#B7791F', backgroundColor: '#FEF3C7', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, fontWeight: '900' },
-  actions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 22,
-  },
-  decline: {
-    backgroundColor: '#DC2626',
-    borderRadius: 22,
-    paddingVertical: 13,
-    paddingHorizontal: 28,
-    minWidth: 110,
-    alignItems: 'center',
-  },
-  accept: {
-    backgroundColor: '#16A34A',
-    borderRadius: 22,
-    paddingVertical: 13,
-    paddingHorizontal: 30,
-    minWidth: 110,
-    alignItems: 'center',
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-  white: {
-    color: 'white',
-    fontWeight: '900',
-  },
+  vip: { color: '#1A1200', backgroundColor: '#FFB547', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, fontWeight: '800', overflow: 'hidden' },
+  actions: { flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch', paddingHorizontal: 40 },
+  action: { alignItems: 'center', gap: 8 },
+  round: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+  decline: { backgroundColor: '#FF3B4E' },
+  accept: { backgroundColor: '#22C55E' },
+  disabled: { opacity: 0.6 },
+  white: { color: 'white', fontWeight: '700' },
 });
 
 export default IncomingCallCard;

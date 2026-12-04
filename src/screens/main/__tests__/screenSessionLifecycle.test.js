@@ -31,7 +31,7 @@ test('application hydration cannot reveal an obsolete session application',async
 });
 test.each(['replacement','unmount'])('Edit Profile stops its write chain and navigation after %s',async kind=>{
   const pending=deferred();mockAuthUpdate.mockReturnValueOnce(pending.promise);const navigation={goBack:jest.fn()};const screen=render(<Edit navigation={navigation}/>);
-  const save=screen.UNSAFE_getAllByType(TouchableOpacity).find(button=>button.props.onPress?.name==='handleSave');act(()=>{fireEvent.press(save);});
+  const save=screen.UNSAFE_root.findAll(button=>button.props.onPress?.name==='handleSave')[0];act(()=>{fireEvent.press(save);});
   if(kind==='replacement')change();else screen.unmount();await act(async()=>pending.resolve());expect(mockProfileUpdate).not.toHaveBeenCalled();expect(mockRefresh).not.toHaveBeenCalled();expect(Alert.alert).not.toHaveBeenCalled();expect(navigation.goBack).not.toHaveBeenCalled();
 });
 
@@ -39,7 +39,7 @@ test.each(['replacement','unmount'])('Edit Profile stops its write chain and nav
 test('Country is read-only and excluded from profile writes',async()=>{
  const screen=render(<Edit navigation={{goBack:jest.fn()}}/>);
  expect(screen.getByLabelText('Country, read only')).toBeTruthy();
- const save=screen.UNSAFE_getAllByType(TouchableOpacity).find(button=>button.props.onPress?.name==='handleSave');
+ const save=screen.UNSAFE_root.findAll(button=>button.props.onPress?.name==='handleSave')[0];
  await act(async()=>fireEvent.press(save));
  expect(mockProfileUpdate).toHaveBeenCalledTimes(1);
  const patch=mockProfileUpdate.mock.calls[0][1];
@@ -60,12 +60,12 @@ test('failed application hydration blocks editing and retries the authoritative 
 
 test('Creator Continue is single-shot and Back cannot race an unfinished save',async()=>{
  const screen=render(<Application navigation={{goBack:jest.fn()}}/>);await flush();
- const continueButton=screen.UNSAFE_getAllByType(TouchableOpacity).find(button=>button.props.onPress?.name==='next');
+ const continueButton=screen.UNSAFE_root.findAll(button=>button.props.onPress?.name==='next')[0];
  await act(async()=>{continueButton.props.onPress();continueButton.props.onPress();});
  expect(screen.getByText('Your Profile')).toBeTruthy();
  fireEvent.changeText(screen.getByPlaceholderText('Tell consumers what makes a conversation with you special'),'A sufficiently detailed creator biography');
  const pending=deferred();mockSaveDraft.mockReturnValueOnce(pending.promise);
- const save=screen.UNSAFE_getAllByType(TouchableOpacity).find(button=>button.props.onPress?.name==='next');
+ const save=screen.UNSAFE_root.findAll(button=>button.props.onPress?.name==='next')[0];
  act(()=>{save.props.onPress();save.props.onPress();fireEvent.press(screen.getByLabelText('Previous application step'));});
  expect(mockSaveDraft).toHaveBeenCalledTimes(1);
  expect(screen.getByText('Your Profile')).toBeTruthy();
@@ -119,7 +119,7 @@ test('failed VIP read does not infer FREE and retries authoritative status',asyn
 test('profile save is synchronous single-flight and retries after authoritative failure',async()=>{
  const pending=deferred();mockAuthUpdate.mockReturnValueOnce(pending.promise);
  const navigation={goBack:jest.fn()},screen=render(<Edit navigation={navigation}/>);
- const save=screen.UNSAFE_getAllByType(TouchableOpacity).find(button=>button.props.onPress?.name==='handleSave').props.onPress;
+ const save=screen.UNSAFE_root.findAll(button=>button.props.onPress?.name==='handleSave')[0].props.onPress;
  act(()=>{save();save();});expect(mockAuthUpdate).toHaveBeenCalledTimes(1);
  await act(async()=>pending.reject(new Error('offline')));
  expect(mockProfileUpdate).not.toHaveBeenCalled();expect(navigation.goBack).not.toHaveBeenCalled();
@@ -130,7 +130,31 @@ test('profile save is synchronous single-flight and retries after authoritative 
 test('confirmed profile save with failed refresh never reports failed mutation',async()=>{
  mockAuthUpdate.mockResolvedValueOnce();mockProfileUpdate.mockResolvedValueOnce();mockRefresh.mockRejectedValueOnce(new Error('offline'));
  const screen=render(<Edit navigation={{goBack:jest.fn()}}/>);
- const save=screen.UNSAFE_getAllByType(TouchableOpacity).find(button=>button.props.onPress?.name==='handleSave');
+ const save=screen.UNSAFE_root.findAll(button=>button.props.onPress?.name==='handleSave')[0];
  await act(async()=>fireEvent.press(save));
  expect(Alert.alert).toHaveBeenLastCalledWith('Profile saved',expect.stringContaining('refresh'));
+});
+
+test('Edit Profile saves two languages and interests for a member',async()=>{
+ mockAuthUpdate.mockResolvedValueOnce();mockProfileUpdate.mockResolvedValueOnce();mockRefresh.mockResolvedValueOnce();
+ const screen=render(<Edit navigation={{goBack:jest.fn()}}/>);
+ fireEvent.press(screen.getByLabelText('Main language English'));fireEvent.press(screen.getByLabelText('Second language Twi'));
+ fireEvent.press(screen.getByLabelText('Interest Music'));fireEvent.press(screen.getByLabelText('Interest Travel'));fireEvent.press(screen.getByLabelText('Interest Music'));
+ expect(screen.queryByLabelText('Show gifts received')).toBeNull();
+ const save=screen.UNSAFE_root.findAll(button=>button.props.onPress?.name==='handleSave')[0];
+ await act(async()=>fireEvent.press(save));
+ expect(mockProfileUpdate).toHaveBeenCalledWith('c',expect.objectContaining({languages:['English','Twi'],interests:['Travel']}));
+});
+
+test('Wallet filters spending and shows purchases with prices',async()=>{
+ const service=require('../../../services/creditWalletService').creditWalletService;
+ service.listHistory=async()=>({entries:[{id:'a',type:'recharge',direction:'credit',credits:100},{id:'b',type:'video_call_increment',direction:'debit',credits:25},{id:'c',type:'bonus_grant',direction:'credit',credits:30}]});
+ service.listPurchases=jest.fn(async()=>({purchases:[{reference:'amr_1',product:'credits',credits:100,amountMinor:1000,currency:'GHS',status:'succeeded',createdAtMs:1}]}));
+ const screen=render(<Wallet navigation={{navigate:jest.fn()}}/>);await flush();
+ expect(screen.getByText('Credits purchased')).toBeTruthy();
+ fireEvent.press(screen.getByText('Spent'));expect(screen.getByText('Video call')).toBeTruthy();expect(screen.queryByText('Credits purchased')).toBeNull();
+ fireEvent.press(screen.getByText('Bonus'));expect(screen.getByText('Bonus Credits')).toBeTruthy();expect(screen.queryByText('Video call')).toBeNull();
+ await act(async()=>fireEvent.press(screen.getByText('Purchases')));
+ expect(screen.getByText('100 Credits')).toBeTruthy();expect(screen.getByText('GH₵10')).toBeTruthy();
+ service.listHistory=async()=>({entries:[]});delete service.listPurchases;
 });

@@ -242,8 +242,7 @@ test('CallSummary rating submits once for rapid presses and releases after a fai
  const review=require('../../../services/callReviewService').callReviewService;
  review.status.mockResolvedValueOnce({eligible:true});let reject;review.submit.mockReturnValueOnce(new Promise((_done,fail)=>{reject=fail;})).mockResolvedValueOnce({rating:3});
  const screen=render(<CallSummaryScreen navigation={navigation} route={{params:{callId:'call-1',duration:30,targetUserId:'host'}}}/>);await flush();
- const buttons=screen.UNSAFE_getAllByType(require('react-native').TouchableOpacity);
- fireEvent.press(buttons[2]);
+ fireEvent.press(screen.getByLabelText('3 stars'));
  act(()=>{fireEvent.press(screen.getByText('Submit review'));fireEvent.press(screen.getByText('Submit review'));});expect(review.submit).toHaveBeenCalledTimes(1);
  await act(async()=>reject(new Error('offline')));
  await act(async()=>fireEvent.press(screen.getByText('Submit review')));expect(review.submit).toHaveBeenCalledTimes(2);expect(screen.getByText('Thank you for your review')).toBeTruthy();

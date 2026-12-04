@@ -10,4 +10,5 @@ export const creditWalletService = Object.freeze({
   listPackages: () => invoke('listCreditPackages'),
   initializeRecharge: (packageId) => invoke('initializeCreditRecharge', { packageId }),
   verifyRecharge: (reference) => invoke('verifyCreditRecharge', { reference }),
+  listPurchases: () => invoke('listPurchaseHistory'),
 });

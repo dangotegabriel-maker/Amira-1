@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
+import { ChevronDown, HelpCircle, ShieldCheck } from 'lucide-react-native';
+import { Text } from '../../components/ThemedText';
+import { Button, Card, FadeIn, Field, IconTile, Pill, Pills, Pressy, Row, Screen, SectionLabel, Toggle } from '../../components/ui';
 import { COLORS } from '../../theme/COLORS';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
@@ -38,62 +41,39 @@ const HelpSupportScreen = ({ navigation }) => {
     }
   });
 
-  return <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-    <Text style={styles.section}>COMMON QUESTIONS</Text>
-    <View style={styles.card}>
-      {FAQ.map(([question, answer], index) => <TouchableOpacity key={question} accessibilityRole="button" accessibilityState={{ expanded: open === index }} style={styles.faq} onPress={() => setOpen(open === index ? -1 : index)}>
+  return <Screen>
+    <SectionLabel style={{ marginTop: 4 }}>Common questions</SectionLabel>
+    {FAQ.map(([question, answer], index) => <FadeIn key={question} index={index}><Pressy accessibilityRole="button" accessibilityState={{ expanded: open === index }} style={styles.faq} onPress={() => setOpen(open === index ? -1 : index)}>
+      <IconTile icon={HelpCircle} size={38} />
+      <View style={{ flex: 1 }}>
         <Text style={styles.question}>{question}</Text>
         {open === index && <Text style={styles.answer}>{answer}</Text>}
-      </TouchableOpacity>)}
-    </View>
+      </View>
+      <ChevronDown color={COLORS.textSecondary} size={18} style={{ transform: [{ rotate: open === index ? '180deg' : '0deg' }] }} />
+    </Pressy></FadeIn>)}
 
-    <Text style={styles.section}>SAFETY</Text>
-    <TouchableOpacity style={styles.card} accessibilityRole="button" onPress={() => navigation.navigate('CommunityGuidelines')}>
-      <Text style={styles.question}>Community rules and safety tips</Text>
-      <Text style={styles.answer}>What is allowed on Amira and how to stay safe.</Text>
-    </TouchableOpacity>
+    <SectionLabel>Safety</SectionLabel>
+    <Row icon={ShieldCheck} title="Community rules and safety tips" sub="What is allowed on Amira and how to stay safe." onPress={() => navigation.navigate('CommunityGuidelines')} />
 
-    <Text style={styles.section}>CONTACT CUSTOMER SERVICE</Text>
-    <View style={styles.card}>
-      {sent ? <View accessibilityRole="alert">
-        <Text style={styles.question}>Thanks, we got your message.</Text>
-        <Text style={styles.answer}>Our team replies in your Messages under Notices. For an emergency, contact local emergency services first.</Text>
-        <TouchableOpacity onPress={() => setSent(false)}><Text style={styles.link}>Send another message</Text></TouchableOpacity>
-      </View> : <>
-        <Text style={styles.label}>What is it about?</Text>
-        <View style={styles.chips}>
-          {SUPPORT_CATEGORIES.map((entry) => <TouchableOpacity key={entry.key} accessibilityRole="radio" accessibilityState={{ selected: category === entry.key }} style={[styles.chip, category === entry.key && styles.chipActive]} onPress={() => setCategory(entry.key)}>
-            <Text style={[styles.chipText, category === entry.key && styles.chipTextActive]}>{entry.label}</Text>
-          </TouchableOpacity>)}
-        </View>
-        <Text style={styles.label}>Your message</Text>
-        <TextInput accessibilityLabel="Support message" style={styles.input} multiline maxLength={2000} value={message} onChangeText={setMessage} placeholder="Describe what happened. Include dates or the person's Amira ID if it helps." placeholderTextColor="#A6A6AD" />
-        <View style={styles.consent}><Text style={styles.consentText}>Our team may look at related account and call records to help</Text><Switch value={consent} onValueChange={setConsent} /></View>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send to customer service" disabled={sending} style={[styles.button, (problem || sending) && styles.buttonDisabled]} onPress={submit}><Text style={styles.buttonText}>{sending ? 'Sending…' : 'Send'}</Text></TouchableOpacity>
-      </>}
-    </View>
-  </ScrollView>;
+    <SectionLabel>Contact us</SectionLabel>
+    {sent ? <Card accessibilityRole="alert">
+      <Text style={styles.question}>Thanks, we got your message.</Text>
+      <Text style={styles.answer}>Our team replies in your Messages under Notices. For an emergency, contact local emergency services first.</Text>
+      <Pressy onPress={() => setSent(false)}><Text style={styles.link}>Send another message</Text></Pressy>
+    </Card> : <>
+      <Pills>{SUPPORT_CATEGORIES.map((entry) => <Pill key={entry.key} small label={entry.label} active={category === entry.key} onPress={() => setCategory(entry.key)} />)}</Pills>
+      <View style={{ height: 10 }} />
+      <Field accessibilityLabel="Support message" multiline maxLength={2000} value={message} onChangeText={setMessage} placeholder="Tell us what happened. Include dates or the person's Amira ID if it helps." />
+      <Row title="Let our team check related records" sub="Our team may look at related account and call records to help" right={<Toggle accessibilityLabel="Allow record check" value={consent} onValueChange={setConsent} />} style={{ borderBottomWidth: 0 }} />
+      <Button title={sending ? 'Sending…' : 'Send'} accessibilityLabel="Send to customer service" disabled={sending} onPress={submit} style={problem ? { opacity: 0.5 } : null} />
+    </>}
+  </Screen>;
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F8F8', padding: 14 },
-  section: { fontSize: 12, fontWeight: '800', color: COLORS.textSecondary, marginTop: 14, marginBottom: 8, marginLeft: 4 },
-  card: { backgroundColor: 'white', borderRadius: 16, padding: 14 },
-  faq: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F2F2F4' },
-  question: { fontSize: 15, fontWeight: '700', color: COLORS.text },
-  answer: { color: COLORS.textSecondary, marginTop: 6, lineHeight: 20 },
-  label: { fontWeight: '700', color: COLORS.text, marginBottom: 8, marginTop: 4 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  chip: { borderWidth: 1, borderColor: '#E3E3E8', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
-  chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  chipText: { color: COLORS.text, fontSize: 13 },
-  chipTextActive: { color: 'white', fontWeight: '700' },
-  input: { minHeight: 110, borderWidth: 1, borderColor: '#E3E3E8', borderRadius: 12, padding: 12, textAlignVertical: 'top', color: COLORS.text },
-  consent: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
-  consentText: { flex: 1, color: COLORS.textSecondary, fontSize: 12 },
-  button: { marginTop: 14, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: 'white', fontWeight: '800' },
+  faq: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  question: { fontSize: 14.5, fontWeight: '700', color: COLORS.text },
+  answer: { color: COLORS.textSecondary, marginTop: 5, lineHeight: 19, fontSize: 13 },
   link: { color: COLORS.primary, fontWeight: '700', marginTop: 12 },
 });
 

@@ -1,6 +1,7 @@
 // src/components/AnchoredMenu.js
 import React from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, TouchableWithoutFeedback, Dimensions } from "react-native";
+import { View, StyleSheet, Modal, TouchableOpacity, TouchableWithoutFeedback, Dimensions } from 'react-native';
+import { Text } from './ThemedText';
 import { COLORS } from '../theme/COLORS';
 
 const { width, height } = Dimensions.get('window');
@@ -62,7 +63,7 @@ const styles = StyleSheet.create({
   },
   menu: {
     position: 'absolute',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 12,
     paddingVertical: 5,
     shadowColor: '#000',

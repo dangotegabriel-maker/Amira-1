@@ -6,7 +6,10 @@
 const {isApprovedHost} = require('./accountRole');
 const {publicPhotos} = require('./hostDiscoveryDomain');
 
-const CONTACT_TABS = ['following', 'fans', 'friends'];
+const CONTACT_TABS = ['following', 'fans', 'friends', 'close'];
+const WARMTH_SOURCE_LIMIT = 200;
+const CLOSE_FRIEND_WARMTH = 20;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const CONTACT_LIMIT = 200;
 const GIFT_DIRECTIONS = ['sent', 'received'];
 const GIFT_LIMIT = 50;
@@ -24,6 +27,18 @@ const buildContacts = ({tab, followingIds = [], fanIds = [], friendIds = [], tim
   const source = tab === 'following' ? following : tab === 'fans' ? fans : friends;
   return [...source].map(uid => ({uid, youFollow: following.has(uid), followsYou: fans.has(uid), isFriend: friends.has(uid), sinceMs: timestamps[uid] || 0}))
     .sort((a, b) => b.sinceMs - a.sinceMs || a.uid.localeCompare(b.uid));
+};
+
+// Pure: how warm each friendship is, 0 to 100, from recent shared activity.
+// Connected calls count most, then gifts either way, then a recent chat.
+const warmthScores = ({uid, friendIds = [], calls = [], gifts = [], conversations = [], nowMs = Date.now()}) => {
+  const friends = new Set(friendIds), tally = new Map(friendIds.map(id => [id, {calls: 0, gifts: 0, chat: 0}]));
+  const other = ids => (Array.isArray(ids) ? ids : []).find(id => id !== uid);
+  calls.forEach(call => { const id = other(call.participantIds); if (friends.has(id) && call.connectedAtMs) tally.get(id).calls += 1; });
+  gifts.forEach(gift => { if (gift.status !== 'succeeded') return; const id = gift.consumerUid === uid ? gift.hostUid : gift.consumerUid; if (friends.has(id)) tally.get(id).gifts += 1; });
+  conversations.forEach(conversation => { const id = other(conversation.participantIds); if (!friends.has(id)) return;
+    const age = nowMs - toMs(conversation.lastMessageAt); tally.get(id).chat = age <= 7 * DAY_MS ? 15 : age <= 30 * DAY_MS ? 5 : 0; });
+  return Object.fromEntries([...tally].map(([id, t]) => [id, Math.min(100, Math.min(50, t.calls * 10) + Math.min(35, t.gifts * 5) + t.chat)]));
 };
 
 // Pure: sum gift value per sender for a host's supporter board.
@@ -64,7 +79,7 @@ const createSocialHub = ({db, FieldValue, HttpsError}) => {
 
   const listContacts = async (uid, input) => {
     const {tab = 'following'} = requireInput(input, ['tab']);
-    if (!CONTACT_TABS.includes(tab)) fail('invalid-argument', 'Choose Following, Fans or Friends.');
+    if (!CONTACT_TABS.includes(tab)) fail('invalid-argument', 'Choose Following, Fans, Friends or Close friends.');
     const me = await requireUser(uid);
     const fansQuery = isApprovedHost(me)
       ? db.collectionGroup('following').where('hostId', '==', uid)
@@ -79,9 +94,21 @@ const createSocialHub = ({db, FieldValue, HttpsError}) => {
     const followingIds = followingSnap.docs.map(doc => { if (tab === 'following') timestamps[doc.id] = toMs(doc.data().createdAt); return doc.id; });
     const fanIds = fanSnap.docs.map(doc => { const parts = doc.ref.path.split('/'); const fan = parts[1]; if (parts.length !== 4 || parts[3] !== uid) return null; if (tab === 'fans') timestamps[fan] = toMs(doc.data().createdAt); return fan; }).filter(Boolean);
     const friendIds = friendSnap.docs.filter(doc => doc.data().active === true).map(doc => { const other = (doc.data().participantIds || []).find(id => id !== uid); if (tab === 'friends' && other) timestamps[other] = toMs(doc.data().activatedAt); return other; }).filter(Boolean);
-    const rows = buildContacts({tab, followingIds, fanIds, friendIds, timestamps});
+    let rows = buildContacts({tab: tab === 'close' ? 'friends' : tab, followingIds, fanIds, friendIds, timestamps});
+    let warmth = {};
+    if (tab === 'close' || tab === 'friends') {
+      const [calls, sent, received, conversations] = await Promise.all([
+        db.collection('calls').where('participantIds', 'array-contains', uid).limit(WARMTH_SOURCE_LIMIT).get(),
+        db.collection('giftTransactions').where('consumerUid', '==', uid).limit(WARMTH_SOURCE_LIMIT).get(),
+        db.collection('giftTransactions').where('hostUid', '==', uid).limit(WARMTH_SOURCE_LIMIT).get(),
+        db.collection('conversations').where('participantIds', 'array-contains', uid).limit(WARMTH_SOURCE_LIMIT).get(),
+      ]);
+      warmth = warmthScores({uid, friendIds, calls: calls.docs.map(d => d.data()), gifts: [...sent.docs, ...received.docs].map(d => d.data()), conversations: conversations.docs.map(d => d.data())});
+      if (tab === 'close') rows = rows.filter(row => warmth[row.uid] >= CLOSE_FRIEND_WARMTH).sort((a, b) => warmth[b.uid] - warmth[a.uid] || a.uid.localeCompare(b.uid));
+    }
     const identities = await projectAll(rows.map(row => row.uid), blocked);
-    return {tab, items: rows.filter(row => identities.has(row.uid)).map(row => ({...identities.get(row.uid), youFollow: row.youFollow, followsYou: row.followsYou, isFriend: row.isFriend}))};
+    return {tab, items: rows.filter(row => identities.has(row.uid)).map(row => ({...identities.get(row.uid), youFollow: row.youFollow, followsYou: row.followsYou, isFriend: row.isFriend,
+      ...(warmth[row.uid] !== undefined ? {warmth: warmth[row.uid], closeFriend: warmth[row.uid] >= CLOSE_FRIEND_WARMTH} : {})}))};
   };
 
   // Idempotent per follower: a retried trigger or a re-follow updates the same notice.
@@ -173,4 +200,4 @@ const createSocialHub = ({db, FieldValue, HttpsError}) => {
   return {listContacts, notifyFollow, notifyFriendship, giftHistory, topGifters, requestAccountDeletion, cancelAccountDeletion, accountDeletionStatus};
 };
 
-module.exports = {createSocialHub, buildContacts, rankGifters, CONTACT_TABS};
+module.exports = {createSocialHub, buildContacts, rankGifters, warmthScores, CONTACT_TABS};

@@ -70,9 +70,9 @@ test.each(['consumer', 'host'])('Profile rewards entry is scoped correctly for %
   mockUser = { uid: role, role, hostStatus: { isApproved: role === 'host' } };
   const navigation = { navigate: jest.fn() };
   const screen = render(<MyProfileScreen navigation={navigation} />); await flush();
-  expect(Boolean(screen.queryByText('Rewards & Tasks'))).toBe(role === 'consumer');
+  expect(Boolean(screen.queryByLabelText('Rewards & Tasks'))).toBe(role === 'consumer');
   if (role === 'consumer') {
-    fireEvent.press(screen.getByText('Rewards & Tasks'));
+    fireEvent.press(screen.getByLabelText('Rewards & Tasks'));
     expect(navigation.navigate).toHaveBeenCalledWith('Rewards');
   } else {
     expect(screen.getByText('Earnings')).toBeTruthy();
@@ -85,13 +85,13 @@ test.each(['consumer', 'host'])('Profile rewards entry is scoped correctly for %
 test.each(['submitted','pending','under_review'])('%s applicant keeps Consumer Profile entries',async(status)=>{
  mockUser={uid:'p',role:'host',hostStatus:{isApproved:false,hasApplied:true,verificationStatus:status}};
  const screen=render(<MyProfileScreen navigation={{navigate:jest.fn()}}/>);await flush();
- for(const text of ['Credits','Rewards & Tasks','Who Viewed Me','Amira VIP','Application Under Review'])expect(screen.getByText(text)).toBeTruthy();
+ for(const text of ['Credits','Who Viewed Me','Application Under Review'])expect(screen.getByText(text)).toBeTruthy();for(const label of ['Rewards & Tasks','Amira VIP','My Level','Credit history'])expect(screen.getByLabelText(label)).toBeTruthy();
  expect(screen.queryByText('Earnings')).toBeNull();screen.unmount();
 });
 test('approved Profile hides consumer shortcuts despite historical Consumer data',async()=>{
  mockUser={uid:'h',role:'consumer',hostStatus:{isApproved:true},wallet:{creditBalance:123},vip:{tier:'VIP_3',status:'active'}};
  const screen=render(<MyProfileScreen navigation={{navigate:jest.fn()}}/>);await flush();
- for(const text of ['Credits','Recharge','Rewards & Tasks','Who Viewed Me','Amira VIP','Switch back to Consumer'])expect(screen.queryByText(text)).toBeNull();
+ for(const text of ['Credits','Recharge','Rewards & Tasks','Who Viewed Me','Amira VIP','Switch back to Consumer'])expect(screen.queryByText(text)).toBeNull();for(const label of ['Rewards & Tasks','Amira VIP','My Level'])expect(screen.queryByLabelText(label)).toBeNull();
  expect(screen.getByText('Earnings')).toBeTruthy();expect(screen.getByText('Fans, following and friends')).toBeTruthy();expect(screen.getByText('Top supporters')).toBeTruthy();screen.unmount();
  const rewards=render(<RewardsScreen/>);await flush();expect(rewards.toJSON()).toBeNull();expect(mockRewards.getDashboard).not.toHaveBeenCalled();rewards.unmount();
 });
@@ -103,7 +103,7 @@ test('old pending Host role can still access Consumer rewards',async()=>{
 
 test.each([false,true])('My Level profile entry remains Consumer-only, approved=%s',async(approved)=>{
  mockUser={uid:'p',role:'host',hostStatus:{isApproved:approved,verificationStatus:'pending'}};const navigation={navigate:jest.fn()},screen=render(<MyProfileScreen navigation={navigation}/>);await flush();
- expect(Boolean(screen.queryByText('My Level'))).toBe(!approved);if(!approved){fireEvent.press(screen.getByText('My Level'));expect(navigation.navigate).toHaveBeenCalledWith('MyLevel');expect(screen.getByText('Rewards & Tasks')).toBeTruthy();}screen.unmount();
+ expect(Boolean(screen.queryByLabelText('My Level'))).toBe(!approved);if(!approved){fireEvent.press(screen.getByLabelText('My Level'));expect(navigation.navigate).toHaveBeenCalledWith('MyLevel');expect(screen.getByLabelText('Rewards & Tasks')).toBeTruthy();}screen.unmount();
 });
 test('Rewards shows no obsolete Gift tile or claim copy and explains UTC resets',async()=>{const next=dashboard();next.schedule[3]={};mockRewards.getDashboard.mockResolvedValue(next);const screen=render(<RewardsScreen/>);await flush();expect(screen.queryByText(/promotional gift/i)).toBeNull();expect(screen.getByText(/Missing a UTC day resets/)).toBeTruthy();expect(screen.getByText('Check-in only')).toBeTruthy();screen.unmount();});
 test('task sections fail closed without config and claim only server-claimable definitions',async()=>{mockRewards.getTasks.mockResolvedValue({configAvailable:true,gettingStarted:[{id:'bio',scope:'getting_started',title:'Add a bio',description:'Tell Hosts about yourself.',progress:1,target:1,claimable:true,claimed:false,reward:{type:'FREE_MESSAGES',amount:2,description:'2 Chat Passes'}}],daily:[]});mockRewards.claimTask.mockResolvedValue({claimed:true,idempotent:false});const screen=render(<RewardsScreen/>);await flush();expect(screen.getByText('Getting Started')).toBeTruthy();expect(screen.getByText('Daily Tasks')).toBeTruthy();expect(screen.getAllByText(/2 Chat Passes/).length).toBeGreaterThan(0);fireEvent.press(screen.getByText('Claim'));await flush();expect(mockRewards.claimTask).toHaveBeenCalledWith('getting_started','bio');screen.unmount();});

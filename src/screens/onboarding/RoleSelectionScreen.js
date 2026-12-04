@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Heart, Video } from 'lucide-react-native';
-import { COLORS } from '../../theme/COLORS';
+import { Alert } from 'react-native';
+import { Banknote, Heart } from 'lucide-react-native';
+import { Button, FadeIn, Option } from '../../components/ui';
+import SetupFrame from './SetupFrame';
 import { auth, dbService } from '../../services/firebaseService';
 import { useUser } from '../../context/UserContext';
 import { isProfileActuallyComplete } from '../../models/userModel';
@@ -39,40 +40,12 @@ const RoleSelectionScreen = ({ navigation }) => {
     }
   };
 
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Welcome to Amira</Text>
-      <Text style={styles.subtitle}>Choose how you want to use the platform.</Text>
-
-      <TouchableOpacity style={styles.option} onPress={() => selectRole('consumer')} disabled={Boolean(saving)}>
-        <Heart color={COLORS.primary} size={30} />
-        <View style={styles.optionText}>
-          <Text style={styles.optionTitle}>Find Connections</Text>
-          <Text style={styles.optionSubtitle}>Discover and connect with creators.</Text>
-        </View>
-        {saving === 'consumer' && <ActivityIndicator color={COLORS.primary} />}
-      </TouchableOpacity>
-
-      <TouchableOpacity style={styles.option} onPress={() => selectRole('host')} disabled={Boolean(saving)}>
-        <Video color={COLORS.secondary} size={30} />
-        <View style={styles.optionText}>
-          <Text style={styles.optionTitle}>Earn as Creator</Text>
-          <Text style={styles.optionSubtitle}>Go online, take calls, and track earnings.</Text>
-        </View>
-        {saving === 'host' && <ActivityIndicator color={COLORS.secondary} />}
-      </TouchableOpacity>
-    </View>
-  );
+  const [choice, setChoice] = useState('consumer');
+  return <SetupFrame title="How do you want to use Amira?" lead="You can apply to be a Host later from your profile."
+    footer={<Button title="Start" loading={Boolean(saving)} onPress={() => selectRole(choice)} />}>
+    <FadeIn index={0}><Option icon={Heart} title="Meet people" sub="Swipe, chat, video call and send gifts." selected={choice === 'consumer'} onPress={() => setChoice('consumer')} style={{ padding: 20 }} /></FadeIn>
+    <FadeIn index={1}><Option icon={Banknote} gold title="Earn as a Host" sub="Take paid video calls and receive gifts. Needs ID check." selected={choice === 'host'} onPress={() => setChoice('host')} style={{ padding: 20 }} /></FadeIn>
+  </SetupFrame>;
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background, padding: 24, paddingTop: 100 },
-  title: { color: COLORS.text, fontSize: 34, fontWeight: '900' },
-  subtitle: { color: COLORS.textSecondary, fontSize: 17, marginTop: 10, marginBottom: 36 },
-  option: { minHeight: 100, borderWidth: 1, borderColor: '#E7E7EB', borderRadius: 20, padding: 20, marginBottom: 16, flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white },
-  optionText: { flex: 1, marginLeft: 16 },
-  optionTitle: { color: COLORS.text, fontSize: 19, fontWeight: '800' },
-  optionSubtitle: { color: COLORS.textSecondary, fontSize: 14, marginTop: 5, lineHeight: 20 },
-});
 
 export default RoleSelectionScreen;

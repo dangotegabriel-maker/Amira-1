@@ -250,7 +250,7 @@ const ReadyEdit = ({ navigation }) => {
 const pressEdit = async (screen, kind) => {
   if (kind === 'profile') fireEvent.changeText(screen.getByPlaceholderText('Your name'), 'Alice');
   const name = kind === 'photo' ? 'updatePhoto' : 'handleSave';
-  const button = screen.UNSAFE_getAllByType(TouchableOpacity).find(node => node.props.onPress?.name === name);
+  const button = screen.UNSAFE_root.findAll(node=>node.props.onPress?.name===name)[0];
   await act(async () => button.props.onPress());
 };
 
@@ -292,7 +292,7 @@ test.each(['a', 'b'])('pending Edit refresh cannot put replacement account %s in
 
 async function pressEditStart(screen) {
   fireEvent.changeText(screen.getByPlaceholderText('Your name'), 'Alice');
-  const button = screen.UNSAFE_getAllByType(TouchableOpacity).find(node => node.props.onPress?.name === 'handleSave');
+  const button = screen.UNSAFE_root.findAll(node=>node.props.onPress?.name==='handleSave')[0];
   await act(async () => { void button.props.onPress(); });
 }
 

@@ -5,7 +5,8 @@ const LIMIT = 30, BLOCK_LIMIT = 50;
 // This identity is deliberately smaller than either full-profile projection.
 const identity = (uid, p) => ({uid, username: typeof p.username === 'string' ? p.username : '',
   profilePic: publicPhotos(p)[0] || ''});
-const createPublicIdentity = ({db, HttpsError}) => {
+const SEARCH_WINDOW_MS = 60 * 60 * 1000, SEARCH_LIMIT = 20;
+const createPublicIdentity = ({db, HttpsError, FieldValue, clock = () => Date.now()}) => {
   const fail = (code, message) => { throw new HttpsError(code, message); };
   const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
   const validate = (uid, input, keys) => {
@@ -77,6 +78,31 @@ const createPublicIdentity = ({db, HttpsError}) => {
     }))).filter(Boolean);
     return {people,bounded:true,sourceLimit:BLOCK_LIMIT};
   };
-  return {relationship,message,calls,blockedProfiles};
+  // Find a Host (or, for a Host, a Consumer) by the Amira ID they shared.
+  // Same-role accounts, blocked pairs and unknown IDs all answer the same way,
+  // and each account gets a small hourly allowance so IDs cannot be scanned.
+  const findByAmiraId = async (uid, input = {}) => {
+    validate(uid, input, ['code']);
+    const code = String(input.code || '').trim().toUpperCase().replace(/\s+/g, '').replace(/^AMR-?/, 'AMR-').replace(/^(\d{6})$/, 'AMR-$1');
+    if (!/^AMR-[0-9]{6}$/.test(code)) fail('invalid-argument', 'Enter an Amira ID like AMR-123456.');
+    const now = clock(), limitRef = db.doc(`amiraIdSearches/${uid}`);
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(limitRef), prior = snap.exists ? snap.data() : null;
+      const fresh = !prior || now - Number(prior.windowStartMs || 0) >= SEARCH_WINDOW_MS;
+      const count = fresh ? 0 : Number(prior.count || 0);
+      if (count >= SEARCH_LIMIT) fail('resource-exhausted', 'Too many searches. Try again in an hour.');
+      tx.set(limitRef, {windowStartMs: fresh ? now : prior.windowStartMs, count: count + 1, updatedAt: FieldValue ? FieldValue.serverTimestamp() : null});
+    });
+    const notFound = () => fail('not-found', 'No one with that Amira ID can be shown.');
+    const owner = await db.doc(`amiraIds/${code}`).get();
+    const targetUid = owner.exists ? owner.data().uid : null;
+    if (!id(targetUid) || targetUid === uid) notFound();
+    const [a, b] = await Promise.all([profile(uid), profile(targetUid)]);
+    if (!a || !b) notFound();
+    const supported = (isConsumer(a) && isApprovedHost(b)) || (isApprovedHost(a) && isConsumer(b));
+    if (!supported || await blocked(uid, targetUid)) notFound();
+    return {code, person: {...identity(targetUid, b), isHost: isApprovedHost(b)}};
+  };
+  return {relationship,message,calls,blockedProfiles,findByAmiraId};
 };
 module.exports={createPublicIdentity,identity,LIMIT,BLOCK_LIMIT};

@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Animated, TouchableOpacity, Dimensions, PanResponder, Alert } from "react-native";
+import { View, StyleSheet, Animated, TouchableOpacity, Dimensions, PanResponder, Alert } from 'react-native';
+import { Text } from '../../components/ThemedText';
 import { COLORS } from '../../theme/COLORS';
 import { X, Heart, MoreHorizontal, ShieldAlert } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -200,7 +201,7 @@ const DiscoverScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F8F8' },
+  container: { flex: 1, backgroundColor: COLORS.surfaceAlt },
   header: { paddingTop: 60, paddingBottom: 15, paddingHorizontal: 20, alignItems: 'center' },
   headerTitle: { fontSize: 20, fontWeight: 'bold', color: COLORS.text },
   cardContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
@@ -227,7 +228,7 @@ const styles = StyleSheet.create({
     width: 70,
     height: 70,
     borderRadius: 35,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     justifyContent: 'center',
     alignItems: 'center',
     marginHorizontal: 20,

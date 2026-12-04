@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { KeyRound } from 'lucide-react-native';
+import { Text } from '../../components/ThemedText';
+import { Button, Card, EmptyState, Field, Screen } from '../../components/ui';
 import { useUser } from '../../context/UserContext';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { authService } from '../../services/firebaseService';
@@ -34,34 +37,20 @@ const ChangePasswordScreen = ({ navigation }) => {
     } catch (error) { if (current()) Alert.alert('Password not changed', friendly(error)); }
     finally { if (current()) setSaving(false); }
   };
-  if (!allowed) return <View style={styles.container}><View style={styles.card}><Text style={styles.title}>No password on this account</Text><Text style={styles.detail}>You sign in with Google, so there is no Amira password to change.</Text></View></View>;
+  if (!allowed) return <Screen><EmptyState icon={KeyRound} title="No password on this account" sub="You sign in with Google, so there is no Amira password to change." /></Screen>;
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      {user?.accountId ? <View style={styles.card}><Text style={styles.label}>ACCOUNT ID</Text><Text style={styles.value}>{user.accountId}</Text><Text style={styles.detail}>Log in with this Account ID and your password.</Text></View> : null}
-      <View style={styles.card}>
-        <Text style={styles.label}>CURRENT PASSWORD</Text>
-        <TextInput accessibilityLabel="Current password" style={styles.input} secureTextEntry value={currentPassword} onChangeText={setCurrentPassword} autoCapitalize="none" />
-        <Text style={styles.label}>NEW PASSWORD</Text>
-        <TextInput accessibilityLabel="New password" style={styles.input} secureTextEntry value={next} onChangeText={setNext} autoCapitalize="none" />
-        <Text style={styles.label}>REPEAT NEW PASSWORD</Text>
-        <TextInput accessibilityLabel="Repeat new password" style={styles.input} secureTextEntry value={repeat} onChangeText={setRepeat} autoCapitalize="none" />
-        <Text style={styles.detail}>At least 8 characters.</Text>
-      </View>
-      <TouchableOpacity accessibilityLabel="Save new password" style={[styles.button, saving && { opacity: 0.6 }]} disabled={saving} onPress={save}>
-        {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Save new password</Text>}
-      </TouchableOpacity>
-    </ScrollView>
+    <Screen footer={<Button title="Save new password" accessibilityLabel="Save new password" loading={saving} onPress={save} />}>
+      {user?.accountId ? <Card style={{ marginBottom: 6 }}><Text style={styles.label}>Account ID</Text><Text style={styles.value}>{user.accountId}</Text><Text style={styles.detail}>Log in with this Account ID and your password.</Text></Card> : null}
+      <Field label="Current password" accessibilityLabel="Current password" secureTextEntry value={currentPassword} onChangeText={setCurrentPassword} autoCapitalize="none" />
+      <Field label="New password" accessibilityLabel="New password" secureTextEntry value={next} onChangeText={setNext} autoCapitalize="none" />
+      <Field label="Repeat new password" accessibilityLabel="Repeat new password" secureTextEntry value={repeat} onChangeText={setRepeat} autoCapitalize="none" />
+      <Text style={styles.detail}>At least 8 characters.</Text>
+    </Screen>
   </KeyboardAvoidingView>;
 };
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  card: { backgroundColor: COLORS.surface, margin: 16, marginBottom: 0, padding: 16, borderRadius: 16 },
-  title: { fontSize: 17, fontWeight: '800', color: COLORS.text },
-  label: { fontSize: 12, fontWeight: '800', color: COLORS.textSecondary, letterSpacing: 0.5, marginTop: 6, marginBottom: 6 },
-  value: { fontSize: 20, fontWeight: '800', color: COLORS.text },
-  detail: { color: COLORS.textSecondary, fontSize: 13, marginTop: 6, lineHeight: 18 },
-  input: { height: 48, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.background, paddingHorizontal: 14, fontSize: 16, color: COLORS.text, marginBottom: 8 },
-  button: { margin: 16, height: 52, borderRadius: 26, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 16 },
+  label: { fontSize: 12.5, fontWeight: '600', color: COLORS.textSecondary },
+  value: { fontSize: 20, fontWeight: '800', color: COLORS.text, marginTop: 2 },
+  detail: { color: COLORS.textSecondary, fontSize: 12.5, marginTop: 8, lineHeight: 18 },
 });
 export default ChangePasswordScreen;

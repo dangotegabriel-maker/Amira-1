@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, Modal, Text, TouchableOpacity } from 'react-native';
+import { AppState, Modal, TouchableOpacity } from 'react-native';
+import { Text } from './ThemedText';
 import { useNavigation } from '@react-navigation/native';
 import { useUser } from '../context/UserContext';
 import { useSessionGuard } from '../hooks/useSessionGuard';

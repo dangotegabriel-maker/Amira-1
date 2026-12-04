@@ -1,7 +1,9 @@
 import React from 'react';
+import { STACK_SCREEN_OPTIONS } from './stackOptions';
 import { chatRouteId } from './routeSafety';
 import IncomingCallListener from '../components/IncomingCallListener';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
+import { Text } from '../components/ThemedText';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { MessageActivityProvider } from '../context/MessageActivityContext';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -9,6 +11,7 @@ import { useUser } from '../context/UserContext';
 
 // Onboarding Screens
 import LoginScreen from '../screens/onboarding/LoginScreen';
+import MatchScreen from '../screens/main/MatchScreen';
 import PhoneLoginScreen from '../screens/onboarding/PhoneLoginScreen';
 import OTPScreen from '../screens/onboarding/OTPScreen';
 import NameSetupScreen from '../screens/onboarding/NameSetupScreen';
@@ -23,6 +26,9 @@ import VideoCallScreen from '../screens/main/VideoCallScreen';
 import WalletScreen from '../screens/main/WalletScreen';
 import MyLevelScreen from '../screens/main/MyLevelScreen';
 import RewardsScreen from '../screens/main/RewardsScreen';
+import QuickMatchHistoryScreen from '../screens/main/QuickMatchHistoryScreen';
+import FindByIdScreen from '../screens/main/FindByIdScreen';
+import TermsPrivacyScreen from '../screens/main/TermsPrivacyScreen';
 import VIPStoreScreen from '../screens/main/VIPStoreScreen';
 import SettingsScreen from '../screens/main/SettingsScreen';
 import EditProfileScreen from '../screens/main/EditProfileScreen';
@@ -72,11 +78,7 @@ const RootNavigator = () => {
 
   return (
     <SafeAreaProvider key={authenticatedSession?.key || 'signed-out'}><MessageActivityProvider><IncomingCallListener enabled={isProfileComplete}><Stack.Navigator
-      screenOptions={{
-        headerShown: false,
-        animation: 'slide_from_right',
-        gestureEnabled: true,
-      }}
+      screenOptions={STACK_SCREEN_OPTIONS}
     >
       {!user ? (
         <>
@@ -101,11 +103,13 @@ const RootNavigator = () => {
           <Stack.Screen name="UserProfile" component={UserProfileScreen} getId={chatRouteId} />
           <Stack.Screen name="VideoCall" component={VideoCallScreen} />
           {!approvedHost && <Stack.Screen name="Wallet" component={WalletScreen} options={{ headerShown: true, title: 'Wallet' }} />}
-          {!approvedHost && <Stack.Screen name="MyLevel" component={MyLevelScreen} options={{headerShown:true,title:"My Level"}} />}
-          {!approvedHost && <Stack.Screen name="Rewards" component={RewardsScreen} options={{ headerShown: true, title: 'Rewards & Tasks' }} />}
-          {!approvedHost && <Stack.Screen name="VIPStore" component={VIPStoreScreen} options={{ headerShown: true, title: 'VIP Store' }} />}
+          {!approvedHost && <Stack.Screen name="MyLevel" component={MyLevelScreen} options={{headerShown:true,title:'My level'}} />}
+          {!approvedHost && <Stack.Screen name="Rewards" component={RewardsScreen} options={{ headerShown: true, title: 'Rewards and tasks' }} />}
+          {!approvedHost && <Stack.Screen name="Match" component={MatchScreen} options={{ animation: 'fade_from_bottom' }} />}
+          {!approvedHost && <Stack.Screen name="QuickMatchHistory" component={QuickMatchHistoryScreen} options={{ headerShown: true, title: 'Match history' }} />}
+          {!approvedHost && <Stack.Screen name="VIPStore" component={VIPStoreScreen} options={{ headerShown: true, title: 'VIP store' }} />}
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: true, title: 'Settings' }} />
-          <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ headerShown: true, title: 'Edit Profile' }} />
+          <Stack.Screen name="EditProfile" component={EditProfileScreen} />
           {!approvedHost && <Stack.Screen name="RechargeHub" component={RechargeHubScreen} />}
           {!approvedHost && <Stack.Screen name="PaymentMethod" component={PaymentMethodScreen} />}
           {!approvedHost && <Stack.Screen name="Payment" component={PaymentScreen} />}
@@ -114,20 +118,22 @@ const RootNavigator = () => {
           <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ headerShown: true, title: 'Password' }} />
           <Stack.Screen name="ChatLanguage" component={ChatLanguageScreen} options={{ headerShown: true, title: 'Chat language' }} />
           {isApprovedHost(user) && <Stack.Screen name="MyStories" component={MyStoriesScreen} options={{ headerShown: true, title: 'Stories and Moments' }} />}
-          <Stack.Screen name="Leaderboard" component={LeaderboardScreen} options={{ headerShown: true, title: approvedHost ? 'Top Supporters' : 'Supporters' }} />
+          <Stack.Screen name="Leaderboard" component={LeaderboardScreen} options={{ headerShown: true, title: approvedHost ? 'Top supporters' : 'Supporters' }} />
           <Stack.Screen name="Contacts" component={ContactsScreen} options={{ headerShown: true, title: 'Contacts' }} />
-          <Stack.Screen name="CommunityGuidelines" component={CommunityGuidelinesScreen} options={{ headerShown: true, title: 'Community Rules' }} />
+          <Stack.Screen name="TermsPrivacy" component={TermsPrivacyScreen} options={{ headerShown: true, title: 'Terms and privacy' }} />
+          <Stack.Screen name="FindById" component={FindByIdScreen} options={{ headerShown: true, title: 'Find by Amira ID' }} />
+          <Stack.Screen name="CommunityGuidelines" component={CommunityGuidelinesScreen} options={{ headerShown: true, title: 'Community rules' }} />
           <Stack.Screen name="GiftLedger" component={GiftLedgerScreen} options={{ headerShown: false }} />
           <Stack.Screen name="CallSummary" component={CallSummaryScreen} />
-          <Stack.Screen name="HelpSupport" component={HelpSupportScreen} options={{ headerShown: true, title: 'Help & Support' }} />
+          <Stack.Screen name="HelpSupport" component={HelpSupportScreen} options={{ headerShown: true, title: 'Help and support' }} />
           {!approvedHost && <Stack.Screen name="HostApplication" component={HostApplicationScreen} />}
           <Stack.Screen name="FollowingList" component={FollowingScreen} options={{ headerShown: true, title: 'Following' }} />
           {isApprovedHost(user) && <Stack.Screen name="HostEarnings" component={HostEarningsScreen} options={{ headerShown: true, title: 'Earnings' }} />}
-          {approvedHost && <Stack.Screen name="HostVisitors" component={HostVisitorsScreen} options={{ headerShown: true, title: 'Profile Visitors' }} />}
-          {!approvedHost && <Stack.Screen name="WhoViewedMe" component={WhoViewedMeScreen} options={{ headerShown: true, title: 'Who Viewed Me' }} />}
+          {approvedHost && <Stack.Screen name="HostVisitors" component={HostVisitorsScreen} options={{ headerShown: true, title: 'Profile visitors' }} />}
+          {!approvedHost && <Stack.Screen name="WhoViewedMe" component={WhoViewedMeScreen} options={{ headerShown: true, title: 'Who viewed me' }} />}
           {!approvedHost && <Stack.Screen name="VipInfo" component={VipInfoScreen} options={{ headerShown: true, title: 'Amira VIP' }} />}
-          <Stack.Screen name="InviteEarn" component={InviteEarnScreen} options={{ headerShown: true, title: 'Invite & Earn' }} />
-          <Stack.Screen name="BlockedUsers" component={BlockedUsersScreen} options={{ headerShown: true, title: 'Blocked Users' }} />
+          <Stack.Screen name="InviteEarn" component={InviteEarnScreen} options={{ headerShown: true, title: 'Invite and earn' }} />
+          <Stack.Screen name="BlockedUsers" component={BlockedUsersScreen} options={{ headerShown: true, title: 'Blocked people' }} />
         </Stack.Group>
       )}
     </Stack.Navigator></IncomingCallListener></MessageActivityProvider></SafeAreaProvider>

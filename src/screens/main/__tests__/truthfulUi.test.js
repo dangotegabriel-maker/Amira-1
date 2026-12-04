@@ -14,6 +14,8 @@ jest.mock('../../../services/profileViewService', () => ({ profileViewService: {
 jest.mock('../../../services/socialHubService', () => ({ socialHubService: { deletionStatus: async () => ({ status: 'none' }) } }));
 jest.mock('../../../services/supportService', () => ({ SUPPORT_CATEGORIES: [], validateTicket: () => '', supportService: {} }));
 jest.mock('../../../services/hostApplicationService', () => ({ hostApplicationService: {} }));
+const mockProfileUpdate = jest.fn(async () => ({ success: true }));
+jest.mock('../../../services/firebaseService', () => ({ dbService: { updateUserProfile: (...args) => mockProfileUpdate(...args) } }));
 const mockReferral = { summary: jest.fn(), apply: jest.fn() };
 jest.mock('../../../services/referralService', () => ({ referralService: mockReferral }));
 
@@ -29,7 +31,7 @@ beforeEach(() => jest.clearAllMocks());
 describe('truthful Moments state', () => {
   test('renders the routed destination with an availability explanation', () => {
     const screen = render(<Moments />);
-    expect(screen.getByText('Moments')).toBeTruthy();
+    expect(screen.getByLabelText('Moments unavailable')).toBeTruthy();
     expect(screen.getByText('Moments are not available yet')).toBeTruthy();
     expect(screen.getByText('Moments from Hosts will appear here when this feature becomes available.')).toBeTruthy();
   });
@@ -81,6 +83,15 @@ describe('truthful Settings', () => {
     const row = screen.getByLabelText('Update Phone Number, not available yet');
     expect(row.props.accessibilityState).toEqual({ disabled: true });
     expect(screen.getAllByText('Not available yet').length).toBe(1);
+  });
+
+  test('Do not disturb saves the choice and Terms and Privacy opens', async () => {
+    const navigation = { navigate: jest.fn(), reset: jest.fn() };
+    const screen = render(<Settings navigation={navigation} />);
+    await act(async () => fireEvent(screen.getByLabelText('Do not disturb'), 'valueChange', true));
+    expect(mockProfileUpdate).toHaveBeenCalledWith(undefined, { doNotDisturb: true });
+    fireEvent.press(screen.getByLabelText('Terms and Privacy'));
+    expect(navigation.navigate).toHaveBeenCalledWith('TermsPrivacy');
   });
 
   test('Password opens Change Password', () => {
@@ -156,7 +167,7 @@ describe('translation safety', () => {
 test('Profile credit history and VIP status are reachable',()=>{
  const navigation={navigate:jest.fn()};
  const profile=render(<MyProfile navigation={navigation}/>);
- fireEvent.press(profile.getByText('Credit history'));
+ fireEvent.press(profile.getByLabelText('Credit history'));
  expect(navigation.navigate).toHaveBeenCalledWith('Wallet');profile.unmount();
  const VipInfo=require('../VipInfoScreen').default;
  const vip=render(<VipInfo navigation={navigation}/>);

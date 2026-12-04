@@ -11,10 +11,11 @@ const path = require('path');
 const PREVIEW = process.env.AMIRA_PREVIEW === '1';
 const previewTarget = (origin, moduleName) => {
   if (moduleName === '../../App' && origin.includes(`${path.sep}expo${path.sep}`)) return path.join(__dirname, 'preview', 'PreviewApp.js');
+  if (moduleName === 'react-native-agora') return path.join(__dirname, 'preview', 'mocks', 'agora.js');
   if (!moduleName.startsWith('.')) return null;
   const target = path.resolve(path.dirname(origin), moduleName).replace(/\.js$/, '');
   const src = path.join(__dirname, 'src');
-  if (target.startsWith(path.join(src, 'services') + path.sep) && !target.includes('__tests__') && !/Store$/.test(target)) return path.join(__dirname, 'preview', 'mocks', 'services.js');
+  if (target.startsWith(path.join(src, 'services') + path.sep) && !target.includes('__tests__') && !/(Store|callUiState|billingService)$/.test(target)) return path.join(__dirname, 'preview', 'mocks', 'services.js');
   if (target === path.join(src, 'context', 'UserContext')) return path.join(__dirname, 'preview', 'mocks', 'UserContext.js');
   if (target === path.join(src, 'context', 'MessageActivityContext')) return path.join(__dirname, 'preview', 'mocks', 'MessageActivityContext.js');
   return null;

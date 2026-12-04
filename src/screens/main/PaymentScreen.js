@@ -1,9 +1,10 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft } from 'lucide-react-native';
-import { COLORS } from '../../theme/COLORS';
+import { View } from 'react-native';
+import { ShieldCheck } from 'lucide-react-native';
+import { AppHeader, EmptyState, Screen } from '../../components/ui';
 
-const PaymentScreen=({navigation})=><SafeAreaView style={styles.container}><View style={styles.header}><TouchableOpacity onPress={()=>navigation.goBack()}><ChevronLeft color={COLORS.text} size={28}/></TouchableOpacity><Text style={styles.headerTitle}>Secure Payment</Text><View style={{width:28}}/></View><Text style={styles.message}>Payments are not available in this version.</Text></SafeAreaView>;
-const styles=StyleSheet.create({container:{flex:1,backgroundColor:COLORS.white},header:{height:60,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:15,borderBottomWidth:1,borderBottomColor:'#EEE'},headerTitle:{fontSize:18,fontWeight:'bold'},message:{margin:30,textAlign:'center',fontSize:17,color:COLORS.textSecondary}});
+const PaymentScreen = ({ navigation }) => <View style={{ flex: 1 }}>
+  <AppHeader title="Secure payment" onBack={() => navigation.goBack()} />
+  <Screen><EmptyState icon={ShieldCheck} title="Payments are not available in this version." /></Screen>
+</View>;
 export default PaymentScreen;

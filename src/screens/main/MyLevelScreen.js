@@ -1,7 +1,9 @@
 import { useActionLock } from '../../hooks/useActionLock';
 import {useSessionGuard} from '../../hooks/useSessionGuard';
 import React,{useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,Alert,ScrollView,StyleSheet,Text,TouchableOpacity,View,useWindowDimensions} from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Button, FadeIn, Gradient, Pressy } from '../../components/ui';
+import { Text } from '../../components/ThemedText';
 import {useIsFocused} from '@react-navigation/native';
 import {useUser} from '../../context/UserContext';
 import {isConsumer} from '../../models/userModel';
@@ -33,22 +35,22 @@ const MyLevelScreen=({navigation})=>{
  });
 
  return <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-  <Text style={styles.title}>My Level</Text><Text style={styles.body}>Your Amira Level grows with qualifying Credit purchases.</Text>
-  {error?<View style={styles.card}><Text style={styles.body}>Unable to load your Amira Level.</Text><TouchableOpacity onPress={()=>setRetry(value=>value+1)}><Text style={styles.link}>Try again</Text></TouchableOpacity></View>:!state?<ActivityIndicator accessibilityLabel="Loading Amira Level" color={COLORS.primary}/>:<>
-   <Text style={styles.heading}>Your Amira Level</Text><AmiraLevelBadge level={state.level}/>
+  <FadeIn style={styles.hero}><Gradient colors={['#2B1720','#1A181D']} radius={16} style={StyleSheet.absoluteFill}/><Text style={styles.title}>My Level</Text>{state?<><AmiraLevelBadge level={state.level}/><Text style={styles.big}>Level {state.level}</Text></>:null}<Text style={styles.heroText}>Your Amira Level grows with qualifying Credit purchases.</Text></FadeIn>
+  {error?<View style={styles.card}><Text style={styles.body}>Unable to load your Amira Level.</Text><Pressy onPress={()=>setRetry(value=>value+1)}><Text style={styles.link}>Try again</Text></Pressy></View>:!state?<ActivityIndicator accessibilityLabel="Loading Amira Level" color={COLORS.primary}/>:<>
+   <Text style={styles.sec}>YOUR AMIRA LEVEL</Text>
    <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} ref={strip} onContentSizeChange={()=>strip.current?.scrollTo({x:state.level*pageWidth,animated:false})} accessibilityLabel="Amira Levels 0 to 10" contentOffset={{x:state.level*pageWidth,y:0}}>
     {LEVELS.map(level=><View key={level} style={[styles.card,{width:pageWidth},level===state.level&&styles.current]} testID={`level-page-${level}`}>
       <AmiraLevelBadge level={level} large/><Text style={styles.heading}>{level===state.level?'Your current Level':level>state.level?'Locked':'Unlocked'}</Text>
       <Text style={styles.body}>{level===state.level?'This is your current place in Amira.':'Explore the Levels ahead.'}</Text>
       <Text style={styles.heading}>Benefits</Text>
-      {state.milestones.filter(item=>item.level===level).length?state.milestones.filter(item=>item.level===level).map(item=><View key={item.level}><Text style={styles.body}>{rewardCopy(item.reward)}</Text>{item.claimed?<Text style={styles.body}>Milestone claimed</Text>:item.eligible&&<TouchableOpacity style={styles.button} disabled={claiming!==null} onPress={()=>claim(item.level)}><Text style={styles.buttonText}>Claim milestone</Text></TouchableOpacity>}</View>):<Text style={styles.body}>Level benefits and milestone rewards are being prepared.</Text>}
+      {state.milestones.filter(item=>item.level===level).length?state.milestones.filter(item=>item.level===level).map(item=><View key={item.level}><Text style={styles.body}>{rewardCopy(item.reward)}</Text>{item.claimed?<Text style={styles.body}>Milestone claimed</Text>:item.eligible&&<Button title="Claim milestone" disabled={claiming!==null} loading={claiming===item.level} onPress={()=>claim(item.level)} style={{marginTop:10}}/>}</View>):<Text style={styles.body}>Level benefits and milestone rewards are being prepared.</Text>}
     </View>)}
    </ScrollView>
    {!state.thresholdsConfigured&&<Text style={styles.body}>Level progression details are being prepared. Your current Credits do not determine your Amira Level.</Text>}
    <Text style={styles.body}>Spending Credits or taking a break does not lower your Level.</Text>
-   <TouchableOpacity style={styles.button} onPress={()=>navigation.navigate('RechargeHub')}><Text style={styles.buttonText}>Recharge</Text></TouchableOpacity>
+   <Button title="Recharge" onPress={()=>navigation.navigate('RechargeHub')} style={{marginTop:14}}/>
   </>}
  </ScrollView>;
 };
-const styles=StyleSheet.create({container:{flex:1,backgroundColor:'#FFF7F8'},content:{padding:18,paddingBottom:40},title:{fontSize:26,fontWeight:'900',color:COLORS.text},heading:{fontSize:18,fontWeight:'800',color:COLORS.text,marginVertical:12},body:{color:COLORS.textSecondary,lineHeight:22,marginVertical:10},card:{backgroundColor:'white',borderRadius:22,padding:22,marginVertical:18,borderWidth:2,borderColor:'transparent'},current:{borderColor:'#2563EB'},button:{backgroundColor:COLORS.primary,minHeight:48,borderRadius:24,alignItems:'center',justifyContent:'center',marginTop:18},buttonText:{color:'white',fontWeight:'800'},link:{color:COLORS.primary,fontWeight:'800'}});
+const styles=StyleSheet.create({container:{flex:1,backgroundColor:COLORS.background},content:{paddingHorizontal:18,paddingTop:8,paddingBottom:40},hero:{alignItems:'center',padding:22,borderRadius:16,overflow:'hidden',borderWidth:1,borderColor:COLORS.border},title:{fontSize:13,fontWeight:'700',color:COLORS.textSecondary,marginBottom:8},big:{fontSize:36,fontWeight:'800',color:COLORS.text,marginTop:8},heroText:{color:COLORS.textSecondary,fontSize:13,textAlign:'center',marginTop:4},sec:{fontSize:11.5,fontWeight:'800',color:COLORS.textSecondary,letterSpacing:0.8,marginTop:22},heading:{fontSize:16,fontWeight:'800',color:COLORS.text,marginTop:12},body:{color:COLORS.textSecondary,lineHeight:20,marginTop:8,fontSize:13.5},card:{backgroundColor:COLORS.surface,borderRadius:16,padding:18,marginVertical:12,borderWidth:2,borderColor:'transparent',alignItems:'flex-start'},current:{borderColor:COLORS.primary},link:{color:COLORS.primary,fontWeight:'800',marginTop:8}});
 export default MyLevelScreen;
