@@ -1,0 +1,17 @@
+FEATURE CHECKLIST AND RELEASE ACCEPTANCE
+
+[PROPOSAL] Checklist legend: [ ] means planned and not implemented. MVP means first usable release; Paid means a later monetization gate; Later means optional expansion. This checklist tracks the new application, not whether Cherry features are confirmed.
+
+[PROPOSAL] [ ] MVP account and onboarding: verified sign-in, recovery, eligibility, privacy choice and logout; acceptance: revoked credentials fail and a returning user does not create a duplicate account. [ ] MVP profile and discovery: edit/preview, interests, visibility and filters; acceptance: hidden/blocked accounts never appear or accept contact.
+
+[PROPOSAL] [ ] MVP matching and requests: consent, expiry, cancel and busy handling; acceptance: simultaneous requests cannot bypass consent. [ ] MVP text/emoji chat: ordering, retry, offline history and notification controls; acceptance: duplicate send produces one message and reconnect restores missing history.
+
+[PROPOSAL] [ ] MVP voice and video: consent, permission denial, mute/camera/audio route, ringing/end, token renewal, reconnect and history; acceptance: no-answer is not connected, ended calls stay ended, blocked users cannot ring. [ ] MVP safety/settings: reports, block, moderation console, visibility, session control and deletion; acceptance: unauthorized cross-account access fails and deletion progress is visible.
+
+[PROPOSAL] [ ] MVP operations/accessibility: screen reader and large text, empty/error states, monitored staging, backups/restore and release rollback; acceptance: an exercised restore and rollback succeed. [ ] Paid wallet and purchases: store verification, pending recovery, ledger and refund handling; acceptance: repeated token submission credits once and concurrent spending never makes available balance negative.
+
+[PROPOSAL] [ ] Paid call charging: frozen quote, hold/cap, verified duration, pause on reconnect and final receipt; acceptance: failed/unanswered calls cost zero and duplicate end events settle once. [ ] Paid gifts: price confirmation, once-only debit and durable delivery; acceptance: a timed-out retry never spends twice.
+
+[PROPOSAL] [ ] Later image/video chat and albums: validated upload and private access. [ ] Later moments/feed: publish, like, translate and report. [ ] Later follows/likes and relationship levels: privacy and clearly defined progression. [ ] Later unlocked media: ownership, pricing and access revocation. Each requires moderation and retention tests.
+
+[PROPOSAL] [ ] Later VIP, coupons, sign-in rewards and invitations: explicit eligibility, expiry, non-stacking/stacking policy and anti-abuse tests. [ ] Later group/game rooms and banners: roles, capacity, join/leave recovery, safety and original game rules. [ ] Decision only AI/AIV-like experiences, external payment channels and creator payouts: investigate the product need and define disclosure/economy rules before scheduling. [ ] Support integrations: media cache, optional WebView, analytics/attribution, localization and animations require privacy/performance review; do not inherit every reference permission.

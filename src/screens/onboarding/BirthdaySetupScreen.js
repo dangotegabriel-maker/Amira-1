@@ -1,37 +1,48 @@
+import { useSessionGuard } from '../../hooks/useSessionGuard';
+import { useActionLock } from '../../hooks/useActionLock';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert } from "react-native";
-import { COLORS } from '../../theme/COLORS';
+import { Alert, StyleSheet, View } from 'react-native';
+import { ShieldCheck } from 'lucide-react-native';
+import { Text } from '../../components/ThemedText';
+import { Button, Card, UI } from '../../components/ui';
+import WheelPicker from '../../components/WheelPicker';
+import SetupFrame from './SetupFrame';
 import { useUser } from '../../context/UserContext';
-import { dbService } from '../../services/firebaseService';
 
-const BirthdaySetupScreen = ({ navigation }) => {
-  const [dob, setDob] = useState('');
-  const { user, setUser } = useUser();
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const daysIn = (year, month) => new Date(year, month + 1, 0).getDate();
 
-  const handleTextChange = (text) => {
-    let cleaned = text.replace(/\D/g, '');
-    let formatted = cleaned;
-    if (cleaned.length > 2) formatted = cleaned.slice(0, 2) + '/' + cleaned.slice(2);
-    if (cleaned.length > 4) formatted = formatted.slice(0, 5) + '/' + cleaned.slice(4, 8);
-    setDob(formatted);
+const calculateAge = (birthDate) => {
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const m = today.getMonth() - birthDate.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--;
+  return age;
+};
+
+const BirthdaySetupScreen = () => {
+  const current = useSessionGuard();
+  const runAction = useActionLock(current);
+  const today = new Date();
+  const maximumDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+  const newestYear = maximumDate.getFullYear();
+  const years = Array.from({ length: 103 }, (_, i) => newestYear - 102 + i);
+  const [date, setDate] = useState(maximumDate);
+  const { user, updateProfile } = useUser();
+
+  const pick = (year, month, day) => {
+    const d = Math.min(day, daysIn(year, month));
+    let next = new Date(year, month, d);
+    if (next > maximumDate) next = maximumDate;
+    setDate(next);
   };
+  const days = Array.from({ length: daysIn(date.getFullYear(), date.getMonth()) }, (_, i) => String(i + 1));
+  const age = calculateAge(date);
 
-  const calculateAge = (birthday) => {
-    const [day, month, year] = birthday.split('/').map(Number);
-    const birthDate = new Date(year, month - 1, day);
-    const today = new Date();
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const m = today.getMonth() - birthDate.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    return age;
-  };
+  const handleContinue = () => runAction('save', async () => {
+    const age = calculateAge(date);
 
-  const handleContinue = async () => {
-    const age = calculateAge(dob);
-
-    if (isNaN(age) || age < 0 || age > 120) {
+    if (!(date instanceof Date) || Number.isNaN(date.getTime()) || date > today || age > 120) {
       Alert.alert("Invalid Date", "Please enter a valid birthdate.");
       return;
     }
@@ -43,51 +54,33 @@ const BirthdaySetupScreen = ({ navigation }) => {
 
     try {
       if (user?.uid) {
-        await dbService.updateUserProfile(user.uid, { dob, age });
-        setUser({ ...user, dob, age });
+        const dob = date.toISOString().slice(0, 10);
+        await updateProfile({ dob, age });
       }
-      navigation.navigate('GenderSetup');
     } catch (error) {
-      Alert.alert("Error", "Failed to save birthdate. Please try again.");
+      if (current()) Alert.alert("Error", "Failed to save birthdate. Please try again.");
     }
-  };
+  });
 
-  const isComplete = dob.length === 10;
-
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>When's your birthday?</Text>
-      <Text style={styles.subtitle}>Your age will be public</Text>
-
-      <TextInput
-        style={styles.input}
-        placeholder="DD/MM/YYYY"
-        keyboardType="numeric"
-        maxLength={10}
-        value={dob}
-        onChangeText={handleTextChange}
-        autoFocus
-      />
-
-      <TouchableOpacity
-        style={[styles.button, !isComplete && styles.buttonDisabled]}
-        onPress={handleContinue}
-        disabled={!isComplete}
-      >
-        <Text style={styles.buttonText}>Continue</Text>
-      </TouchableOpacity>
+  return <SetupFrame step={2} title="When's your birthday?" lead="Amira is for adults 18 and over. Only your age is shown."
+    footer={<Button title="Continue" onPress={handleContinue} />}>
+    <View style={styles.wheels}>
+      <WheelPicker accessibilityLabel="Day" items={days} index={date.getDate() - 1} onChange={(i) => pick(date.getFullYear(), date.getMonth(), i + 1)} />
+      <WheelPicker accessibilityLabel="Month" items={MONTHS} index={date.getMonth()} onChange={(i) => pick(date.getFullYear(), i, date.getDate())} />
+      <WheelPicker accessibilityLabel="Year" items={years.map(String)} index={years.indexOf(date.getFullYear())} onChange={(i) => pick(years[i], date.getMonth(), date.getDate())} />
     </View>
-  );
+    <Card style={styles.age}>
+      <ShieldCheck color="#22C55E" size={20} />
+      <View style={{ flex: 1 }}><Text style={styles.ageTitle}>You're {age}</Text><Text style={styles.ageSub}>Your profile shows {age}, never your birth date.</Text></View>
+    </Card>
+  </SetupFrame>;
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background, padding: 20, paddingTop: 100 },
-  title: { fontSize: 32, fontWeight: 'bold', marginBottom: 10 },
-  subtitle: { fontSize: 16, color: COLORS.textSecondary, marginBottom: 40 },
-  input: { fontSize: 24, borderBottomWidth: 2, borderBottomColor: COLORS.primary, paddingBottom: 10, letterSpacing: 2 },
-  button: { backgroundColor: COLORS.primary, padding: 16, borderRadius: 30, alignItems: 'center', marginTop: 40 },
-  buttonDisabled: { backgroundColor: COLORS.border },
-  buttonText: { color: COLORS.white, fontSize: 18, fontWeight: 'bold' },
+  wheels: { flexDirection: 'row', gap: 8, marginTop: 4, backgroundColor: UI.sf, borderWidth: 1, borderColor: UI.line, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 8 },
+  age: { flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 14 },
+  ageTitle: { color: UI.ink, fontWeight: '800', fontSize: 14 },
+  ageSub: { color: UI.mute, fontSize: 12, marginTop: 2 },
 });
 
 export default BirthdaySetupScreen;

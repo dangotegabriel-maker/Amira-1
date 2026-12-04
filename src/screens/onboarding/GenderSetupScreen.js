@@ -1,15 +1,22 @@
+import { useSessionGuard } from '../../hooks/useSessionGuard';
+import { useActionLock } from '../../hooks/useActionLock';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
-import { COLORS } from '../../theme/COLORS';
-import { dbService } from '../../services/firebaseService';
+import { Alert } from 'react-native';
+import { User, Users } from 'lucide-react-native';
+import { Button, FadeIn, Option } from '../../components/ui';
+import SetupFrame from './SetupFrame';
 import { useUser } from '../../context/UserContext';
 
-const GenderSetupScreen = ({ navigation }) => {
+const CHOICES = [['Man', User], ['Woman', User], ['Other', Users]];
+
+const GenderSetupScreen = () => {
+  const current = useSessionGuard();
+  const runAction = useActionLock(current);
   const [gender, setGender] = useState(null);
   const [loading, setLoading] = useState(false);
-  const { user, refreshUser } = useUser();
+  const { user, updateProfile } = useUser();
 
-  const handleContinue = async () => {
+  const handleContinue = () => runAction('save', async () => {
     // Safety check: Valid selection must exist
     if (!gender) {
       Alert.alert("Selection Required", "Please select your gender to continue.");
@@ -23,59 +30,24 @@ const GenderSetupScreen = ({ navigation }) => {
 
     setLoading(true);
     try {
-      const g = gender === 'Woman' ? 'female' : 'male';
+      const genderValues = { Woman: 'female', Man: 'male', Other: 'other' };
+      const g = genderValues[gender];
 
-      // Final update call: Set isProfileComplete to true
-      await dbService.updateUserProfile(user.uid, {
+      await updateProfile({
         gender: g,
-        isProfileComplete: true
       });
-
-      await refreshUser();
 
       // Close the loop: RootNavigator will now grant access to Home
     } catch (e) {
-      Alert.alert("Update Failed", "Failed to save gender preference. Please try again.");
+      if (current()) Alert.alert("Update Failed", "Failed to save gender preference. Please try again.");
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
-  };
+  });
 
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>I am a</Text>
-      <View style={styles.options}>
-        {['Woman', 'Man', 'Other'].map((g) => (
-          <TouchableOpacity
-            key={g}
-            style={[styles.option, gender === g && styles.optionSelected]}
-            onPress={() => setGender(g)}
-            disabled={loading}
-          >
-            <Text style={[styles.optionText, gender === g && styles.optionTextSelected]}>{g}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      <TouchableOpacity
-        style={[styles.button, (!gender || loading) && styles.buttonDisabled]}
-        onPress={handleContinue}
-        disabled={!gender || loading}
-      >
-        {loading ? <ActivityIndicator color="white" /> : <Text style={styles.buttonText}>Finish</Text>}
-      </TouchableOpacity>
-    </View>
-  );
+  return <SetupFrame step={3} title="I am a…" lead="This helps us show you the right people."
+    footer={<Button title="Continue" onPress={handleContinue} disabled={!gender} loading={loading} />}>
+    {CHOICES.map(([g, icon], i) => <FadeIn key={g} index={i}><Option icon={icon} title={g} selected={gender === g} onPress={() => !loading && setGender(g)} /></FadeIn>)}
+  </SetupFrame>;
 };
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background, padding: 20, paddingTop: 80 },
-  title: { fontSize: 32, fontWeight: 'bold', marginBottom: 30 },
-  options: { marginBottom: 40 },
-  option: { padding: 16, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, marginBottom: 10, alignItems: 'center' },
-  optionSelected: { borderColor: COLORS.primary, backgroundColor: COLORS.primary + '10' },
-  optionText: { fontSize: 18, color: COLORS.textSecondary },
-  optionTextSelected: { color: COLORS.primary, fontWeight: 'bold' },
-  button: { backgroundColor: COLORS.primary, padding: 16, borderRadius: 30, alignItems: 'center' },
-  buttonDisabled: { backgroundColor: COLORS.border },
-  buttonText: { color: COLORS.white, fontSize: 18, fontWeight: 'bold' },
-});
 export default GenderSetupScreen;

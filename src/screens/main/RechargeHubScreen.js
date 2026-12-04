@@ -1,232 +1,162 @@
-// src/screens/main/RechargeHubScreen.js
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, SafeAreaView, ActivityIndicator } from "react-native";
+import { useSessionGuard } from '../../hooks/useSessionGuard';
+import { useActionLock } from '../../hooks/useActionLock';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { AppHeader, Button, Card, FadeIn, IconTile, Pressy, Screen, SectionLabel } from '../../components/ui';
+import { Text } from '../../components/ThemedText';
+import * as WebBrowser from 'expo-web-browser';
+import { Coins, ShieldCheck, Smartphone, CreditCard, Gift } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
-import { Coins, ChevronLeft, TrendingUp, Zap, Trophy, Crown } from 'lucide-react-native';
-import { ledgerService } from '../../services/ledgerService';
-import { useIsFocused } from '@react-navigation/native';
+import { creditWalletService } from '../../services/creditWalletService';
+import { paystackCheckoutEnabled } from '../../utils/paymentsConfig';
+import { formatPrice } from '../../utils/formatPrice';
+import FlashSaleBanner from '../../components/FlashSaleBanner';
 
-const BUNDLES = [
-  {
-    id: 'starter',
-    name: 'Starter Pack',
-    coins: 100,
-    price: '$0.99',
-    icon: <Coins color="#FFD700" size={32} />,
-    description: 'Low friction entry'
-  },
-  {
-    id: 'popular',
-    name: 'Popular Pack',
-    coins: 500,
-    price: '$4.49',
-    icon: <TrendingUp color="#FFD700" size={40} />,
-    bonus: '10% Bonus',
-    description: 'Most popular choice'
-  },
-  {
-    id: 'pro',
-    name: 'Pro Pack',
-    coins: 1200,
-    price: '$9.99',
-    icon: <Zap color="#FFD700" size={48} />,
-    bonus: '20% Bonus',
-    description: 'Best for power users'
-  },
-  {
-    id: 'whale',
-    name: 'Whale Pack',
-    coins: 6500,
-    price: '$49.99',
-    icon: <Crown color="#FFD700" size={60} />,
-    bonus: 'Best Value',
-    description: 'Highest value bundle'
-  },
-];
 
-const RechargeHubScreen = ({ navigation, route }) => {
-  const [balance, setBalance] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const isFocused = useIsFocused();
 
+const notPaidYet = (error) => /verif|not.*success|Provider did not/i.test(error?.message || '');
+
+const RechargeHubScreen = ({ navigation }) => {
+  const current = useSessionGuard();
+  const runAction = useActionLock(current);
+  const enabled = paystackCheckoutEnabled();
+  const [wallet, setWallet] = useState(null);
+  const [error, setError] = useState('');
+  const [packages, setPackages] = useState(null);
+  const [packagesError, setPackagesError] = useState(false);
+  const [firstRecharge, setFirstRecharge] = useState(null);
+  const [flashSale, setFlashSale] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [pending, setPending] = useState(null);
+  const [selected, setSelected] = useState(null);
+
+  const loadWallet = useCallback(() => {
+    setError('');
+    creditWalletService.getWallet().then((value) => { if (current()) setWallet(value); }).catch(() => { if (current()) setError('Balance unavailable.'); });
+  }, [current]);
+  useEffect(() => { loadWallet(); }, [loadWallet]);
   useEffect(() => {
-    if (isFocused) {
-      loadBalance();
+    if (!enabled || !creditWalletService.listPackages) return;
+    setPackagesError(false);
+    creditWalletService.listPackages().then((value) => {
+      if (!current()) return;
+      setPackages(Array.isArray(value?.packages) ? value.packages : []);
+      setFirstRecharge(value?.firstRecharge?.eligible ? value.firstRecharge : null);
+      setFlashSale(value?.flashSale?.endsAtMs > Date.now() ? value.flashSale : null);
+    })
+      .catch(() => { if (current()) setPackagesError(true); });
+  }, [current, enabled]);
 
-      // Handle return from payment screen
-      if (route.params?.paymentStatus === 'success') {
-        const { coins, bundleId } = route.params;
-        ledgerService.buyCoins(coins, bundleId).then(() => {
-           loadBalance();
-           Alert.alert("Success", "Payment confirmed! Coins added.");
-           // Clear params to avoid multiple alerts
-           navigation.setParams({ paymentStatus: null, coins: null, bundleId: null });
-        });
-      } else if (route.params?.paymentStatus === 'failed') {
-        Alert.alert("Payment Failed", "Transaction was unsuccessful. Please try again.");
-        navigation.setParams({ paymentStatus: null });
-      }
-    }
-  }, [isFocused, route.params]);
-
-  const loadBalance = async () => {
-    const b = await ledgerService.getBalance();
-    setBalance(b);
-  };
-
-  const handlePurchase = async (bundle) => {
-    setLoading(true);
+  const confirm = (reference) => runAction(`verify:${reference}`, async () => {
+    setBusy(reference);
     try {
-      // MOCK BACKEND CALL: In production, call your server to initialize transaction
-      // This returns a Paystack Checkout URL
-      // Mocking a successful init response
-      setTimeout(() => {
-        setLoading(false);
-        navigation.navigate('PaymentMethod', {
-          bundleId: bundle.id,
-          coins: bundle.coins,
-          amount: bundle.price
-        });
-      }, 1000);
+      const result = await creditWalletService.verifyRecharge(reference);
+      if (!current()) return;
+      setPending(null);
+      const bonusNote = firstRecharge && !result.idempotent ? ' Your first top-up bonus will be added in a moment.' : '';
+      setFirstRecharge(null);
+      setWallet((value) => ({ ...(value || {}), totalCredits: result.totalCredits }));
+      Alert.alert('Credits added', `${Number(result.creditedCredits).toLocaleString()} Credits are now in your wallet.${bonusNote}`);
+    } catch (e) {
+      if (!current()) return;
+      Alert.alert(notPaidYet(e) ? 'Payment not finished' : 'Could not confirm payment', notPaidYet(e)
+        ? 'We have not received this payment yet. If you paid, tap Check payment again in a moment.'
+        : e?.message || 'Please try again.');
+    } finally { if (current()) setBusy(''); }
+  });
 
-    } catch (error) {
-      setLoading(false);
-      Alert.alert("Error", "Could not initiate payment. Please check your connection.");
-    }
-  };
+  const buy = (item) => runAction(`buy:${item.id}`, async () => {
+    setBusy(item.id);
+    try {
+      const attempt = await creditWalletService.initializeRecharge(item.id);
+      if (!current()) return;
+      if (!attempt?.checkoutUrl) throw new Error('Payment checkout could not be started.');
+      setPending({ reference: attempt.reference, item });
+      await WebBrowser.openBrowserAsync(attempt.checkoutUrl);
+      if (!current()) return;
+      setBusy('');
+      await confirm(attempt.reference);
+    } catch (e) {
+      if (current()) Alert.alert('Payment not started', e?.message || 'Please try again.');
+    } finally { if (current()) setBusy(''); }
+  });
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <ChevronLeft color={COLORS.text} size={28} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Recharge Hub</Text>
-        <View style={{ width: 40 }} />
-      </View>
+  const chosen = packages?.find((item) => item.id === selected) || packages?.[0] || null;
+  const payBar = enabled && chosen ? <>
+    <Button title={`Pay ${formatPrice(chosen.amountMinor, chosen.currency)} · get ${Number(chosen.credits).toLocaleString()} Credits`} accessibilityLabel={`Buy ${chosen.label} for ${formatPrice(chosen.amountMinor, chosen.currency)}`}
+      loading={busy === chosen.id} disabled={Boolean(busy)} onPress={() => buy(chosen)} />
+    <View style={styles.secure}><ShieldCheck color={COLORS.textSecondary} size={14} /><Text style={styles.secureText}>Secured by Paystack</Text></View>
+  </> : null;
 
-      <View style={styles.balanceCard}>
-        <Text style={styles.balanceLabel}>Current Balance</Text>
-        <View style={styles.balanceValueContainer}>
-          <Coins color="#FFD700" size={24} />
-          <Text style={styles.balanceValue}>{balance}</Text>
+  return <View style={styles.container}>
+    <AppHeader title="Top up" onBack={() => navigation.goBack()} />
+    <Screen footer={payBar}>
+      <FadeIn style={styles.card}>
+        <Text style={styles.label}>Available Credits</Text>
+        <View style={styles.valueRow}><Coins color="#FFB547" size={24} />{!wallet && !error ? <ActivityIndicator color={COLORS.primary} /> : <Text style={styles.value}>{wallet?.totalCredits?.toLocaleString() || '—'}</Text>}</View>
+        {error ? <Pressy onPress={loadWallet}><Text style={styles.error}>{error} Tap to retry.</Text></Pressy> : null}
+      </FadeIn>
+      {!enabled ? <Card style={{ marginTop: 14 }}>
+        <Text style={styles.noticeTitle}>Recharge is not available yet</Text>
+        <Text style={styles.noticeText}>Credit packages and secure payment verification are being prepared. No payment can be started from this version.</Text>
+      </Card> : <>
+        {pending ? <View style={styles.pending}>
+          <Text style={styles.pendingText}>Waiting for your {pending.item.label} payment.</Text>
+          <Button small variant="gold" title="Check payment" accessibilityLabel="Check payment" loading={busy === pending.reference} disabled={Boolean(busy)} onPress={() => confirm(pending.reference)} style={{ paddingHorizontal: 14 }} />
+        </View> : null}
+        {flashSale ? <FlashSaleBanner sale={flashSale} style={{ marginTop: 14 }} /> : null}
+        {firstRecharge ? <View style={styles.offer}>
+          <IconTile icon={Gift} size={38} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.offerTitle}>First top-up bonus: +{firstRecharge.bonusPercent}%</Text>
+            <Text style={styles.offerText}>Your first purchase adds {firstRecharge.bonusPercent}% extra bonus Credits, up to {Number(firstRecharge.maxBonusCredits).toLocaleString()}.</Text>
+          </View>
+        </View> : null}
+        <SectionLabel>Choose a package</SectionLabel>
+        {packagesError ? <Text style={styles.noticeText}>Packages could not be loaded. Go back and open Recharge again.</Text>
+          : !packages ? <ActivityIndicator style={{ marginTop: 20 }} color={COLORS.primary} />
+          : <View style={styles.grid}>{packages.map((item, index) => { const on = chosen?.id === item.id; return <FadeIn key={item.id} index={index} style={styles.cell}><Pressy accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`Select ${item.label}, ${formatPrice(item.amountMinor, item.currency)}`} disabled={Boolean(busy)} onPress={() => setSelected(item.id)} style={[styles.package, on && styles.packageOn]}>
+            {item.bonusPercent ? <View style={styles.badge}><Text style={styles.badgeText}>+{item.bonusPercent}% extra</Text></View> : null}
+            <Coins color="#FFB547" size={22} />
+            <Text style={styles.packageCredits}>{Number(item.credits).toLocaleString()}</Text>
+            <Text style={styles.packageLabel}>{formatPrice(item.amountMinor, item.currency)}</Text>
+          </Pressy></FadeIn>; })}</View>}
+        <View style={styles.methods}>
+          <View style={styles.method}><Smartphone color={COLORS.text} size={16} /><Text style={styles.methodText}>Mobile money</Text></View>
+          <View style={styles.method}><CreditCard color={COLORS.text} size={16} /><Text style={styles.methodText}>Visa and Mastercard</Text></View>
         </View>
-      </View>
-
-      {loading && (
-        <View style={styles.globalLoading}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Connecting to Payment Gateway...</Text>
-        </View>
-      )}
-
-      <FlatList
-        data={BUNDLES}
-        keyExtractor={item => item.id}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.bundleCard}
-            onPress={() => handlePurchase(item)}
-          >
-            <View style={styles.bundleIconContainer}>
-              {item.icon}
-            </View>
-            <View style={styles.bundleInfo}>
-              <View style={styles.bundleHeader}>
-                <Text style={styles.bundleName}>{item.name}</Text>
-                {item.bonus && (
-                  <View style={styles.bonusBadge}>
-                    <Text style={styles.bonusText}>{item.bonus}</Text>
-                  </View>
-                )}
-              </View>
-              <Text style={styles.bundleCoins}>{item.coins} Coins</Text>
-              <Text style={styles.bundleDesc}>{item.description}</Text>
-            </View>
-            <View style={styles.priceBadge}>
-              <Text style={styles.priceText}>{item.price}</Text>
-            </View>
-          </TouchableOpacity>
-        )}
-        contentContainerStyle={styles.listContent}
-      />
-    </SafeAreaView>
-  );
+        <Text style={styles.fine}>You pick mobile money or card on the secure Paystack page. Credits are added after your payment is confirmed. Credits are not cash and cannot be withdrawn.</Text>
+      </>}
+    </Screen>
+  </View>;
 };
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F0F2F5' },
-  header: {
-    height: 60,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 15,
-    backgroundColor: COLORS.white
-  },
-  backButton: { padding: 5 },
-  headerTitle: { fontSize: 18, fontWeight: 'bold' },
-  balanceCard: {
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    paddingVertical: 30,
-    marginHorizontal: 15,
-    marginTop: 15,
-    borderRadius: 20,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-  },
-  balanceLabel: { color: COLORS.textSecondary, fontSize: 14, textTransform: 'uppercase', letterSpacing: 1 },
-  balanceValueContainer: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
-  balanceValue: { fontSize: 32, fontWeight: 'bold', marginLeft: 10 },
-  listContent: { padding: 15 },
-  bundleCard: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.white,
-    marginBottom: 15,
-    borderRadius: 15,
-    padding: 15,
-    alignItems: 'center',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-  },
-  bundleIconContainer: { width: 70, alignItems: 'center', justifyContent: 'center' },
-  bundleInfo: { flex: 1, marginLeft: 15 },
-  bundleHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
-  bundleName: { fontSize: 16, fontWeight: 'bold' },
-  bonusBadge: { backgroundColor: '#E1F5FE', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5, marginLeft: 8 },
-  bonusText: { color: '#0288D1', fontSize: 10, fontWeight: 'bold' },
-  bundleCoins: { fontSize: 18, fontWeight: '800', color: COLORS.primary, marginBottom: 2 },
-  bundleDesc: { fontSize: 12, color: COLORS.textSecondary },
-  priceBadge: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10
-  },
-  priceText: { color: COLORS.white, fontWeight: 'bold' },
-  globalLoading: {
-    padding: 20,
-    alignItems: 'center',
-    backgroundColor: '#FFFBE6',
-    marginHorizontal: 15,
-    marginTop: 15,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#FFE58F'
-  },
-  loadingText: {
-    marginTop: 8,
-    color: '#856404',
-    fontSize: 14,
-    fontWeight: '500'
-  }
+  container: { flex: 1, backgroundColor: COLORS.background },
+  card: { alignItems: 'center', padding: 18, borderRadius: 16, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
+  label: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
+  valueRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  value: { fontSize: 30, fontWeight: '800', color: COLORS.text },
+  error: { color: COLORS.primary, marginTop: 8 },
+  noticeTitle: { fontSize: 17, fontWeight: '800', color: COLORS.text },
+  noticeText: { color: COLORS.textSecondary, lineHeight: 20, marginTop: 6 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
+  cell: { width: '33.333%', padding: 4 },
+  package: { backgroundColor: COLORS.surface, borderRadius: 16, paddingTop: 22, paddingBottom: 12, alignItems: 'center', borderWidth: 2, borderColor: 'transparent' },
+  packageOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primarySoft },
+  packageCredits: { fontSize: 19, fontWeight: '800', color: COLORS.text, marginTop: 6 },
+  packageLabel: { fontSize: 12.5, color: COLORS.textSecondary, fontWeight: '600', marginTop: 2 },
+  badge: { position: 'absolute', top: 0, right: 0, backgroundColor: COLORS.primary, borderTopRightRadius: 14, borderBottomLeftRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
+  badgeText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' },
+  offer: { marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: COLORS.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  offerTitle: { color: COLORS.text, fontWeight: '800', fontSize: 14.5 },
+  offerText: { color: COLORS.textSecondary, fontSize: 12.5, lineHeight: 18, marginTop: 2 },
+  pending: { marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,181,71,0.12)', flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pendingText: { flex: 1, color: '#FFB547', fontSize: 13, lineHeight: 18 },
+  methods: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  method: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 14, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
+  methodText: { color: COLORS.text, fontSize: 13, fontWeight: '600' },
+  fine: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 17, marginTop: 12 },
+  secure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 8 },
+  secureText: { color: COLORS.textSecondary, fontSize: 12 },
 });
-
 export default RechargeHubScreen;

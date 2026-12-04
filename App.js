@@ -1,30 +1,45 @@
 import 'react-native-gesture-handler';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { NAVIGATION_THEME } from './src/theme/navigationTheme';
 import RootNavigator from './src/navigation/RootNavigator';
-import { GiftingProvider } from './src/context/GiftingContext';
-import { UserProvider } from './src/context/UserContext';
+import { UserProvider, useUser } from './src/context/UserContext';
+import { presenceService } from './src/services/presenceService';
 import FreeNowBanner from './src/components/FreeNowBanner';
+import SplashScreen from './src/screens/onboarding/SplashScreen';
+import { useAppFonts } from './src/theme/fonts';
 
 const AppContent = () => {
+  console.log('BOOT: AppContent rendered');
+  const { user, loading, authenticatedSession } = useUser();
+  const [splashReady, setSplashReady] = React.useState(false);
+  const fontsLoaded = useAppFonts();
+  useEffect(() => {
+    const timer = setTimeout(() => setSplashReady(true), 1100);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => user?.uid ? presenceService.start(authenticatedSession) : undefined, [user?.uid, authenticatedSession]);
+  if (loading || !splashReady || !fontsLoaded) return <SplashScreen />;
   return (
     <>
       <RootNavigator />
       <FreeNowBanner />
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
     </>
   );
 };
 
 export default function App() {
+  console.log('BOOT: App rendered');
   return (
-    <UserProvider>
-      <GiftingProvider>
-        <NavigationContainer>
-           <AppContent />
+    <SafeAreaProvider>
+      <UserProvider>
+        <NavigationContainer theme={NAVIGATION_THEME}>
+          <AppContent />
         </NavigationContainer>
-      </GiftingProvider>
-    </UserProvider>
+      </UserProvider>
+    </SafeAreaProvider>
   );
 }

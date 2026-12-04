@@ -1,199 +1,82 @@
-import React, { useState, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, FlatList } from "react-native";
+﻿import { useIsFocused } from '@react-navigation/native';
+import { useSessionGuard } from '../../hooks/useSessionGuard';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
+import { Bell, Heart, MessageCircle, Users, Video } from 'lucide-react-native';
+import { Avatar, ChipBar, IconTile, Pressy, Row, useInsets } from '../../components/ui';
 import { COLORS } from '../../theme/COLORS';
-import { Search, UserPlus } from 'lucide-react-native';
-import { moderationService } from '../../services/moderationService';
-import VIPBadge from '../../components/VIPBadge';
-import GlowAvatar from '../../components/GlowAvatar';
-import NudgeInbox from '../../components/NudgeInbox';
+import { useUser } from '../../context/UserContext';
+import { isApprovedHost } from '../../models/userModel';
+import { messagingService } from '../../services/messagingService';
+import { presenceService } from '../../services/presenceService';
+import { noticeService } from '../../services/noticeService';
+import { callHistoryService } from '../../services/callHistoryService';
+import { publicIdentityService } from '../../services/publicIdentityService';
+import { isConversationUnreplied, toDate } from '../../utils/socialDomain';
+import {formatCallHistoryTime,normalizeCallHistoryRecords} from '../../utils/callHistory';
+import { conversationPrefsService } from '../../services/conversationPrefsService';
+import { messageTimeMs, normalizePrefs, sortInbox } from '../../utils/conversationPrefs';
 
-const { width } = Dimensions.get('window');
-
-const TABS = ['Active', 'Unreplied', 'Calls', 'Notices', 'Contacts'];
-
-const MessageHomeScreen = ({ navigation }) => {
-  const [activeTab, setActiveTab] = useState(0);
-  const scrollRef = useRef(null);
-
-  const handleTabPress = (index) => {
-    setActiveTab(index);
-    scrollRef.current?.scrollTo({ x: index * width, animated: true });
-  };
-
-  const handleScroll = (event) => {
-    const scrollOffset = event.nativeEvent.contentOffset.x;
-    const index = Math.round(scrollOffset / width);
-    setActiveTab(index);
-  };
-
-  // Mock Data
-  const contactsData = [
-    { id: '1', name: 'Jessica', depth: 'Inner Circle', lastSeen: '2m ago', totalSpent: 6000, isRankOne: true, isOnline: true },
-    { id: '2', name: 'Mark', depth: 'Friends', lastSeen: '1h ago', totalSpent: 1200, isOnline: false },
-    { id: '3', name: 'Sarah', depth: 'Inner Circle', lastSeen: 'Now', totalSpent: 500, isOnline: true },
-    { id: '4', name: 'David', depth: 'Friends', lastSeen: '3h ago', totalSpent: 0, isOnline: false },
-  ];
-
-  const activeChatsData = [
-    { id: '1', name: 'Jessica', msg: 'Hey!', time: '10:30 AM', userId: '1', totalSpent: 6000, isRankOne: true, isOnline: true }
-  ];
-
-  const [contactFilter, setContactFilter] = useState('All');
-
-  // Filter out blocked users
-  const filteredContacts = contactsData.filter(c =>
-    !moderationService.isBlocked('current_user_id', c.id) &&
-    (contactFilter === 'All' || c.depth === contactFilter)
-  );
-
-  const filteredActiveChats = activeChatsData.filter(c =>
-    !moderationService.isBlocked('current_user_id', c.userId)
-  );
-
-  const renderActive = () => (
-    <View style={styles.page}>
-      <FlatList
-        data={filteredActiveChats}
-        keyExtractor={item => item.id}
-        ListHeaderComponent={<NudgeInbox navigation={navigation} />}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.listItem}
-            onPress={() => navigation.navigate('ChatDetail', { name: item.name, userId: item.userId, totalSpent: item.totalSpent })}
-          >
-            <GlowAvatar size={50} isRankOne={item.isRankOne} isOnline={item.isOnline} />
-            <View style={styles.itemContent}>
-              <View style={styles.itemHeader}>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={styles.itemName}>{item.name}</Text>
-                  <VIPBadge totalSpent={item.totalSpent} />
-                </View>
-                <Text style={styles.itemTime}>{item.time}</Text>
-              </View>
-              <Text style={styles.itemSubtext}>{item.msg}</Text>
-            </View>
-          </TouchableOpacity>
-        )}
-      />
-    </View>
-  );
-
-  const renderContacts = () => (
-    <View style={styles.page}>
-      <View style={styles.filterBar}>
-        {['All', 'Inner Circle', 'Friends'].map(f => (
-          <TouchableOpacity
-            key={f}
-            style={[styles.filterChip, contactFilter === f && styles.filterChipActive]}
-            onPress={() => setContactFilter(f)}
-          >
-            <Text style={[styles.filterText, contactFilter === f && styles.filterTextActive]}>{f}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      <FlatList
-        data={filteredContacts}
-        keyExtractor={item => item.id}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.listItem}
-            onPress={() => navigation.navigate('UserProfile', { userId: item.id, name: item.name, totalSpent: item.totalSpent, isOnline: item.isOnline, isRankOne: item.isRankOne })}
-          >
-            <GlowAvatar size={50} isRankOne={item.isRankOne} isOnline={item.isOnline} />
-            <View style={styles.itemContent}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={styles.itemName}>{item.name}</Text>
-                <VIPBadge totalSpent={item.totalSpent} />
-              </View>
-              <Text style={styles.itemSubtext}>{item.depth} • {item.lastSeen}</Text>
-            </View>
-            <TouchableOpacity style={styles.chatIcon} onPress={() => navigation.navigate('ChatDetail', { name: item.name, userId: item.id, totalSpent: item.totalSpent })}>
-               <UserPlus size={20} color={COLORS.primary} />
-            </TouchableOpacity>
-          </TouchableOpacity>
-        )}
-      />
-    </View>
-  );
-
-  return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Messages</Text>
-        <TouchableOpacity>
-          <Search color={COLORS.text} size={24} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.tabBar}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {TABS.map((tab, index) => (
-            <TouchableOpacity
-              key={tab}
-              style={[styles.tab, activeTab === index && styles.activeTab]}
-              onPress={() => handleTabPress(index)}
-            >
-              <Text style={[styles.tabText, activeTab === index && styles.activeTabText]}>{tab}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-
-      <ScrollView
-        ref={scrollRef}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={handleScroll}
-      >
-        {renderActive()}
-        <View style={styles.page}><Text style={styles.emptyText}>No unreplied messages</Text></View>
-        <View style={styles.page}><Text style={styles.emptyText}>No recent calls</Text></View>
-        <View style={styles.page}><Text style={styles.emptyText}>No new notices</Text></View>
-        {renderContacts()}
-      </ScrollView>
-    </View>
-  );
-};
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.white },
-  header: {
-    height: 100,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingBottom: 15,
-    paddingHorizontal: 20
-  },
-  title: { fontSize: 28, fontWeight: 'bold' },
-  tabBar: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
-    paddingHorizontal: 10
-  },
-  tab: {
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    marginHorizontal: 5
-  },
-  activeTab: { borderBottomWidth: 2, borderBottomColor: COLORS.primary },
-  tabText: { fontSize: 16, color: COLORS.textSecondary },
-  activeTabText: { color: COLORS.primary, fontWeight: 'bold' },
-  page: { width: width, flex: 1 },
-  emptyText: { textAlign: 'center', marginTop: 100, color: COLORS.textSecondary, fontSize: 16 },
-  listItem: { flexDirection: 'row', padding: 15, borderBottomWidth: 1, borderBottomColor: '#F0F0F0', alignItems: 'center' },
-  itemContent: { flex: 1, marginLeft: 15 },
-  itemHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
-  itemName: { fontSize: 17, fontWeight: 'bold' },
-  itemTime: { color: COLORS.textSecondary, fontSize: 13 },
-  itemSubtext: { color: COLORS.textSecondary, fontSize: 15 },
-  filterBar: { flexDirection: 'row', padding: 15, backgroundColor: '#F9F9F9', borderBottomWidth: 1, borderBottomColor: '#F0F0F0' },
-  filterChip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, marginRight: 12, backgroundColor: '#E9E9EB', borderWidth: 1, borderColor: '#DDD' },
-  filterChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  filterText: { color: '#666', fontSize: 14, fontWeight: '500' },
-  filterTextActive: { color: COLORS.white, fontWeight: 'bold' },
-  chatIcon: { padding: 8 }
-});
-
-export default MessageHomeScreen;
+const NO_PREFS=Object.freeze({});
+const TABS=['All','Online','Unreplied','Calls','Notices'];
+const relative=(value)=>{const date=toDate(value);if(!date)return '';const seconds=Math.max(0,(Date.now()-date.getTime())/1000);if(seconds<60)return 'Now';if(seconds<3600)return `${Math.floor(seconds/60)}m`;if(seconds<86400)return `${Math.floor(seconds/3600)}h`;return `${Math.floor(seconds/86400)}d`;};
+const MessageHomeScreen=({navigation, route})=>{const{user}=useUser();const insets=useInsets();const focused=useIsFocused();const current=useSessionGuard('',focused);const[active,setActive]=useState('All');const[conversationRecord,setConversationRecord]=useState(null);const[presence,setPresence]=useState({});const[noticeRecord,setNoticeRecord]=useState(null);const[callRecord,setCallRecord]=useState(null);const[loading,setLoading]=useState(true);
+const conversations=conversationRecord?.ownerUid===user.uid ? conversationRecord.items : [];
+const notices=noticeRecord?.ownerUid===user.uid ? noticeRecord.items : [];
+const setConversations=items=>setConversationRecord({ownerUid:user.uid,items});
+const setNotices=items=>setNoticeRecord({ownerUid:user.uid,items});
+const calls = callRecord?.ownerUid===user.uid ? callRecord.items : [];
+const setCalls = value=>setCallRecord(current=>({ownerUid:user.uid,items:typeof value==='function'?value(current?.ownerUid===user.uid?current.items:[]):value}));
+const callsRequest=useRef(0), moreLock=useRef(false);
+const [callsLoading,setCallsLoading]=useState(true);
+const [callsError,setCallsError]=useState('');
+const [callsLoadMoreError,setCallsLoadMoreError]=useState('');
+const [callsVersion,setCallsVersion]=useState(0);
+const [callsCursor,setCallsCursor]=useState(null);
+const [callsHasMore,setCallsHasMore]=useState(false);
+const [callsLoadingMore,setCallsLoadingMore]=useState(false);
+const [inboxError,setInboxError]=useState('');
+const [noticesError,setNoticesError]=useState('');
+const [noticesLoading,setNoticesLoading]=useState(true);
+const [inboxVersion,setInboxVersion]=useState(0);
+const [noticesVersion,setNoticesVersion]=useState(0);
+const [prefsRecord,setPrefsRecord]=useState(null);
+const prefsById=prefsRecord?.ownerUid===user.uid?prefsRecord.items:NO_PREFS;
+useEffect(()=>{if(!current())return undefined;let alive=true;const stop=conversationPrefsService.subscribeAll(items=>{if(alive&&current())setPrefsRecord({ownerUid:user.uid,items});},()=>{});return ()=>{alive=false;stop();};},[user.uid,current]);
+const tabs = isApprovedHost(user) ? TABS.filter((tab) => tab !== 'Calls') : TABS;
+// Consume the Activity shortcut so it works again after selecting another filter.
+useEffect(() => {
+  if (route.params?.view === 'Calls') {
+    setActive('Calls');
+    navigation.setParams({ view: undefined });
+  }
+}, [route.params?.view, navigation]);
+useEffect(()=>{if(!current())return undefined;let alive=true;setConversations([]);setPresence({});setLoading(true);setInboxError('');
+let version=0;const stop=messagingService.subscribeInbox(async(items)=>{const request=++version;if(!alive||!current())return;setConversations(items);setLoading(false);setInboxError('');const others=items.map(item=>item.participantIds.find(id=>id!==user.uid)).filter(Boolean);const states=await Promise.all(others.map(async uid=>[uid,await presenceService.get(uid).catch(()=>null)]));if(alive&&current()&&request===version)setPresence(Object.fromEntries(states));},()=>{if(alive&&current()){version++;setLoading(false);setInboxError('Conversation updates are unavailable.');}});
+return ()=>{alive=false;stop();};},[user.uid,current,inboxVersion]);
+useEffect(()=>{if(!current())return undefined;let alive=true;setNotices([]);setNoticesLoading(true);setNoticesError('');const stop=noticeService.subscribe(items=>{if(alive&&current()){setNotices(items);setNoticesLoading(false);setNoticesError('');}},()=>{if(alive&&current()){setNoticesLoading(false);setNoticesError('Notice updates are unavailable.');}});return ()=>{alive=false;stop();};},[user.uid,current,noticesVersion]);
+useEffect(()=>{if(!current())return undefined;let alive=true;const request=++callsRequest.current;moreLock.current=false;setCallsLoadingMore(false);setCalls([]);setCallsCursor(null);setCallsHasMore(false);setCallsLoading(true);setCallsError('');setCallsLoadMoreError('');
+callHistoryService.listPage().then(async page=>{
+if(!alive||!current()||request!==callsRequest.current)return;const normalized=normalizeCallHistoryRecords(page.records,user.uid);
+const identities=await publicIdentityService.calls(normalized.map(item=>item.callId));
+const byCall=new Map(identities.map(item=>[item.callId,item]));
+const rows=normalized.map(item=>{const result=byCall.get(item.callId);return {...item,profile:result?.identity,canInteract:result?.canInteract===true};});
+if(alive&&current()&&request===callsRequest.current){setCalls(rows);setCallsCursor(page.cursor);setCallsHasMore(page.hasMore);}
+}).catch(()=>{if(alive&&current())setCallsError("Couldn't load call history.");}).finally(()=>{if(alive&&current())setCallsLoading(false);});
+return ()=>{alive=false;callsRequest.current++;};},[user.uid,callsVersion,current]);
+const loadMoreCalls=async()=>{if(!current()||moreLock.current||!callsHasMore||callsLoadingMore||callsLoading)return;const request=callsRequest.current;moreLock.current=true;setCallsLoadingMore(true);setCallsLoadMoreError('');try{const page=await callHistoryService.listPage({cursor:callsCursor});if(!current()||request!==callsRequest.current)return;const normalized=normalizeCallHistoryRecords(page.records,user.uid),identities=await publicIdentityService.calls(normalized.map(item=>item.callId)),byCall=new Map(identities.map(item=>[item.callId,item]));if(!current()||request!==callsRequest.current)return;const next=normalized.map(item=>{const result=byCall.get(item.callId);return{...item,profile:result?.identity,canInteract:result?.canInteract===true};});setCalls(current=>{const byId=new Map(current.map(item=>[item.callId,item]));next.forEach(item=>byId.set(item.callId,item));return[...byId.values()].sort((a,b)=>(b.timestampMs||0)-(a.timestampMs||0)||a.callId.localeCompare(b.callId));});setCallsCursor(page.cursor);setCallsHasMore(page.hasMore);setCallsLoadMoreError('');}catch{if(current()&&request===callsRequest.current)setCallsLoadMoreError('Unable to load more call history.');}finally{if(current()&&request===callsRequest.current){moreLock.current=false;setCallsLoadingMore(false);}}};
+const rows=useMemo(()=>{const sorted=sortInbox(conversations,prefsById);return active==='Online'?sorted.filter((item)=>presenceService.isOnline(presence[item.participantIds.find((id)=>id!==user.uid)])):active==='Unreplied'?sorted.filter((item)=>isConversationUnreplied(item,user.uid)):sorted;},[active,conversations,presence,user.uid,prefsById]);
+const onlinePeople=useMemo(()=>conversations.map(item=>{const uid=item.participantIds.find(id=>id!==user.uid);return {uid,...(item.participants?.[uid]||{})};}).filter(person=>person.uid&&presenceService.isOnline(presence[person.uid])).slice(0,20),[conversations,presence,user.uid]);
+const empty={All:'No conversations yet.',Online:'None of your conversations are online right now.',Unreplied:"You're all caught up.",Calls:'No video calls yet.',Notices:'No notices yet.'}[active];
+const renderConversation=({item})=>{const otherUid=item.participantIds.find((id)=>id!==user.uid);const other=item.participants?.[otherUid]||{};const online=presenceService.isOnline(presence[otherUid]);const prefs=normalizePrefs(prefsById[item.id]);const cleared=prefs.clearedAtMs&&messageTimeMs(item.lastMessageAt)<=prefs.clearedAtMs;const unread=prefs.muted?0:(item.unreadCounts?.[user.uid]||0);return <Pressy style={styles.row} accessibilityRole="button" accessibilityLabel={`Chat with ${other.username||'Amira user'}`} onPress={()=>navigation.navigate('ChatDetail',{userId:otherUid,name:other.username})}><Avatar uri={other.profilePic} name={other.username} size={56} online={online}/><View style={styles.rowBody}><View style={styles.nameRow}><Text style={styles.name} numberOfLines={1}>{other.username||'Amira user'}</Text>{prefs.pinned&&<Text style={styles.flag}>PINNED</Text>}{prefs.muted&&<Text style={styles.flag}>MUTED</Text>}</View><Text style={[styles.preview,unread&&styles.unreadText]} numberOfLines={1}>{cleared?'Chat history cleared':item.lastMessage?.text||'Start a conversation'}</Text></View><View style={styles.mr}><Text style={styles.time}>{relative(item.lastMessageAt)}</Text>{unread>0?<View style={styles.badge}><Text style={styles.badgeText}>{unread>99?'99+':unread}</Text></View>:null}</View><View style={styles.lq}><Video color={COLORS.primary} size={18}/></View></Pressy>;};
+const data=active==='Notices'?notices:active==='Calls'?calls:rows;
+const renderCall=({item})=><Row image={item.profile?.profilePic||null} name={item.profile?.username} disabled={!item.canInteract} title={item.profile?.username||'Amira user'} sub={[item.label,item.duration,formatCallHistoryTime(item.timestamp)].filter(Boolean).join(' · ')} onPress={item.canInteract?()=>navigation.navigate('ChatDetail',{userId:item.counterpartUid,name:item.profile?.username}):undefined} right={<View style={styles.lq}><Video color={COLORS.primary} size={18}/></View>}/>;
+const listError=active==='Calls'?callsError:active==='Notices'?noticesError:inboxError;
+const retryList=()=>active==='Calls'?setCallsVersion(n=>n+1):active==='Notices'?setNoticesVersion(n=>n+1):setInboxVersion(n=>n+1);
+const callsFooter=active==='Calls'?(callsLoadingMore?<ActivityIndicator color={COLORS.primary}/>:callsLoadMoreError?<View style={styles.paginationError}><Text style={styles.emptyText}>{callsLoadMoreError}</Text><TouchableOpacity onPress={loadMoreCalls}><Text>Retry older calls</Text></TouchableOpacity></View>:null):null;
+const unreadNotices=notices.filter(item=>!item.isRead).length;
+return <View style={[styles.container,{paddingTop:insets.top+8}]}><View style={styles.header}><Text style={styles.title} accessibilityRole="header">Chats</Text><View style={styles.headerActions}><Pressy accessibilityLabel={unreadNotices?`Notices, ${unreadNotices} unread`:'Notices'} style={styles.headerButton} onPress={()=>setActive('Notices')}><Bell color={COLORS.text} size={20}/>{unreadNotices>0&&<View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadNotices>9?'9+':unreadNotices}</Text></View>}</Pressy><Pressy accessibilityLabel="Contacts" style={styles.headerButton} onPress={()=>navigation.navigate('Contacts')}><Users color={COLORS.text} size={20}/></Pressy></View></View><ChipBar style={styles.tabs} options={tabs} value={active} onChange={setActive}/>{(active==='Calls'?callsLoading:active==='Notices'?noticesLoading:loading)?<ActivityIndicator style={{marginTop:80}} color={COLORS.primary}/>:<FlatList data={data} keyExtractor={(item)=>item.id||item.uid} contentContainerStyle={styles.list} onEndReached={active==='Calls'?loadMoreCalls:undefined} onEndReachedThreshold={0.4} refreshing={active==='Calls'?callsLoading:false} onRefresh={active==='Calls'?()=>setCallsVersion(n=>n+1):undefined} renderItem={active==='Notices'?({item})=><Pressy style={styles.notice} onPress={()=>{if(!current())return;if(!item.isRead)noticeService.markRead(item.id).catch(()=>{if(current())Alert.alert('Notice not marked read','Please try again.');});if(typeof item.actorUid==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(item.actorUid)&&item.actorUid!==user.uid)navigation.navigate('UserProfile',{userId:item.actorUid});}}><IconTile icon={item.isRead?Bell:Heart} color={item.isRead?COLORS.textSecondary:COLORS.primary}/><View style={styles.rowBody}><Text style={styles.name}>{item.title}</Text><Text style={styles.preview}>{item.body}</Text></View>{!item.isRead?<View style={styles.unreadDot}/>:null}</Pressy>:active==='Calls'?renderCall:renderConversation} ListHeaderComponent={listError?<View style={styles.paginationError}><Text>{listError}</Text><TouchableOpacity onPress={retryList}><Text>Retry updates</Text></TouchableOpacity></View>:active==='All'&&onlinePeople.length?<View style={styles.onlineStrip}><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.onlineRow}>{onlinePeople.map(person=><TouchableOpacity key={person.uid} accessibilityLabel={`Chat with ${person.username||'Amira user'}, online`} style={styles.onlinePerson} onPress={()=>navigation.navigate('ChatDetail',{userId:person.uid,name:person.username})}><View style={styles.onlineRing}><Avatar uri={person.profilePic} name={person.username} size={50}/></View><Text style={styles.onlineName} numberOfLines={1}>{person.username||'Amira user'}</Text></TouchableOpacity>)}</ScrollView></View>:null} ListFooterComponent={callsFooter} ListEmptyComponent={<View style={styles.empty}><IconTile icon={active==='Notices'?Bell:MessageCircle} size={64} radius={20}/><Text style={styles.emptyText}>{listError?'':empty}</Text>{active==='Calls'&&callsError&&<TouchableOpacity onPress={()=>setCallsVersion(n=>n+1)}><Text>Retry</Text></TouchableOpacity>}</View>}/>}</View>};
+const styles=StyleSheet.create({onlineStrip:{paddingTop:2,paddingBottom:8},onlineRow:{gap:12},onlinePerson:{width:60,alignItems:'center'},onlineRing:{width:58,height:58,borderRadius:29,borderWidth:2,borderColor:'#22C55E',alignItems:'center',justifyContent:'center'},onlineName:{fontSize:11.5,fontWeight:'600',color:COLORS.text,marginTop:4},
+container:{flex:1,backgroundColor:COLORS.background},header:{paddingHorizontal:18,paddingBottom:12,marginTop:2,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},title:{fontSize:24,fontWeight:'800',color:COLORS.text,letterSpacing:-0.5},headerActions:{flexDirection:'row',gap:8},headerButton:{width:40,height:40,borderRadius:14,backgroundColor:COLORS.surface,borderWidth:1,borderColor:COLORS.border,alignItems:'center',justifyContent:'center'},headerBadge:{position:'absolute',top:-4,right:-4,minWidth:16,height:16,borderRadius:8,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center',paddingHorizontal:3},headerBadgeText:{color:'white',fontSize:9,fontWeight:'900'},
+tabs:{paddingHorizontal:18,marginBottom:12},list:{paddingHorizontal:18,paddingBottom:24,flexGrow:1},row:{paddingVertical:10,flexDirection:'row',alignItems:'center',gap:12,borderBottomWidth:1,borderBottomColor:COLORS.border},rowBody:{flex:1,minWidth:0},nameRow:{flexDirection:'row',alignItems:'center'},name:{fontSize:14.5,fontWeight:'700',color:COLORS.text,flexShrink:1},flag:{marginLeft:6,fontSize:9,fontWeight:'900',color:COLORS.textSecondary,backgroundColor:COLORS.surface,paddingHorizontal:5,paddingVertical:1,borderRadius:6,overflow:'hidden'},mr:{alignItems:'flex-end',gap:3},time:{color:COLORS.textSecondary,fontSize:12},preview:{color:COLORS.textSecondary,marginTop:2,fontSize:12.5},unreadText:{color:COLORS.text,fontWeight:'600'},badge:{minWidth:20,height:18,borderRadius:9,paddingHorizontal:6,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},badgeText:{color:'white',fontSize:11,fontWeight:'800'},lq:{width:38,height:38,borderRadius:14,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},notice:{backgroundColor:COLORS.surface,borderRadius:14,paddingVertical:12,paddingHorizontal:14,marginBottom:6,flexDirection:'row',alignItems:'center',gap:12},unreadDot:{width:8,height:8,borderRadius:4,backgroundColor:COLORS.primary},empty:{alignItems:'center',marginTop:80},paginationError:{alignItems:'center',paddingVertical:16,gap:8},emptyText:{color:COLORS.textSecondary,marginTop:12}});export default MessageHomeScreen;

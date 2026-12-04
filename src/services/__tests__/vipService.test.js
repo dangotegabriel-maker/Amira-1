@@ -1,0 +1,3 @@
+jest.mock('../socialBackend',()=>({invokeSocial:jest.fn()}));
+import { canSeeProfileVisitors, getVipTier, hasVipLevel } from '../vipService';
+describe('VIP display helpers',()=>{test('FREE cannot reveal visitor identities',()=>expect(canSeeProfileVisitors({vip:{state:'FREE',status:'inactive'}})).toBe(false));test('VIP has one membership state',()=>expect(canSeeProfileVisitors({vip:{state:'VIP',status:'active'}})).toBe(true));test('expired projection is FREE',()=>{expect(hasVipLevel({vip:{state:'VIP',status:'expired'}})).toBe(false);expect(getVipTier({vip:{state:'VIP',status:'expired'}})).toBe('FREE');});});

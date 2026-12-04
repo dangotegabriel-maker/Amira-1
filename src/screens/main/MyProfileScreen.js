@@ -1,241 +1,119 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, FlatList, Dimensions, Modal, ActivityIndicator } from "react-native";
-import { COLORS } from '../../theme/COLORS';
-import { Settings, Award, ChevronRight, Coins, Gift, ArrowUpCircle, User as UserIcon, X, DollarSign, Wallet } from 'lucide-react-native';
-import { ledgerService } from '../../services/ledgerService';
-import { dbService } from '../../services/firebaseService';
-import { getGiftAsset } from '../../services/giftingService';
-import { hapticService } from '../../services/hapticService';
+import { useSessionGuard } from '../../hooks/useSessionGuard';
+import {AmiraIdentity} from '../../components/AmiraIdentity';
 import { useIsFocused } from '@react-navigation/native';
+import React, { useEffect, useState } from 'react';
+import { Alert, StyleSheet, View } from 'react-native';
+import { Avatar, Button, Card, FadeIn, Gradient, IconTile, Pressy, Row, Screen } from '../../components/ui';
+import { Text } from '../../components/ThemedText';
+import { ChevronRight, Coins, Crown, Eye, Gift, Headphones, Images, ListChecks, LogOut, Pencil, Settings, ShieldCheck, Sparkles, Trophy, Users, Wallet } from 'lucide-react-native';
+import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
-import VIPBadge from '../../components/VIPBadge';
-import GlowAvatar from '../../components/GlowAvatar';
-import { Image } from 'expo-image';
-
-const { width, height } = Dimensions.get('window');
+import { getCountryByCode } from '../../data/countries';
+import { isApprovedHost, isConsumer } from '../../models/userModel';
+import { profileViewService } from '../../services/profileViewService';
+import { hostApplicationService } from '../../services/hostApplicationService';
+import { CREATOR_CARD_COPY, getCreatorCardState } from '../../utils/creatorApplication';
 
 const MyProfileScreen = ({ navigation }) => {
-  const isFocused = useIsFocused();
-  const { user, loading, isMale } = useUser();
+  const focused = useIsFocused();
+  const current=useSessionGuard('',focused);
+  const { user, terminateSession } = useUser();
+  const [profileViewCount, setProfileViewCount] = useState(null);
+  const [applicationStatus, setApplicationStatus] = useState('');
+  const country = getCountryByCode(user?.countryCode);
+  const approvedHost = isApprovedHost(user);
+  const creatorState = getCreatorCardState(user, applicationStatus);
+  const creatorCopy = CREATOR_CARD_COPY[creatorState];
+  useEffect(() => { if (focused && user?.uid && !approvedHost) profileViewService.getAggregateCount(user.uid).then(value=>{if(current())setProfileViewCount(value);}).catch(() => {if(current())setProfileViewCount(null);}); }, [user?.uid, focused, approvedHost,current]);
+  useEffect(() => { if (focused && user?.uid && !approvedHost) hostApplicationService.getApplication().then((application)=>{if(current())setApplicationStatus(application?.status||'');}).catch(()=>{}); }, [user?.uid, focused, approvedHost,current]);
 
-  const [balance, setBalance] = useState(0);
-  const [diamondBalance, setDiamondBalance] = useState(0);
-  const [todayDiamonds, setTodayDiamonds] = useState(0);
-  const [wealthXP, setWealthXP] = useState(0);
-  const [totalSpent, setTotalSpent] = useState(0);
-  const [upvotes, setUpvotes] = useState(0);
-  const [totalReceivedCount, setTotalReceivedCount] = useState(0);
-  const [receivedGifts, setReceivedGifts] = useState({});
-  const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const terminateWithFeedback = () => terminateSession().catch(() => Alert.alert('Unable to log out', 'Your account is still signed in. Please try again.'));
+  const logout = () => Alert.alert('Log out', 'Are you sure you want to log out?', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Log out', style: 'destructive', onPress: terminateWithFeedback },
+  ]);
 
-  useEffect(() => {
-    if (isFocused && user) {
-      loadData();
-      if (!user.gender) {
-        navigation.navigate('GenderSetup');
-      }
-    }
-  }, [isFocused, user]);
-
-  const loadData = async () => {
-    const b = await ledgerService.getBalance();
-    const s = await ledgerService.getTotalSpent();
-    const u = await ledgerService.getUpvotes();
-    const trc = await ledgerService.getTotalGiftsReceived();
-    const r = await ledgerService.getReceivedGifts();
-    const db = await ledgerService.getDiamondBalance();
-    const td = await ledgerService.getTodayDiamonds();
-    const xp = await ledgerService.getWealthXP();
-
-    setBalance(b);
-    setTotalSpent(s);
-    setUpvotes(u);
-    setTotalReceivedCount(trc);
-    setReceivedGifts(r);
-    setDiamondBalance(db);
-    setTodayDiamonds(td);
-    setWealthXP(xp);
-  };
-
-  if (loading) return (
-    <View style={styles.loadingContainer}>
-      <ActivityIndicator size="large" color="#FFD700" />
-    </View>
-  );
-
-  if (!user) return (
-    <View style={styles.errorContainer}>
-      <Text style={styles.errorText}>Error: Profile not found. Please re-login.</Text>
-    </View>
-  );
-
-  const trophyData = Object.entries(receivedGifts).map(([id, count]) => {
-    const asset = getGiftAsset(id);
-    return { id, count, name: asset?.name || 'Gift' };
-  });
-
-  const tier = ledgerService.getTier(wealthXP);
-
-  const menuItems = [
-    { icon: <Award size={20} color="#FFD700" />, label: 'Global Leaderboard', screen: 'Leaderboard' },
-    { icon: <Gift size={20} color={COLORS.primary} />, label: isMale ? 'Gifts Sent' : 'My Gift Cabinet', screen: 'GiftLedger', params: { type: isMale ? 'sent' : 'received' } },
-    ...(isMale ? [{ icon: <Coins size={20} color="#FFD700" />, label: 'Recharge Hub', screen: 'RechargeHub' }] : []),
-    { icon: <Award size={20} color={COLORS.primary} />, label: 'VIP Store', screen: 'VIPStore' },
-    { icon: <Settings size={20} color="#666" />, label: 'Settings', screen: 'Settings' },
-    { icon: <Award size={20} color={COLORS.secondary} />, label: 'Help & Support', screen: 'HelpSupport' },
+  const credits = (user?.wallet?.creditBalance || 0).toLocaleString();
+  const tiles = approvedHost ? [] : [
+    { icon: Wallet, title: 'Wallet', sub: `${credits} Credits`, label: 'Credit history', to: 'Wallet' },
+    { icon: Crown, title: 'VIP', sub: 'See benefits', label: 'Amira VIP', to: 'VipInfo', gold: true },
+    ...(isConsumer(user) ? [
+      { icon: Sparkles, title: 'Level', sub: 'Your level', label: 'My Level', to: 'MyLevel' },
+      { icon: ListChecks, title: 'Tasks', sub: 'Daily rewards', label: 'Rewards & Tasks', to: 'Rewards' },
+    ] : []),
   ];
 
-  const renderHeader = () => (
-    <View>
-      <View style={styles.header}>
-        <View style={styles.avatarContainer}>
-          <GlowAvatar size={100} isOnline={true} xp={isMale ? wealthXP : 0}>
-             <Image source={user.photos?.[0]} style={styles.profileImg} />
-          </GlowAvatar>
-        </View>
-        <View style={styles.nameContainer}>
-          <Text style={styles.name}>{user.name || 'Amira User'}</Text>
-          <VIPBadge totalSpent={totalSpent} />
-        </View>
-        {isMale && <Text style={styles.tierName}>{tier.name} Rank</Text>}
-        <Text style={styles.bio}>{user.bio || 'No bio yet'}</Text>
-        <TouchableOpacity
-          style={styles.editButton}
-          onPress={() => { hapticService.lightImpact(); navigation.navigate('EditProfile'); }}
-        >
-          <Text style={styles.editButtonText}>Edit Profile</Text>
-        </TouchableOpacity>
+  return <Screen top contentStyle={{ paddingBottom: 110 }}>
+    <FadeIn style={styles.head}>
+      <Avatar uri={user?.profilePic} name={user?.username || 'A'} size={64} />
+      <View style={styles.identity}>
+        <Text style={styles.name} numberOfLines={1}>{user?.username || 'Amira User'}{country?.flag ? ` ${country.flag}` : ''}</Text>
+        <Text style={styles.country}>{user?.countryName || country?.name || 'Country not set'}</Text>
+        <AmiraIdentity own uid={user?.uid}/>
       </View>
+      <Pressy accessibilityLabel="Edit Profile" style={styles.edit} onPress={() => navigation.navigate('EditProfile')}><Pencil color={COLORS.text} size={18}/></Pressy>
+    </FadeIn>
 
-      <View style={styles.dashboard}>
-        <TouchableOpacity style={styles.dashItem} onPress={() => navigation.navigate('GiftLedger', { type: 'received' })}>
-          <Gift color={COLORS.primary} size={24} />
-          <Text style={styles.dashValue}>{isMale ? totalReceivedCount : diamondBalance}</Text>
-          <Text style={styles.dashLabel}>{isMale ? 'Gifts Received' : 'Diamond Balance'}</Text>
-        </TouchableOpacity>
-        <View style={styles.dashItem}>
-          <ArrowUpCircle color="#4CD964" size={24} />
-          <Text style={styles.dashValue}>{upvotes}</Text>
-          <Text style={styles.dashLabel}>Upvotes</Text>
-        </View>
-        <TouchableOpacity style={styles.dashItem} onPress={() => navigation.navigate('GiftLedger', { type: 'sent' })}>
-          <ArrowUpCircle color="#007AFF" size={24} style={{ transform: [{ rotate: '180deg' }] }} />
-          <Text style={styles.dashValue}>{isMale ? wealthXP : totalSpent}</Text>
-          <Text style={styles.dashLabel}>{isMale ? 'Total Contributed' : 'Gifts Sent'}</Text>
-        </TouchableOpacity>
-      </View>
+    {!approvedHost && <FadeIn index={1}><Pressy style={styles.balance} onPress={() => navigation.navigate('RechargeHub')} accessibilityLabel={`Credits ${credits}, Recharge`}>
+      <Gradient colors={['#2B1720', '#1A181D']} radius={16} style={StyleSheet.absoluteFill} />
+      <View style={{ flex: 1 }}><Text style={styles.balanceLabel}>Credits</Text><View style={styles.balanceRow}><Coins color="#FFB547" size={22} /><Text style={styles.balanceValue}>{credits}</Text></View></View>
+      <View style={styles.topUp}><Text style={styles.topUpText}>Top up</Text></View>
+    </Pressy></FadeIn>}
 
-      {!isMale && (
-        <View style={styles.portfolioContainer}>
-           <Text style={styles.sectionTitle}>Earnings Portfolio</Text>
-           <View style={styles.portfolioCard}>
-              <View style={styles.portfolioRow}>
-                 <View>
-                    <Text style={styles.portLabel}>Today's Diamonds</Text>
-                    <Text style={styles.portValue}>💎 {todayDiamonds}</Text>
-                 </View>
-                 <View>
-                    <Text style={styles.portLabel}>Total Diamonds</Text>
-                    <Text style={styles.portValue}>💎 {diamondBalance}</Text>
-                 </View>
-              </View>
-              <View style={styles.usdRow}>
-                 <Text style={styles.usdLabel}>Estimated USD Value</Text>
-                 <Text style={styles.usdValue}>${(diamondBalance * 0.05).toFixed(2)}</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.withdrawAction}
-                onPress={() => { hapticService.mediumImpact(); navigation.navigate('Withdrawal'); }}
-              >
-                 <Wallet color="white" size={18} />
-                 <Text style={styles.withdrawActionText}>Withdraw Earnings</Text>
-              </TouchableOpacity>
-           </View>
-        </View>
-      )}
+    {tiles.length ? <FadeIn index={2} style={styles.tiles}>{tiles.map((tile) => <Pressy key={tile.to} accessibilityRole="button" accessibilityLabel={tile.label} onPress={() => navigation.navigate(tile.to)} outerStyle={{ flex: 1 }} style={styles.tile}>
+      <IconTile icon={tile.icon} size={40} color={tile.gold ? '#FFB547' : COLORS.primary} bg={tile.gold ? 'rgba(255,181,71,0.14)' : COLORS.primarySoft} />
+      <Text style={styles.tileTitle}>{tile.title}</Text><Text style={styles.tileSub} numberOfLines={1}>{tile.sub}</Text>
+    </Pressy>)}</FadeIn> : null}
 
-      <View style={styles.trophySection}>
-        <Text style={styles.sectionTitle}>Trophy Cabinet</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.trophyCabinet}>
-          {trophyData.length > 0 ? trophyData.map((item) => (
-            <View key={item.id} style={styles.trophyItem}>
-              <View style={styles.trophyIcon}>
-                <Award color={COLORS.primary} size={32} />
-              </View>
-              <Text style={styles.trophyCount}>x{item.count}</Text>
-              <Text style={styles.trophyName} numberOfLines={1}>{item.name || 'Gift'}</Text>
-            </View>
-          )) : (
-            <Text style={styles.emptyTrophyText}>No gifts received yet.</Text>
-          )}
-        </ScrollView>
-      </View>
-    </View>
-  );
+    {approvedHost && <Row icon={Coins} title="Earnings" sub="Earnings and cash-out" onPress={() => navigation.navigate('HostEarnings')} />}
 
-  return (
-    <View style={styles.container}>
-      <FlatList
-        data={menuItems}
-        keyExtractor={(item) => item.label}
-        ListHeaderComponent={renderHeader}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => { hapticService.lightImpact(); navigation.navigate(item.screen, item.params); }}
-          >
-            <View style={styles.menuItemLeft}>
-              {item.icon}
-              <Text style={styles.menuItemLabel}>{item.label}</Text>
-            </View>
-            <ChevronRight size={20} color="#CCC" />
-          </TouchableOpacity>
-        )}
-        ListFooterComponent={<View style={{ height: 100 }} />}
-      />
-    </View>
-  );
+    {!approvedHost && <FadeIn index={3}><Pressy accessibilityLabel="View Invite and Earn availability" style={styles.invite} onPress={()=>navigation.navigate('InviteEarn')}>
+      <Gift color={COLORS.primary} size={20}/><View style={{ flex: 1 }}><Text style={styles.inviteTitle}>Invite & Earn</Text><Text style={styles.inviteText}>Invite friends and earn bonus Credits.</Text></View><ChevronRight color={COLORS.primary} size={18} />
+    </Pressy></FadeIn>}
+
+    <FadeIn index={4}>
+      <Row icon={Users} title="Contacts" sub="Fans, following and friends" onPress={() => navigation.navigate('Contacts')} />
+      {!approvedHost && <Row icon={Eye} title="Who Viewed Me" sub={profileViewCount===null?'Profile views':`${profileViewCount} recent profile viewers`} onPress={() => navigation.navigate('WhoViewedMe')} />}
+      <Row icon={Gift} title="Gift history" sub={approvedHost ? "Gifts you've received" : "Gifts you've sent"} onPress={() => navigation.navigate('GiftLedger')} />
+      {approvedHost && <Row icon={Images} title="Stories and Moments" sub="Post a story that lasts 24 hours" onPress={() => navigation.navigate('MyStories')} />}
+      {approvedHost && <Row icon={Trophy} title="Top supporters" sub="Who sends you the most gifts" onPress={() => navigation.navigate('Leaderboard')} />}
+      <Row icon={Settings} title="Settings" sub="Account, privacy, help" onPress={() => navigation.navigate('Settings')} />
+      <Row icon={ShieldCheck} title="Safety / Blocked Users" onPress={() => navigation.navigate('BlockedUsers')} />
+      <Row icon={Headphones} title="Help / Customer Service" onPress={() => navigation.navigate('HelpSupport')} />
+    </FadeIn>
+
+    <FadeIn index={5}><Card style={styles.opportunity}>
+      <IconTile icon={Sparkles} size={40} color="#FFFFFF" bg={COLORS.primary} />
+      <Text style={styles.opportunityTitle}>{approvedHost ? 'Creator Connect' : creatorCopy.title}</Text>
+      <Text style={styles.opportunityText}>{creatorCopy.description}</Text>
+      <Button small title={approvedHost ? 'Open Connect' : creatorCopy.cta} disabled={creatorState==='pending'} onPress={()=>approvedHost?navigation.navigate('Connect'):navigation.navigate('HostApplication')} style={{ alignSelf: 'flex-start', marginTop: 12, paddingHorizontal: 18 }} />
+    </Card></FadeIn>
+
+    <Row icon={LogOut} title="Log out" danger onPress={logout} right={null} style={{ marginTop: 8 }} />
+  </Screen>;
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F8F8' },
-  header: { alignItems: 'center', paddingVertical: 30, backgroundColor: COLORS.white },
-  avatarContainer: { marginBottom: 15 },
-  profileImg: { width: 100, height: 100, borderRadius: 50 },
-  nameContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: 5 },
-  name: { fontSize: 24, fontWeight: 'bold', marginRight: 5 },
-  tierName: { fontSize: 14, fontWeight: 'bold', color: COLORS.primary, marginBottom: 5 },
-  bio: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 15, paddingHorizontal: 40, textAlign: 'center' },
-  editButton: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: COLORS.border },
-  editButtonText: { color: COLORS.textSecondary },
-  dashboard: { flexDirection: 'row', backgroundColor: COLORS.white, borderTopWidth: 1, borderTopColor: '#F0F0F0', paddingVertical: 20, marginTop: 10 },
-  dashItem: { flex: 1, alignItems: 'center' },
-  dashValue: { fontSize: 18, fontWeight: 'bold', marginVertical: 4 },
-  dashLabel: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '500' },
-  portfolioContainer: { backgroundColor: 'white', marginTop: 10, paddingVertical: 20 },
-  portfolioCard: { backgroundColor: '#1A1A1A', marginHorizontal: 20, borderRadius: 20, padding: 20, elevation: 5 },
-  portfolioRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 },
-  portLabel: { color: '#888', fontSize: 12, marginBottom: 5 },
-  portValue: { color: 'white', fontSize: 18, fontWeight: 'bold' },
-  usdRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  usdLabel: { color: '#888', fontSize: 14 },
-  usdValue: { color: '#4CD964', fontSize: 20, fontWeight: 'bold' },
-  withdrawAction: { backgroundColor: COLORS.primary, height: 45, borderRadius: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  withdrawActionText: { color: 'white', fontWeight: 'bold', marginLeft: 8 },
-  trophySection: { marginTop: 10, backgroundColor: COLORS.white, padding: 20 },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 15, marginLeft: 15 },
-  trophyCabinet: { flexDirection: 'row' },
-  trophyItem: { alignItems: 'center', marginRight: 20, width: 80 },
-  trophyIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#FFF5F7', justifyContent: 'center', alignItems: 'center', marginBottom: 5 },
-  trophyCount: { fontSize: 14, fontWeight: 'bold', color: COLORS.primary },
-  trophyName: { fontSize: 12, color: COLORS.textSecondary },
-  emptyTrophyText: { color: COLORS.textSecondary, fontStyle: 'italic' },
-  menuItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 18, borderBottomWidth: 1, borderBottomColor: '#F5F5F5', backgroundColor: 'white' },
-  menuItemLeft: { flexDirection: 'row', alignItems: 'center' },
-  menuItemLabel: { marginLeft: 15, fontSize: 16, fontWeight: '500', color: COLORS.text },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8F8F8' },
-  errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  errorText: { color: COLORS.primary, fontSize: 16, textAlign: 'center' }
+  head: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 6 },
+  identity: { flex: 1, minWidth: 0 },
+  name: { color: COLORS.text, fontSize: 20, fontWeight: '800' },
+  country: { color: COLORS.textSecondary, marginTop: 2, fontSize: 12.5 },
+  edit: { width: 44, height: 44, borderRadius: 14, backgroundColor: COLORS.surface, alignItems: 'center', justifyContent: 'center' },
+  balance: { marginTop: 16, borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderWidth: 1, borderColor: COLORS.border },
+  balanceLabel: { color: COLORS.textSecondary, fontSize: 12.5, fontWeight: '600' },
+  balanceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  balanceValue: { color: COLORS.text, fontSize: 26, fontWeight: '800' },
+  topUp: { backgroundColor: COLORS.primary, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
+  topUpText: { color: '#FFFFFF', fontWeight: '700' },
+  tiles: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  tile: { backgroundColor: COLORS.surface, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center' },
+  tileTitle: { color: COLORS.text, fontWeight: '700', fontSize: 13, marginTop: 8 },
+  tileSub: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, marginBottom: 4, padding: 14, borderRadius: 16, backgroundColor: COLORS.primarySoft },
+  inviteTitle: { fontSize: 14.5, fontWeight: '700', color: COLORS.text },
+  inviteText: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  opportunity: { marginTop: 16 },
+  opportunityTitle: { color: COLORS.text, fontSize: 17, fontWeight: '800', marginTop: 12 },
+  opportunityText: { color: COLORS.textSecondary, lineHeight: 19, marginTop: 4, fontSize: 13 },
 });
-
 export default MyProfileScreen;

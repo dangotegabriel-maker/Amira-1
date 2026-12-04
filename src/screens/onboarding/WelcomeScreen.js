@@ -1,106 +1,36 @@
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Dimensions, Image } from "react-native";
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Mail, Smartphone } from 'lucide-react-native';
+import { Text } from '../../components/ThemedText';
+import { Button, FadeIn, Gradient, Shade, useInsets } from '../../components/ui';
 import { COLORS } from '../../theme/COLORS';
-import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
-import { getAuth, GoogleAuthProvider, signInWithCredential } from '@react-native-firebase/auth';
-import { useUser } from '../../context/UserContext';
-import { dbService } from '../../services/firebaseService';
 
+const GoogleMark = ({ color, size }) => <Text style={{ color, fontSize: size, fontWeight: '900' }}>G</Text>;
+
+// Welcome: full-bleed colour with the sign-in choices at thumb height.
 const WelcomeScreen = ({ navigation }) => {
-  useEffect(() => {
-    GoogleSignin.configure({
-      webClientId: '528428934640-taoiu31lp997g77vf4m7tded8kphfeio.apps.googleusercontent.com',
-      offlineAccess: true,
-    });
-  }, []);
-
-  const handleGoogleLogin = async () => {
-    try {
-      await GoogleSignin.hasPlayServices();
-      const userInfo = await GoogleSignin.signIn();
-
-      const idToken = userInfo.data ? userInfo.data.idToken : userInfo.idToken;
-      if (!idToken) throw new Error("Google Sign-In failed: No ID Token found.");
-
-      const auth = getAuth();
-      const googleCredential = GoogleAuthProvider.credential(idToken);
-      const userCredential = await signInWithCredential(auth, googleCredential);
-      const firebaseUser = userCredential.user;
-
-      if (firebaseUser) {
-        // "Silent Upsert" (Update or Insert)
-        const profile = await dbService.getUserProfile(firebaseUser.uid);
-
-        if (!profile) {
-          // Silent background ingest of Google data
-          await dbService.createUserProfile(firebaseUser.uid, {
-            email: firebaseUser.email,
-            name: firebaseUser.displayName,
-            photo: firebaseUser.photoURL,
-            country_code: 'GH',
-            isProfileComplete: false,
-          });
-        }
-
-        // Navigation is now handled by the RootNavigator listener (Smart Skip)
-      }
-    } catch (error) {
-      if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-      } else if (error.code === statusCodes.IN_PROGRESS) {
-        Alert.alert("Sign In In Progress", "A sign in operation is already in progress.");
-      } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-        Alert.alert("Play Services Error", "Google Play Services are not available or outdated.");
-      } else {
-        Alert.alert("Login Failed", error.message || "An unexpected error occurred during Google Sign-In.");
-      }
-    }
-  };
-
-  return (
-    <View style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>Welcome to Amira</Text>
-        <Text style={styles.description}>
-          Find your perfect match and start chatting today.
-        </Text>
-      </View>
-
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={styles.button}
-          onPress={() => navigation.navigate('PhoneLogin')}
-        >
-          <Text style={styles.buttonText}>Get Started</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.secondaryButton}
-          onPress={() => navigation.navigate('PhoneLogin')}
-        >
-          <Text style={styles.secondaryButtonText}>Login with Phone</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.secondaryButton, { marginTop: 12, borderColor: '#DDD' }]}
-          onPress={handleGoogleLogin}
-        >
-          <Text style={[styles.secondaryButtonText, { color: '#444' }]}>Continue with Google</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
+  const insets = useInsets();
+  return <View style={styles.container}>
+    <Gradient angle="v" colors={['#C8838F', '#6E3A47', COLORS.background]} style={StyleSheet.absoluteFill} />
+    <Shade from="rgba(0,0,0,0)" to="rgba(0,0,0,0.92)" />
+    <FadeIn style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
+      <Text style={styles.logo}>amira</Text>
+      <Text style={styles.tag}>Face-to-face video chat with real, verified people.</Text>
+      <Button icon={Smartphone} title="Continue with phone" onPress={() => navigation.navigate('PhoneLogin')} />
+      <Button icon={GoogleMark} variant="ghost" title="Continue with Google" style={styles.glass} textStyle={{ color: '#FFFFFF' }} onPress={() => navigation.navigate('Login')} />
+      <Button icon={Mail} variant="ghost" title="Log in with Amira ID" style={styles.glass} textStyle={{ color: '#FFFFFF' }} onPress={() => navigation.navigate('Login')} />
+      <Text style={styles.legal}>18+ only. By continuing you agree to the Terms and Privacy Policy and the Community Guidelines.</Text>
+    </FadeIn>
+  </View>;
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background, padding: 20 },
-  content: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 32, fontWeight: 'bold', color: COLORS.primary, marginBottom: 10 },
-  description: { fontSize: 16, color: COLORS.textSecondary, textAlign: 'center', paddingHorizontal: 20 },
-  footer: { marginBottom: 40 },
-  button: { backgroundColor: COLORS.primary, padding: 16, borderRadius: 30, alignItems: 'center', marginBottom: 12 },
-  buttonText: { color: COLORS.white, fontSize: 18, fontWeight: 'bold' },
-  secondaryButton: { padding: 16, borderRadius: 30, alignItems: 'center', borderWidth: 1, borderColor: COLORS.primary },
-  secondaryButtonText: { color: COLORS.primary, fontSize: 18, fontWeight: 'bold' },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  bottom: { position: 'absolute', left: 18, right: 18, bottom: 0, gap: 10 },
+  logo: { fontSize: 44, fontWeight: '800', color: '#FFFFFF', textAlign: 'center', letterSpacing: -0.5 },
+  tag: { textAlign: 'center', color: 'rgba(255,255,255,0.85)', marginBottom: 10, fontSize: 14 },
+  glass: { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.2)' },
+  legal: { fontSize: 11.5, color: 'rgba(255,255,255,0.6)', textAlign: 'center', marginHorizontal: 10, lineHeight: 17 },
 });
 
 export default WelcomeScreen;

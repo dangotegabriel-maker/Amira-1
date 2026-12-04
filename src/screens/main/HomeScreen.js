@@ -1,442 +1,160 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions, ScrollView, Animated, Easing, Modal } from 'react-native';
-import { FlashList } from "@shopify/flash-list";
-import { useNavigation } from '@react-navigation/native';
-import { Image } from 'expo-image';
-import { Phone, Coins, ChevronRight } from 'lucide-react-native';
-import { COLORS } from '../../theme/COLORS';
+import { useSessionGuard } from '../../hooks/useSessionGuard';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Dimensions, FlatList, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Check, ChevronsUp, Coins, Gift, Heart, MessageCircle, Plus, SlidersHorizontal, Video } from 'lucide-react-native';
+import { FadeIn, Gradient } from '../../components/ui';
+import { getCountryByCode } from '../../data/countries';
 import { useUser } from '../../context/UserContext';
-import LoadingSpinner from '../../components/LoadingSpinner';
-import { hapticService } from '../../services/hapticService';
-import { socketService } from '../../services/socketService';
-import { ledgerService } from '../../services/ledgerService';
+import { isConsumer } from '../../models/userModel';
+import { COLORS } from '../../theme/COLORS';
+import { discoveryService } from '../../services/discoveryService';
+import { followService } from '../../services/followService';
+import { creditWalletService } from '../../services/creditWalletService';
+import { rewardsService } from '../../services/rewardsService';
+import DiscoveryFilterModal from '../../components/DiscoveryFilterModal';
+import GiftTray from '../../components/GiftTray';
+import FeedRail, { RailAvatar, RailButton } from '../../components/FeedRail';
+import FlashSalePopup from '../../components/FlashSalePopup';
+import DailyCheckInPopup from '../../components/DailyCheckInPopup';
+import SponsoredCallInviteBanner from '../../components/SponsoredCallInviteBanner';
+import { useDiscoveryFilters, EMPTY_DISCOVERY_FILTERS } from '../../hooks/useDiscoveryFilters';
+import { useRotatingHostPhoto } from '../../hooks/useRotatingHostPhoto';
+import { filterDiscoveryHosts, discoveryFilterCount } from '../../utils/discoveryFilters';
+import { getHostCardLabels, hostCardAction } from '../../components/HostCard';
+import { startVideoCall } from '../../services/callNavigationService';
+import { rewardDescription } from '../../utils/rewardText';
 
-const { width } = Dimensions.get('window');
-const COLUMN_WIDTH = (width - 30) / 2;
-const ITEM_HEIGHT = COLUMN_WIDTH * 1.5;
+const TABS = ['For You', 'New', 'Following'];
+const TAB_LABELS = { 'For You': 'For you', New: 'New', Following: 'Following' };
+// Pop-ups show at most once per app launch, so the feed is never interrupted twice.
+const shownThisLaunch = { daily: false, flash: false };
 
-const CONTINENTS = ['All', 'Africa', 'Europe', 'Asia', 'Americas', 'Middle East'];
-
-const CONTINENT_MAPPING = {
-  'Africa': ['GH', 'NG', 'KE', 'ZA', 'EG'],
-  'Europe': ['GB', 'FR', 'DE', 'IT', 'ES'],
-  'Asia': ['CN', 'JP', 'KR', 'IN', 'TH'],
-  'Americas': ['US', 'CA', 'BR', 'MX', 'AR'],
-  'Middle East': ['AE', 'SA', 'QA', 'TR', 'LB']
-};
-
-const LiveBadge = () => {
-  const pulseAnim = useRef(new Animated.Value(0.6)).current;
-
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 1000,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 0.6,
-          duration: 1000,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-  }, []);
-
-  return (
-    <Animated.View style={[styles.liveBadge, { opacity: pulseAnim }]}>
-      <Text style={styles.liveBadgeText}>● LIVE</Text>
-    </Animated.View>
-  );
-};
-
-const LowBalanceSheet = ({ visible, onClose, navigation, required }) => (
-  <Modal visible={visible} transparent animationType="slide">
-     <View style={styles.sheetOverlay}>
-        <View style={styles.sheetContent}>
-           <View style={styles.sheetHandle} />
-           <View style={styles.sheetIconBox}>
-              <Coins color="#FFD700" size={40} />
-           </View>
-           <Text style={styles.sheetTitle}>Oops! Low Balance.</Text>
-           <Text style={styles.sheetSubtitle}>You need at least {required} coins to start this call. Top up now to connect.</Text>
-
-           <TouchableOpacity
-             style={styles.rechargeCTA}
-             onPress={() => { onClose(); navigation.navigate('RechargeHub'); }}
-           >
-              <Text style={styles.rechargeCTAText}>Go to Coin Store</Text>
-              <ChevronRight color="white" size={20} />
-           </TouchableOpacity>
-
-           <TouchableOpacity style={styles.closeSheetBtn} onPress={onClose}>
-              <Text style={styles.closeSheetText}>Maybe later</Text>
-           </TouchableOpacity>
-        </View>
-     </View>
-  </Modal>
-);
-
-const HomeScreen = () => {
-  const navigation = useNavigation();
-  const { user, loading, isMale } = useUser();
-  const [activeTab, setActiveTab] = useState('online'); // 'online' or 'live'
-  const [selectedContinent, setSelectedContinent] = useState('All');
-  const [allUsers, setAllUsers] = useState([]);
-  const [isFetching, setIsFetching] = useState(false);
-  const [showLowBalance, setShowLowBalance] = useState(false);
-  const [requiredCoins, setRequiredCoins] = useState(50);
-  const scrollX = useRef(new Animated.Value(0)).current;
-  const scrollViewRef = useRef(null);
-
-  useEffect(() => {
-    setIsFetching(true);
-    // Mock data with required flags (gender, country_code, and viewer_count added)
-    const mockUsers = [
-      { id: 'f1', name: 'Jessica', photo: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&h=600', isOnline: true, isLive: false, call_price: 60, country_code: 'US', country_flag: '🇺🇸', gender: 'female' },
-      { id: 'f2', name: 'Emma', photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&h=600', isOnline: true, isLive: true, call_price: 75, country_code: 'GB', country_flag: '🇬🇧', gender: 'female', viewer_count: '1.2k' },
-      { id: 'f3', name: 'Sophia', photo: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&h=600', isOnline: true, isLive: false, call_price: null, country_code: 'TH', country_flag: '🇹🇭', gender: 'female' },
-      { id: 'f4', name: 'Olivia', photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&h=600', isOnline: true, isLive: true, call_price: 50, country_code: 'GH', country_flag: '🇬🇭', gender: 'female', viewer_count: '850' },
-      { id: 'f5', name: 'Ava', photo: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&h=600', isOnline: true, isLive: false, call_price: 80, country_code: 'TR', country_flag: '🇹🇷', gender: 'female' },
-      { id: 'f6', name: 'Isabella', photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&h=600', isOnline: true, isLive: true, call_price: 65, country_code: 'BR', country_flag: '🇧🇷', gender: 'female', viewer_count: '2.4k' },
-      { id: 'm1', name: 'David', photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&h=600', isOnline: true, isLive: false, call_price: null, country_code: 'FR', country_flag: '🇫🇷', gender: 'male' },
-    ];
-
-    // Simulate loading delay for responsive UI feel
-    setTimeout(() => {
-      setAllUsers(mockUsers);
-      setIsFetching(false);
-    }, 1000);
-
-    // Socket listener for real-time live updates
-    const handleUserWentLive = (data) => {
-       // console.log('Socket: User went live', data);
-      setAllUsers(prev => prev.map(u => u.id === data.userId ? { ...u, isLive: true } : u));
-    };
-
-    socketService.on('user-went-live', handleUserWentLive);
-
-    return () => {
-      socketService.off('user-went-live', handleUserWentLive);
-    };
-  }, []);
-
-  if (loading || !user || isFetching) {
-    return <LoadingSpinner />;
-  }
-
-  const filteredOnline = allUsers.filter(u => {
-    if (!u.isOnline) return false;
-    if (selectedContinent === 'All') return true;
-    return CONTINENT_MAPPING[selectedContinent]?.includes(u.country_code);
-  });
-
-  const filteredLive = allUsers.filter(u => {
-    if (!u.isLive) return false;
-    if (selectedContinent === 'All') return true;
-    return CONTINENT_MAPPING[selectedContinent]?.includes(u.country_code);
-  });
-
-  const renderItem = ({ item }) => (
-    <TouchableOpacity
-      style={styles.itemContainer}
-      onPress={() => navigation.navigate('UserProfile', { userId: item.id, name: item.name, isOnline: item.isOnline })}
-    >
-      <Image
-        source={{ uri: item.photo }}
-        style={styles.photo}
-        contentFit="cover"
-        cachePolicy="memory-disk"
-      />
-      {item.gender === 'female' && (
-        <View style={styles.priceBadge}>
-          <Text style={styles.priceText}>{item.call_price || 50} 🪙/min</Text>
-        </View>
-      )}
-      {item.isLive && (
-        <>
-          <LiveBadge />
-          <View style={styles.viewerBadge}>
-            <Image
-              source={{ uri: 'https://cdn-icons-png.flaticon.com/512/709/709612.png' }} // Simple eye icon placeholder
-              style={styles.eyeIcon}
-              tintColor="white"
-            />
-            <Text style={styles.viewerText}>{item.viewer_count || '1.1k'}</Text>
-          </View>
-        </>
-      )}
-      <View style={styles.overlay}>
-        <View style={styles.infoRow}>
-          <Text style={styles.username} numberOfLines={1}>{item.name} {item.country_flag}</Text>
-          <View style={styles.onlineDot} />
-        </View>
-      </View>
-      <TouchableOpacity
-        style={styles.callButton}
-        onPress={async () => {
-          hapticService.mediumImpact();
-          if (isMale) {
-            const currentCoins = await ledgerService.getBalance();
-            const price = item.call_price || 50;
-            if (currentCoins < price) {
-              setRequiredCoins(price);
-              setShowLowBalance(true);
-              return;
-            }
-          }
-          navigation.navigate('VideoCall', { name: item.name, userId: item.id });
-        }}
-      >
-        <Phone color="white" size={20} fill="white" />
-      </TouchableOpacity>
+const FeedPage = ({ host, height, active, navigation, onGift, onCall, onChat, first }) => {
+  const country = getCountryByCode(host.countryCode);
+  const { uri, onError } = useRotatingHostPhoto(host, active);
+  const { availability, kind } = hostCardAction(host, { hasMessage: true });
+  const rate = getHostCardLabels(host).rate;
+  const [following, setFollowing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => (active && followService.subscribeRelationship ? followService.subscribeRelationship(host.uid, (value) => setFollowing(Boolean(value?.following)), () => {}) : undefined), [active, host.uid]);
+  const toggleFollow = async () => {
+    if (busy) return; setBusy(true);
+    try { setFollowing(following ? await followService.unfollow(host.uid) : await followService.follow(host.uid)); } catch (e) { /* the profile screen shows follow errors */ } finally { setBusy(false); }
+  };
+  const bio = host.bio || host.hostProfile?.bio || '';
+  const rawInterests = Array.isArray(host.interests) && host.interests.length ? host.interests : host.hostProfile?.interests;
+  const interests = Array.isArray(rawInterests) ? rawInterests.filter((x) => typeof x === 'string').slice(0, 3) : [];
+  const status = availability === 'online' ? 'Online' : availability === 'busy' ? 'In a call' : 'Offline';
+  return <View style={[styles.page, { height }]}>
+    {uri ? <Image source={{ uri }} onError={onError} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <View style={[StyleSheet.absoluteFill, styles.noPhoto]}><Text style={styles.letter}>{host.username?.[0] || '?'}</Text></View>}
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}><Gradient angle="v" colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.78)']} style={StyleSheet.absoluteFill} /></View>
+    <FeedRail style={{ bottom: 118 }}>
+      <RailAvatar uri={host.profilePic} ring={Boolean(host.hasActiveStory && host.stories?.length)} accessibilityLabel={host.hasActiveStory ? `Watch ${host.username} story` : `Open ${host.username} profile`}
+        onPress={() => host.hasActiveStory && host.stories?.length ? navigation.navigate('StoryViewer', { stories: host.stories, userName: host.username, userId: host.uid, avatar: host.profilePic }) : navigation.navigate('UserProfile', { userId: host.uid })}
+        badge={<TouchableOpacity accessibilityLabel={following ? `Unfollow ${host.username}` : `Follow ${host.username}`} onPress={toggleFollow} hitSlop={8}>{following ? <Check color="#FFFFFF" size={13} strokeWidth={3} /> : <Plus color="#FFFFFF" size={14} strokeWidth={3} />}</TouchableOpacity>} />
+      <RailButton tone="plain" label={following ? 'Following' : 'Follow'} accessibilityLabel={following ? `Unfollow ${host.username}` : `Follow ${host.username}`} onPress={toggleFollow} icon={<Heart color={following ? COLORS.primary : '#FFFFFF'} fill={following ? COLORS.primary : '#FFFFFF'} size={30} />} />
+      <RailButton tone="plain" label="Chat" accessibilityLabel={`Message ${host.username}`} onPress={onChat} icon={<MessageCircle color="#FFFFFF" fill="#FFFFFF" size={29} />} />
+      <RailButton tone="gift" label="Gift" accessibilityLabel={`Send ${host.username} a gift`} onPress={onGift} icon={<Gift color="#FFFFFF" size={29} />} />
+      <RailButton tone="call" label={kind === 'call' ? rate : status} disabled={kind !== 'call'} accessibilityLabel={kind === 'call' ? `Video call ${host.username}, ${rate}` : `${host.username} is ${status.toLowerCase()}`} onPress={onCall} icon={<Video color="#FFFFFF" fill="#FFFFFF" size={30} />} />
+    </FeedRail>
+    <TouchableOpacity activeOpacity={0.9} style={styles.caption} onPress={() => navigation.navigate('UserProfile', { userId: host.uid })} accessibilityLabel={`Open ${host.username} profile`}>
+      <FadeIn key={active ? 'on' : 'off'} from={16}>
+      <View style={styles.nameRow}><Text style={styles.name} numberOfLines={1}>{host.username}{host.age ? `, ${host.age}` : ''}</Text><View style={styles.verified} accessibilityLabel="Verified Host"><Check color="#FFFFFF" size={11} strokeWidth={3.5} /></View></View>
+      <View style={styles.statusRow}><View style={[styles.dot, { backgroundColor: availability === 'online' ? COLORS.online : availability === 'busy' ? '#F59E0B' : '#8A8290' }]} /><Text style={styles.meta}>{[status, country ? `${country.name} ${country.flag || ''}` : null].filter(Boolean).join(' · ')}</Text></View>
+      {!!bio && <Text style={styles.bio} numberOfLines={2}>{bio}</Text>}
+      {interests.length > 0 && <View style={styles.tags}>{interests.map((tag) => <Text key={tag} style={styles.tag}>{tag}</Text>)}</View>}
+      </FadeIn>
     </TouchableOpacity>
-  );
+    {first && <View pointerEvents="none" style={styles.hint}><ChevronsUp color="rgba(255,255,255,.75)" size={14} /><Text style={styles.hintText}>Swipe up for next</Text></View>}
+  </View>;
+};
 
-  const onScroll = Animated.event(
-    [{ nativeEvent: { contentOffset: { x: scrollX } } }],
-    { useNativeDriver: false, listener: (event) => {
-      const offsetX = event.nativeEvent.contentOffset.x;
-      if (offsetX >= width / 2 && activeTab !== 'live') {
-        setActiveTab('live');
-      } else if (offsetX < width / 2 && activeTab !== 'online') {
-        setActiveTab('online');
+const HomeScreen = ({ navigation }) => {
+  const { user } = useUser(); const credits = Number(user?.wallet?.creditBalance) || 0; const consumer = isConsumer(user);
+  const insets = useSafeAreaInsets();
+  const request = useRef(0);
+  const [activeTab, setActiveTab] = useState('For You'); const [hosts, setHosts] = useState([]); const [loading, setLoading] = useState(true); const [error, setError] = useState('');
+  const [filters, setFilters] = useDiscoveryFilters(); const focused = useIsFocused(); const [filterOpen, setFilterOpen] = useState(false);
+  const [height, setHeight] = useState(Dimensions.get('window').height); const [index, setIndex] = useState(0); const [giftHost, setGiftHost] = useState(null);
+  const [popup, setPopup] = useState(null); const [daily, setDaily] = useState(null); const [claiming, setClaiming] = useState(false); const [offer, setOffer] = useState(null);
+  const current = useSessionGuard('', focused);
+  const loadHosts = useCallback(async () => { const version = ++request.current; setLoading(true); setError(''); try { const result = activeTab === 'Following' ? await discoveryService.getFollowingHosts() : activeTab === 'New' ? await discoveryService.getNewHosts() : await discoveryService.getApprovedHosts(); if (current() && version === request.current) { setHosts(result); setIndex(0); } } catch (e) { if (current() && version === request.current) { setHosts([]); setError('Hosts could not be loaded. Try again.'); } } finally { if (current() && version === request.current) setLoading(false); } }, [activeTab, current]);
+  useFocusEffect(useCallback(() => { loadHosts(); return () => { request.current++; }; }, [loadHosts]));
+  // Daily sign-in first, then a running flash sale. Both come from the server.
+  useEffect(() => {
+    if (!consumer || !focused) return;
+    let active = true;
+    (async () => {
+      if (!shownThisLaunch.daily) {
+        try { const dash = await rewardsService.getDashboard(); const claimed = dash?.checkIn?.lastClaimDate === dash?.dateKey || dash?.alreadyClaimed || dash?.claimed;
+          if (active && current() && dash && !claimed && Array.isArray(dash.schedule) && dash.schedule.length) { shownThisLaunch.daily = true; setDaily(dash); setPopup('daily'); return; } } catch (e) { /* rewards are optional here */ }
       }
-    }}
-  );
-
-  const activeOpacity = scrollX.interpolate({
-    inputRange: [0, width],
-    outputRange: [1, 0.4],
-    extrapolate: 'clamp'
-  });
-
-  const liveOpacity = scrollX.interpolate({
-    inputRange: [0, width],
-    outputRange: [0.4, 1],
-    extrapolate: 'clamp'
-  });
-
-  const activeScale = scrollX.interpolate({
-    inputRange: [0, width],
-    outputRange: [1, 0.9],
-    extrapolate: 'clamp'
-  });
-
-  const liveScale = scrollX.interpolate({
-    inputRange: [0, width],
-    outputRange: [0.9, 1],
-    extrapolate: 'clamp'
-  });
-
-  return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.titleRow}>
-          <TouchableOpacity onPress={() => {
-            hapticService.lightImpact();
-            scrollViewRef.current?.scrollTo({ x: 0, animated: true });
-          }}>
-            <Animated.Text style={[
-              styles.headerTitle,
-              { opacity: activeOpacity, transform: [{ scale: activeScale }] }
-            ]}>
-              Active Now
-            </Animated.Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => {
-            hapticService.lightImpact();
-            scrollViewRef.current?.scrollTo({ x: width, animated: true });
-          }}>
-            <Animated.Text style={[
-              styles.headerTitle,
-              { marginLeft: 15, opacity: liveOpacity, transform: [{ scale: liveScale }] }
-            ]}>
-              Live Streams
-            </Animated.Text>
-          </TouchableOpacity>
-        </View>
+      if (!shownThisLaunch.flash && creditWalletService.listPackages) {
+        try { const value = await creditWalletService.listPackages(); if (active && current() && value?.flashSale?.endsAtMs > Date.now()) { shownThisLaunch.flash = true; setOffer({ sale: value.flashSale, packages: value.packages || [] }); setPopup('flash'); } } catch (e) { /* no sale shown */ }
+      }
+    })();
+    return () => { active = false; };
+  }, [consumer, focused, popup === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  const claimDaily = async () => {
+    if (claiming) return; setClaiming(true);
+    try { const result = await rewardsService.claimDailyCheckIn(); if (!current()) return; setDaily(null); setPopup(null); Alert.alert('Reward claimed', rewardDescription(result?.reward || {})); }
+    catch (e) { Alert.alert('Unable to claim reward', e.message || 'Please try again.'); }
+    finally { if (current()) setClaiming(false); }
+  };
+  const visibleHosts = useMemo(() => filterDiscoveryHosts(hosts, filters), [hosts, filters]);
+  const activeFilterCount = discoveryFilterCount(filters);
+  const viewability = useRef({ itemVisiblePercentThreshold: 60 }).current;
+  const onViewable = useRef(({ viewableItems }) => { if (viewableItems[0]) setIndex(viewableItems[0].index || 0); }).current;
+  const empty = error || (activeTab === 'Following' ? 'Follow Hosts to see them here.' : activeTab === 'New' ? 'No Hosts were approved in the last 14 days.' : 'No Hosts match your filters right now.');
+  return <View style={styles.container} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+    {loading ? <View style={styles.center}><ActivityIndicator color={COLORS.primary} size="large" /></View>
+      : visibleHosts.length ? <FlatList data={visibleHosts} keyExtractor={(item) => item.uid} pagingEnabled snapToInterval={height} decelerationRate="fast" showsVerticalScrollIndicator={false}
+        getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })} onViewableItemsChanged={onViewable} viewabilityConfig={viewability} refreshing={false} onRefresh={loadHosts} windowSize={3}
+        renderItem={({ item, index: i }) => <FeedPage host={item} height={height} first={i === 0} active={focused && i === index} navigation={navigation}
+          onGift={() => setGiftHost(item)} onChat={() => navigation.navigate('ChatDetail', { userId: item.uid, name: item.username })} onCall={() => startVideoCall({ navigation, isCurrent: current, creator: item })} />} />
+      : <View style={styles.center}><SlidersHorizontal color={COLORS.primary} size={38} /><Text style={styles.emptyTitle}>Nothing to show</Text><Text style={styles.emptyText}>{empty}</Text>
+        {!!error && <TouchableOpacity onPress={loadHosts}><Text style={styles.clear}>Try again</Text></TouchableOpacity>}
+        {activeFilterCount > 0 && <TouchableOpacity onPress={() => setFilters(EMPTY_DISCOVERY_FILTERS)}><Text style={styles.clear}>Clear filters</Text></TouchableOpacity>}</View>}
+    <View style={[styles.top, { paddingTop: Math.max(insets.top, 12) + 4 }]} pointerEvents="box-none">
+      <View style={styles.tabs} accessibilityRole="tablist">{TABS.map((tab) => <TouchableOpacity key={tab} accessibilityRole="tab" accessibilityLabel={tab} accessibilityState={{ selected: activeTab === tab }} onPress={() => setActiveTab(tab)} style={styles.tab}><Text style={[styles.tabText, activeTab === tab && styles.tabOn]}>{TAB_LABELS[tab]}</Text>{activeTab === tab && <FadeIn from={0} duration={200}><View style={styles.underline} /></FadeIn>}</TouchableOpacity>)}</View>
+      <View style={styles.topRow} pointerEvents="box-none">
+        {consumer ? <TouchableOpacity accessibilityLabel={`${credits} Credits, recharge`} style={styles.credits} onPress={() => navigation.navigate('RechargeHub')}><Coins color={COLORS.secondary} size={16} /><Text style={styles.creditsText}>{credits.toLocaleString()}</Text><View style={styles.plus}><Plus color="#FFFFFF" size={12} strokeWidth={3} /></View></TouchableOpacity> : <View />}
+        {activeFilterCount > 0 ? <TouchableOpacity accessibilityLabel={`Filters, ${activeFilterCount} applied`} style={styles.filterOn} onPress={() => setFilterOpen(true)}><SlidersHorizontal color="#FFFFFF" size={15} /><Text style={styles.filterOnText}>{activeFilterCount}</Text></TouchableOpacity> : null}
       </View>
-
-      <View style={styles.categoryBarContainer}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoryBar}
-        >
-          {CONTINENTS.map(continent => (
-            <TouchableOpacity
-              key={continent}
-              style={[
-                styles.categoryItem,
-                selectedContinent === continent && styles.categoryItemActive
-              ]}
-              onPress={() => {
-                hapticService.lightImpact();
-                setSelectedContinent(continent);
-              }}
-            >
-              <Text style={[
-                styles.categoryText,
-                selectedContinent === continent && styles.categoryTextActive
-              ]}>
-                {continent}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-
-      <Animated.ScrollView
-        ref={scrollViewRef}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-      >
-        <View style={{ width }}>
-          <FlashList
-            data={filteredOnline}
-            renderItem={renderItem}
-            estimatedItemSize={ITEM_HEIGHT}
-            numColumns={2}
-            contentContainerStyle={styles.listContent}
-            ListEmptyComponent={
-              <View style={styles.emptyContainer}>
-                <Text style={styles.emptyTitle}>Quiet in here!</Text>
-                <Text style={styles.emptyText}>No users are online in this region right now. Check back in a few minutes!</Text>
-              </View>
-            }
-          />
-        </View>
-        <View style={{ width }}>
-          <FlashList
-            data={filteredLive}
-            renderItem={renderItem}
-            estimatedItemSize={ITEM_HEIGHT}
-            numColumns={2}
-            contentContainerStyle={styles.listContent}
-            ListEmptyComponent={
-              <View style={styles.emptyContainer}>
-                <Text style={styles.emptyTitle}>Stage is Empty</Text>
-                <Text style={styles.emptyText}>No live streams available in this region. Swipe back to Active users!</Text>
-              </View>
-            }
-          />
-        </View>
-      </Animated.ScrollView>
-
-      <LowBalanceSheet
-        visible={showLowBalance}
-        onClose={() => setShowLowBalance(false)}
-        navigation={navigation}
-        required={requiredCoins}
-      />
+      <SponsoredCallInviteBanner navigation={navigation} />
     </View>
-  );
+    <GiftTray visible={Boolean(giftHost)} hostUid={giftHost?.uid} source="host_profile" onClose={() => setGiftHost(null)} />
+    <DiscoveryFilterModal visible={filterOpen} value={filters} onClose={() => setFilterOpen(false)} onApply={setFilters} languages={[...new Set(hosts.flatMap((host) => host.languages || []))].sort()} />
+    <DailyCheckInPopup visible={popup === 'daily'} dashboard={daily} claiming={claiming} onClaim={claimDaily} onClose={() => setPopup(null)} />
+    <FlashSalePopup visible={popup === 'flash'} sale={offer?.sale} packages={offer?.packages} onClose={() => setPopup('done')} onTopUp={() => { setPopup('done'); navigation.navigate('RechargeHub'); }} />
+  </View>;
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFF' },
-  header: { paddingTop: 60, paddingBottom: 10, paddingHorizontal: 20 },
-  titleRow: { flexDirection: 'row', alignItems: 'center' },
-  headerTitle: { fontSize: 24, fontWeight: 'bold', color: COLORS.text },
-  categoryBarContainer: { borderBottomWidth: 1, borderBottomColor: '#F0F0F0' },
-  categoryBar: { paddingHorizontal: 15, paddingVertical: 10 },
-  categoryItem: { paddingHorizontal: 15, paddingVertical: 8, borderRadius: 20, marginRight: 10, backgroundColor: '#F5F5F5' },
-  categoryItemActive: { backgroundColor: COLORS.primary + '15' }, // 15% opacity Amira Pink
-  categoryText: { fontSize: 14, color: COLORS.textSecondary, fontWeight: '600' },
-  categoryTextActive: { color: COLORS.primary },
-  listContent: { padding: 10 },
-  itemContainer: {
-    width: COLUMN_WIDTH,
-    height: ITEM_HEIGHT,
-    margin: 5,
-    borderRadius: 15,
-    overflow: 'hidden',
-    backgroundColor: '#F0F0F0'
-  },
-  photo: { width: '100%', height: '100%' },
-  priceBadge: {
-    position: 'absolute',
-    bottom: 45,
-    left: 10,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  priceText: { color: 'white', fontSize: 10, fontWeight: 'bold' },
-  liveBadge: {
-    position: 'absolute',
-    top: 10,
-    left: 10,
-    backgroundColor: '#FF3B30',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-  },
-  liveBadgeText: { color: 'white', fontSize: 10, fontWeight: 'bold' },
-  viewerBadge: {
-    position: 'absolute',
-    bottom: 45,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  eyeIcon: { width: 12, height: 12, marginRight: 4 },
-  viewerText: { color: 'white', fontSize: 10, fontWeight: 'bold' },
-  overlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 12,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    height: 40,
-    justifyContent: 'center'
-  },
-  infoRow: { flexDirection: 'row', alignItems: 'center' },
-  username: { color: 'white', fontWeight: 'bold', fontSize: 14, flex: 1 },
-  onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#4CD964', marginLeft: 5 },
-  emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: 100, paddingHorizontal: 40 },
-  emptyTitle: { fontSize: 20, fontWeight: 'bold', color: COLORS.text, marginBottom: 10 },
-  emptyText: { textAlign: 'center', color: COLORS.textSecondary, fontSize: 16, lineHeight: 22, marginTop: 20 },
-  callButton: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2
-  },
-  sheetOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  sheetContent: { backgroundColor: 'white', borderTopLeftRadius: 25, borderTopRightRadius: 25, padding: 30, alignItems: 'center' },
-  sheetHandle: { width: 40, height: 5, backgroundColor: '#EEE', borderRadius: 3, marginBottom: 20 },
-  sheetIconBox: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#FFF9E6', justifyContent: 'center', alignItems: 'center', marginBottom: 20 },
-  sheetTitle: { fontSize: 22, fontWeight: 'bold', color: COLORS.text, marginBottom: 10 },
-  sheetSubtitle: { fontSize: 16, color: COLORS.textSecondary, textAlign: 'center', marginBottom: 30, paddingHorizontal: 20 },
-  rechargeCTA: { width: '100%', height: 55, backgroundColor: COLORS.primary, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  rechargeCTAText: { color: 'white', fontWeight: 'bold', fontSize: 16, marginRight: 10 },
-  closeSheetBtn: { marginTop: 20, padding: 10 },
-  closeSheetText: { color: COLORS.textSecondary, fontWeight: '600' }
+  container: { flex: 1, backgroundColor: COLORS.background },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30 },
+  page: { width: '100%', backgroundColor: '#000' },
+  noPhoto: { alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.surfaceAlt }, letter: { color: COLORS.textSecondary, fontSize: 90, fontWeight: '900' },
+  caption: { position: 'absolute', left: 16, right: 96, bottom: 46 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  name: { color: '#FFFFFF', fontSize: 26, fontWeight: '800', flexShrink: 1, letterSpacing: -0.3 },
+  verified: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#3B82F6', alignItems: 'center', justifyContent: 'center' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }, dot: { width: 8, height: 8, borderRadius: 4 },
+  meta: { color: 'rgba(255,255,255,.85)', fontSize: 13, fontWeight: '500' },
+  bio: { color: '#FFFFFF', fontSize: 14, lineHeight: 20, marginTop: 6 },
+  tags: { flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }, tag: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', backgroundColor: 'rgba(255,255,255,.18)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, overflow: 'hidden' },
+  hint: { position: 'absolute', left: 0, right: 0, bottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }, hintText: { color: 'rgba(255,255,255,.7)', fontSize: 12, fontWeight: '600' },
+  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 16 },
+  tabs: { flexDirection: 'row', justifyContent: 'center', gap: 22 }, tab: { alignItems: 'center', paddingVertical: 4 },
+  tabText: { color: 'rgba(255,255,255,.7)', fontSize: 16, fontWeight: '700' }, tabOn: { color: '#FFFFFF' },
+  underline: { height: 2, width: 28, borderRadius: 1, backgroundColor: '#FFFFFF', marginTop: 4 },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 },
+  credits: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingLeft: 12, paddingRight: 6, borderRadius: 14, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
+  creditsText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 }, plus: { width: 26, height: 26, borderRadius: 13, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  filterOn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: COLORS.primary }, filterOnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  emptyTitle: { color: COLORS.text, fontSize: 21, fontWeight: '800', marginTop: 12 }, emptyText: { color: COLORS.textSecondary, textAlign: 'center', marginTop: 7, lineHeight: 20 }, clear: { color: COLORS.primary, fontWeight: '800', marginTop: 14 },
 });
-
 export default HomeScreen;

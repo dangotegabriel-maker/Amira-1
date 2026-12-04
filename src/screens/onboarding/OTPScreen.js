@@ -1,109 +1,17 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
-import { COLORS } from '../../theme/COLORS';
-import { authService, dbService } from '../../services/firebaseService';
+import React from 'react';
+import { View } from 'react-native';
+import { MessageSquareOff } from 'lucide-react-native';
+import { BigTitle, Button, FadeIn, IconTile, Lead, Screen } from '../../components/ui';
 
-const OTPScreen = ({ route, navigation }) => {
-  const { confirmation } = route.params;
-  const [code, setCode] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  const handleVerify = async () => {
-    setLoading(true);
-    try {
-      const { user } = await authService.verifyOTP(confirmation, code);
-      if (user) {
-        // Check if user document already exists
-        const profile = await dbService.getUserProfile(user.uid);
-        if (profile) {
-           navigation.navigate('MainTabs');
-        } else {
-           await dbService.createUserProfile(user.uid, { phone: user.phoneNumber });
-           navigation.navigate('NameSetup');
-        }
-      }
-    } catch (error) {
-      Alert.alert("Verification Failed", error.message || "Please check your code and try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>My Code is</Text>
-      <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.input}
-          placeholder="0 0 0 0 0 0"
-          keyboardType="number-pad"
-          maxLength={6}
-          letterSpacing={10}
-          value={code}
-          onChangeText={setCode}
-          autoFocus
-        />
-      </View>
-      <TouchableOpacity onPress={() => {}}>
-        <Text style={styles.resend}>Resend Code</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[styles.button, (code.length < 6 || loading) && styles.buttonDisabled]}
-        onPress={handleVerify}
-        disabled={code.length < 6 || loading}
-      >
-        {loading ? (
-          <ActivityIndicator color={COLORS.white} />
-        ) : (
-          <Text style={styles.buttonText}>Verify</Text>
-        )}
-      </TouchableOpacity>
-    </View>
-  );
-};
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    padding: 20,
-    paddingTop: 80,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    marginBottom: 30,
-  },
-  inputContainer: {
-    borderBottomWidth: 2,
-    borderBottomColor: COLORS.primary,
-    marginBottom: 20,
-  },
-  input: {
-    fontSize: 32,
-    height: 60,
-    textAlign: 'center',
-  },
-  resend: {
-    color: COLORS.primary,
-    fontWeight: '600',
-    marginBottom: 30,
-  },
-  button: {
-    backgroundColor: COLORS.primary,
-    padding: 16,
-    borderRadius: 30,
-    alignItems: 'center',
-  },
-  buttonDisabled: {
-    backgroundColor: COLORS.border,
-  },
-  buttonText: {
-    color: COLORS.white,
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-});
-
+// Native phone verification is disabled at the auth service boundary.
+// A direct route must not expose an obsolete verification/profile-write flow.
+const OTPScreen = ({ navigation }) => <Screen top scroll={false} footer={<Button title="Back to sign in" onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Login' }] })} />}>
+  <View style={{ flex: 1, justifyContent: 'center' }}>
+    <FadeIn style={{ alignItems: 'center' }}>
+      <IconTile icon={MessageSquareOff} size={80} iconSize={36} radius={26} style={{ marginBottom: 14 }} />
+      <BigTitle style={{ textAlign: 'center' }}>Phone sign-in unavailable</BigTitle>
+      <Lead style={{ textAlign: 'center' }}>Phone sign-in is disabled until secure app verification is configured. Please use another sign-in method.</Lead>
+    </FadeIn>
+  </View>
+</Screen>;
 export default OTPScreen;

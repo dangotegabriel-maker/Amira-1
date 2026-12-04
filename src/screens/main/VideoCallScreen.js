@@ -1,305 +1,402 @@
-// src/screens/main/VideoCallScreen.js
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Animated, PanResponder, Alert, Modal } from "react-native";
+import { useActionLock } from '../../hooks/useActionLock';
+import { withRouteSafety, leaveCallRoute } from '../../navigation/routeSafety';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Animated, AppState, Image, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/ThemedText';
+import { Coins, Flag, Gift, MessageCircle, Mic, MicOff, PhoneOff, RefreshCw } from 'lucide-react-native';
+import { Avatar, Button, FadeIn, IconTile, Pressy, Shade, useInsets, usePulse } from '../../components/ui';
 import { COLORS } from '../../theme/COLORS';
-import { PhoneOff, Mic, MicOff, Camera, Video, Gift, Coins, X, DollarSign, Heart, RefreshCw } from 'lucide-react-native';
-import { CameraView } from 'expo-camera';
-import LottieView from 'lottie-react-native';
-import { hapticService } from '../../services/hapticService';
-import { agoraService } from '../../services/agoraService';
-import { ledgerService } from '../../services/ledgerService';
-import { dbService } from '../../services/firebaseService';
-import { socketService } from '../../services/socketService';
-import { soundService } from '../../services/soundService';
+import { BILLING_INCREMENT_SECONDS, DAILY_FREE_PREVIEW_SECONDS, RTC_RECONNECT_GRACE_SECONDS } from '../../config/callConfig';
+import { rtcService } from '../../services/rtcService';
+import { callService } from '../../services/callService';
+import { quoteIncrement } from '../../services/billingService';
+import { getCallPaymentPresentation } from '../../services/callUiState';
+import { blockService } from '../../services/blockService';
+import { reportService } from '../../services/reportService';
+import { useSessionGuard } from '../../hooks/useSessionGuard';
+import { useUser } from '../../context/UserContext';
+import { LocalRtcVideoView, RemoteRtcVideoView } from '../../components/RtcVideoView';
 import GiftTray from '../../components/GiftTray';
-import GiftingOverlay from '../../components/GiftingOverlay';
-import * as ScreenCapture from 'expo-screen-capture';
-import { BlurView } from 'expo-blur';
 
-const { width, height } = Dimensions.get('window');
-const CALL_RATE = 50;
+const { HEARTBEAT_INTERVAL_MS } = require('../../../shared/callRecoveryConfig');
+const formatTime = (seconds) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+const friendlyEnd = { rejected: 'Call declined', missed: 'Call not answered', failed: 'Unable to connect', cancelled: 'Call cancelled' };
 
 const VideoCallScreen = ({ route, navigation }) => {
-  const { name, userId } = route.params;
-  const [currentUser, setCurrentUser] = useState(null);
-  const [isMuted, setIsMuted] = useState(false);
-  const [isFrontCamera, setIsFrontCamera] = useState(true);
-  const [showSparkles, setShowSparkles] = useState(true);
-  const [isGiftTrayVisible, setIsGiftTrayVisible] = useState(false);
-  const [activeGift, setActiveGift] = useState(null);
-  const [duration, setDuration] = useState(0);
-  const [secondsInMinute, setSecondsInMinute] = useState(0);
-  const [balance, setBalance] = useState(0);
-  const [showQuickRecharge, setShowQuickRecharge] = useState(false);
-  const [extendingCall, setExtendingCall] = useState(false);
-  const [diamondsEarned, setDiamondsEarned] = useState(0);
-
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const pipPos = useRef(new Animated.ValueXY({ x: width - 120, y: 100 })).current;
-  const billingTimer = useRef(null);
-
-  const toggleCamera = () => {
-     hapticService.lightImpact();
-     setIsFrontCamera(prev => !prev);
+  const initialCall = route.params?.call;
+  const sessionCurrent = useSessionGuard(initialCall?.callId || initialCall?.id);
+  const remoteProfile = route.params?.creator || initialCall?.creator;
+  const runAction = useActionLock(sessionCurrent);
+  const reportRequest = useMemo(() => ({ id: null }), [sessionCurrent]);
+  const [endError, setEndError] = useState(false);
+  const { user, coins } = useUser();
+  const insets = useInsets();
+  const [call, setCall] = useState(initialCall);
+  const [phase, setPhase] = useState(initialCall?.status || 'ringing');
+  const pulse = usePulse(!['connected', 'reconnecting'].includes(phase), 1.12, 1000);
+  const [muted, setMuted] = useState(false);
+  const [remoteUid, setRemoteUid] = useState(null);
+  const [rtcReady, setRtcReady] = useState(false);
+  const [clockReady, setClockReady] = useState(initialCall?.simulated === true);
+  const [giftOpen,setGiftOpen]=useState(false),[giftNotice,setGiftNotice]=useState(null);
+  const [nowMs, setNowMs] = useState(Date.now());
+  const clockOffset = useRef(0), syncPending = useRef(false), lastSync = useRef(0);
+  const rtcEvidence = useRef(false), eventSequence = useRef(0), eventQueue = useRef(Promise.resolve());
+  const rtcDetached = useRef(false);
+  const reportConnection = (state) => {
+    eventQueue.current = eventQueue.current.catch(() => {}).then(async () => {
+      if (!sessionCurrent() || rtcDetached.current) return;
+      const current = callRef.current;
+      if (endedRef.current || ![2,3].includes(current?.accountingVersion) || !['connected','reconnecting'].includes(current.status)) return;
+      if (state === 'connected' && !rtcEvidence.current) return;
+      const sequence = ++eventSequence.current;
+      const value = await callService.reportConnection(current.callId || current.id, { state, sequence, epoch: current.connection.epoch });
+      if (sessionCurrent() && !endedRef.current && !rtcDetached.current && (value.lifecycleRevision || 0) >= (callRef.current?.lifecycleRevision || 0)) { callRef.current = value; setCall(value); setPhase(value.status); }
+    }).catch(() => {});
+    return eventQueue.current;
   };
+  const reconnectRef = useRef(), joinedRef = useRef(false), endedRef = useRef(false);
+  const callRef = useRef(call), finishRef = useRef(), syncRef = useRef();
+  callRef.current = call;
+  const mode = call?.billingMode;
+  const isConsumer = call?.simulated ? user?.role === 'consumer' : user?.uid === call?.callerId;
+  // Production calls always display and bill their server-captured snapshot.
+  const rate = call?.economicsSnapshot?.consumerRatePerMinute ?? call?.ratePerMinute;
+  const payment = getCallPaymentPresentation(call, nowMs);
+  const paymentPaused = phase === 'reconnecting' || payment.mediaPaused || (mode !== 'paid' && !clockReady);
+  const duration = [2,3].includes(call?.accountingVersion) ? Math.floor(((call.connection?.connectedMs || 0) + (call.connection?.state === 'connected' ? Math.max(0, Math.min(nowMs, call.connection.leaseUntilMs) - call.connection.segmentStartedAtMs) : 0)) / 1000) : call?.connectedAtMs ? Math.max(0, Math.floor((nowMs - call.connectedAtMs) / 1000)) : 0;
+  const previewRemaining = payment.previewRemaining ?? DAILY_FREE_PREVIEW_SECONDS;
+  const giftTimer=useRef();
+  useEffect(()=>()=>clearTimeout(giftTimer.current),[]);
+  useEffect(()=>{if(phase!=='connected')setGiftOpen(false);},[phase, sessionCurrent]);
+  const acknowledgeGift=(gift)=>{if(!sessionCurrent())return;setGiftNotice(gift);clearTimeout(giftTimer.current);giftTimer.current=setTimeout(()=>{if(sessionCurrent())setGiftNotice(null);},2500);};
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onPanResponderMove: Animated.event([null, { dx: pipPos.x, dy: pipPos.y }], { useNativeDriver: false }),
-      onPanResponderRelease: () => {},
-    })
-  ).current;
-
-  useEffect(() => {
-    loadUserAndStartCall();
-
-    // Privacy Shield
-    ScreenCapture.preventScreenCaptureAsync();
-
-    const secondTimer = setInterval(() => {
-       setDuration(prev => prev + 1);
-       setSecondsInMinute(prev => (prev + 1) % 60);
-    }, 1000);
-
-    // Listen for call extension animation
-    const onCallExtending = () => {
-       setExtendingCall(true);
-       setTimeout(() => setExtendingCall(false), 3000);
-    };
-    const onCallEnded = (data) => {
-       if (data.reason === 'low_balance') {
-          Alert.alert("Call Ended", "The call ended due to low balance.");
-       }
-       navigateToSummary();
-    };
-    socketService.on('call_extending', onCallExtending);
-    socketService.on('call_ended', onCallEnded);
-
-    return () => {
-      clearInterval(secondTimer);
-      if (billingTimer.current) clearInterval(billingTimer.current);
-      agoraService.leaveChannel();
-      socketService.off('call_extending', onCallExtending);
-      socketService.off('call_ended', onCallEnded);
-      ScreenCapture.allowScreenCaptureAsync();
-    };
-  }, []);
-
-   const navigateToSummary = () => {
-      navigation.navigate('CallSummary', {
-         duration,
-         coinsSpent: currentUser?.gender === 'male' ? (Math.ceil(duration / 60) * CALL_RATE) : 0,
-         diamondsEarned: currentUser?.gender === 'female' ? diamondsEarned : 0,
-         targetUserId: userId,
-         targetUserName: name,
-         targetUserPhoto: `https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=200`, // In real app, pass actual photo
-         isMale: currentUser?.gender === 'male'
-      });
-   };
-
-  const loadUserAndStartCall = async () => {
-     const profile = await dbService.getUserProfile('current_user_id');
-     if (profile.is_verified === false && profile.defaultAvatar === true) {
-        Alert.alert("Verification Required", "Please upload a profile photo to initiate or receive calls.");
-        navigation.goBack();
-        return;
-     }
-     setCurrentUser(profile);
-
-     const currentBalance = await ledgerService.getBalance();
-     setBalance(currentBalance);
-
-     if (profile.gender === 'male') {
-        if (currentBalance < CALL_RATE) {
-           Alert.alert("Low Balance", "You need at least 50 coins to start a call.");
-           navigation.goBack();
-           return;
+  const finish = async (reason = 'participant_ended') => {
+    if (!sessionCurrent() || endedRef.current) return;
+    endedRef.current = true;
+    // Leaving RTC invalidates connection evidence even if the authoritative end
+    // response is lost. A retryable end must never restart connected heartbeats.
+    rtcDetached.current = true; rtcEvidence.current = false;
+    setRtcReady(false); setRemoteUid(null); setGiftOpen(false);
+    setEndError(false);
+    clearTimeout(reconnectRef.current);
+    await rtcService.leaveSession().catch(() => {});
+    if (!sessionCurrent()) return;
+    const current = callRef.current;
+    let result = { durationSeconds: current?.durationSeconds ?? duration, billedCredits: current?.billedCredits || 0 };
+    if (!current?.simulated) {
+      try { result = await callService.end(current.callId || current.id, reason); }
+      catch (_) {
+        if (sessionCurrent()) {
+          endedRef.current = false;
+          setEndError(true);
+          Alert.alert('Call end not confirmed', 'Please retry End Call. The server remains the authority for the call and its final charges.');
         }
-        await billMinute();
-     }
-
-     Animated.timing(fadeAnim, { toValue: 1, duration: 500, useNativeDriver: true }).start();
-     hapticService.success();
-     const sparkleTimer = setTimeout(() => setShowSparkles(false), 3000);
-     agoraService.joinChannel(`call_${userId}`);
-
-     if (profile.gender === 'male') {
-        billingTimer.current = setInterval(async () => {
-           const latestBalance = await ledgerService.getBalance();
-           if (latestBalance < CALL_RATE) {
-              hapticService.error();
-              socketService.emitEndCall(userId, 'low_balance');
-           } else {
-              await billMinute();
-           }
-        }, 60000);
-     }
+        return;
+      }
+    }
+    if (!sessionCurrent()) return;
+    leaveCallRoute(navigation, route.key, {
+      callId: current?.simulated ? undefined : current?.callId || current?.id,
+      duration: result.durationSeconds ?? duration, coinsSpent: result.billedCredits ?? 0,
+      isConsumer, targetUserId: remoteProfile?.uid || (isConsumer ? current?.receiverId : current?.callerId), targetUserName: remoteProfile?.username,
+      targetUserPhoto: remoteProfile?.profilePic,
+    });
   };
-
-  const billMinute = async () => {
-     try {
-        await ledgerService.billCallMinute(CALL_RATE, userId, name);
-        const newBalance = await ledgerService.getBalance();
-        setBalance(newBalance);
-
-        // Signal extension to female
-        socketService.signalCallExtension(userId);
-
-         // console.log("Minute billed successfully.");
-     } catch (e) {
-        console.error("Billing failed", e);
-     }
-  };
-
-  const handleQuickBuy = async (amount) => {
-     hapticService.mediumImpact();
-     await ledgerService.buyCoins(amount, 'quick_buy');
-     const newBalance = await ledgerService.getBalance();
-     setBalance(newBalance);
-     setShowQuickRecharge(false);
-     hapticService.success();
+  finishRef.current = finish;
+  syncRef.current = async () => {
+    const current = callRef.current;
+    if (!sessionCurrent() || current?.simulated || syncPending.current || endedRef.current) return;
+    syncPending.current = true;
+    lastSync.current = Date.now();
+    try {
+      const state = await callService.syncPaymentState(current.callId || current.id);
+      if (!sessionCurrent() || endedRef.current) return;
+      clockOffset.current = state.serverNowMs - Date.now();
+      setClockReady(true);
+      setNowMs(state.serverNowMs);
+      // Firestore remains the mode authority; an older callable response must
+      // never overwrite a newer paid/ended snapshot.
+    } catch (_) {
+      if (!sessionCurrent()) return;
+      // Retry while the call remains mounted. Expired previews stay muted.
+      if (getCallPaymentPresentation(callRef.current, Date.now() + clockOffset.current).decisionExpired) {
+        finishRef.current('payment_decision_timeout');
+      }
+    } finally { if (sessionCurrent()) syncPending.current = false; }
   };
 
   useEffect(() => {
-     if (currentUser?.gender === 'female' && duration > 0 && duration % 60 === 0) {
-        creditMinute();
-     }
-  }, [duration]);
+    if (!sessionCurrent()) return undefined;
+    endedRef.current = false; joinedRef.current = false; setEndError(false);
+    rtcDetached.current = false; rtcEvidence.current = false; eventSequence.current = 0; eventQueue.current = Promise.resolve();
+    syncPending.current = false; lastSync.current = 0; clockOffset.current = 0; reconnectRef.current = null;
+    setRtcReady(false); setRemoteUid(null); setClockReady(initialCall?.simulated === true);
+    setGiftOpen(false); setGiftNotice(null); clearTimeout(giftTimer.current);
+    callRef.current = initialCall; setCall(initialCall); setPhase(initialCall?.status || 'ringing');
+    if (!initialCall?.callId && !initialCall?.id) {
+      Alert.alert('Video call unavailable', 'Please start the call again.', [{ text: 'OK', onPress: () => sessionCurrent() && navigation.goBack() }]);
+      return undefined;
+    }
+    let unsubscribe = () => {}, simTimer, active = true;
+    const beginGrace = (reason) => {
+      rtcEvidence.current = false;
+      reportConnection('disconnected');
+      setPhase('reconnecting');
+      if (reconnectRef.current) return;
+      clearTimeout(reconnectRef.current);
+      reconnectRef.current = setTimeout(() => { if(sessionCurrent())finishRef.current(reason); }, RTC_RECONNECT_GRACE_SECONDS * 1000);
+    };
+    const off = rtcService.subscribe(async (event) => {
+      if (!active || !sessionCurrent() || endedRef.current || rtcDetached.current) return;
+      if (event.type === 'remoteJoined') {
+        clearTimeout(reconnectRef.current); reconnectRef.current = null;
+        rtcEvidence.current = true;
+        setRemoteUid(event.uid);
+        if (!callRef.current?.simulated) {
+          if (callRef.current?.connection) await reportConnection('connected');
+          else await callService.acknowledgeConnected(callRef.current.callId || callRef.current.id).catch(() => {});
+          if (active && sessionCurrent() && !endedRef.current && !rtcDetached.current && callRef.current?.status === 'connected') setPhase('connected');
+        } else {
+          const connectedAtMs = Date.now();
+          setCall((current) => ({ ...current, status: 'connected', billingMode: 'preview', connectedAtMs,
+            previewEndsAtMs: connectedAtMs + DAILY_FREE_PREVIEW_SECONDS * 1000 }));
+          setPhase('connected');
+        }
+      }
+      if (event.type === 'remoteLeft') { setRemoteUid(null); beginGrace('remote_left'); }
+      if (event.type === 'connectionLost') beginGrace('connection_lost');
+      if (event.type === 'reconnected' && rtcService.getRemoteUid()) { rtcEvidence.current = true; clearTimeout(reconnectRef.current); reconnectRef.current = null; reportConnection('connected'); }
+      if (event.type === 'error') finishRef.current('rtc_failure');
+    });
+    if (initialCall?.simulated) {
+      simTimer = setTimeout(async () => {
+        try {
+          setPhase('connecting');
+          await rtcService.requestPermissions();
+          if (!active || !sessionCurrent()) return;
+          await rtcService.joinSession({ simulated: true }, sessionCurrent);
+          joinedRef.current = true;
+          if (active && sessionCurrent()) setRtcReady(true);
+        } catch (error) {
+          if (!active || !sessionCurrent()) return;
+          Alert.alert('Video call unavailable', error.message, [{ text: 'OK', onPress: () => sessionCurrent() && finishRef.current('permission_denied') }]);
+        }
+      }, 900);
+    } else {
+      unsubscribe = callService.subscribe(initialCall.callId || initialCall.id, (next) => {
+        if (!active || !sessionCurrent() || endedRef.current) return;
+        if ([2,3].includes(next.accountingVersion) && (next.lifecycleRevision || 0) < (callRef.current?.lifecycleRevision || 0)) return;
+        callRef.current = next;
+        eventSequence.current = Math.max(eventSequence.current, next.connection?.participants?.[user?.uid]?.sequence || 0);
+        setCall(next);
+        setPhase(next.status);
+        if (['connecting', 'connected', 'reconnecting'].includes(next.status) && !joinedRef.current && !rtcDetached.current) {
+          if (AppState.currentState === 'background') {
+            finishRef.current('app_backgrounded');
+            return;
+          }
+          joinedRef.current = true;
+          (async () => {
+            try {
+              await rtcService.requestPermissions();
+              if (!active || !sessionCurrent() || endedRef.current || rtcDetached.current) return;
+              const credentials = await callService.getRtcCredentials(next.callId || next.id);
+              if (!active || !sessionCurrent() || endedRef.current || rtcDetached.current) return;
+              await rtcService.joinSession(credentials, () => active && sessionCurrent() && !endedRef.current && !rtcDetached.current,
+                () => callService.getRtcCredentials(next.callId || next.id));
+              if (active && sessionCurrent() && !endedRef.current && !rtcDetached.current) setRtcReady(true);
 
-  const creditMinute = async () => {
-     const earned = await ledgerService.creditDiamonds(CALL_RATE);
-     setDiamondsEarned(prev => prev + earned);
-     soundService.play('https://www.soundjay.com/misc/coin-drop-1.mp3');
-     hapticService.lightImpact();
-  };
-
-  const isLowForNext = balance < CALL_RATE;
-  const showWarning = secondsInMinute >= 50 && currentUser?.gender === 'male' && isLowForNext;
+            } catch (error) {
+              if (!active || !sessionCurrent()) return;
+              Alert.alert('Unable to connect', error.message, [{ text: 'End Call', onPress: () => sessionCurrent() && finishRef.current('rtc_failure') }]);
+            }
+          })();
+        }
+        if (friendlyEnd[next.status]) {
+          endedRef.current = true;
+          rtcService.leaveSession().catch(() => {});
+          Alert.alert(friendlyEnd[next.status], 'The video call has ended.', [{ text: 'OK', onPress: () => sessionCurrent() && leaveCallRoute(navigation, route.key) }]);
+        }
+        if (next.status === 'ended') finishRef.current(next.endReason || 'remote_ended');
+      }, () => {
+        if (!active || !sessionCurrent() || endedRef.current) return;
+        Alert.alert('Call updates unavailable', 'Unable to read current call status. You can end the call.',
+          [{ text: 'End Call', onPress: () => sessionCurrent() && finishRef.current('connection_lost') }]);
+      });
+    }
+    return () => {
+      active = false;
+      endedRef.current = true;
+      clearTimeout(simTimer);
+      clearTimeout(reconnectRef.current);
+      unsubscribe();
+      off();
+      rtcService.leaveSession().catch(() => {});
+    };
+  }, [sessionCurrent]);
 
   useEffect(() => {
-     if (showWarning) setShowQuickRecharge(true);
-  }, [showWarning]);
+    if (![2,3].includes(call?.accountingVersion) || !['connecting','connected','reconnecting'].includes(call?.status)) return undefined;
+    const timer = setInterval(() => { if (sessionCurrent() && rtcEvidence.current && !endedRef.current) { if (callRef.current.status === 'connecting') callService.acknowledgeConnected(callRef.current.callId || callRef.current.id).catch(() => {}); else reportConnection('connected'); } }, HEARTBEAT_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [call?.accountingVersion, call?.status, sessionCurrent]);
 
-  const formatDuration = (s) => {
-     const mins = Math.floor(s / 60);
-     const secs = s % 60;
-     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  useEffect(() => {
+    if (call?.status !== 'connected') return undefined;
+    if (!call.simulated && mode !== 'paid') syncRef.current();
+    const timer = setInterval(() => {
+      if (!sessionCurrent() || endedRef.current) return;
+      const current = callRef.current, now = Date.now() + clockOffset.current;
+      setNowMs(now);
+      const state = getCallPaymentPresentation(current, now);
+      if (current.simulated && current.billingMode === 'preview' && state.previewRemaining === 0) {
+        setCall((value) => ({ ...value, billingMode: coins >= quoteIncrement(rate) ? 'paid' : 'ended', paidStartedAtMs: Date.now() }));
+      } else if (!current.simulated && current.billingMode !== 'paid'
+          && (!clockReady || state.mediaPaused || current.freeVideoSource === 'consumer_rewards') && Date.now() - lastSync.current >= 2000) {
+        syncRef.current();
+      }
+    }, 250);
+    return () => clearInterval(timer);
+  }, [call?.status, call?.simulated, mode, clockReady, sessionCurrent]);
+
+  useEffect(() => {
+    if (!sessionCurrent() || !rtcReady || endedRef.current) return;
+    // Existing Agora mute methods preserve channel membership and camera choice.
+    Promise.all([
+      rtcService.setMicrophoneMuted(paymentPaused || muted),
+      rtcService.setCameraEnabled(!paymentPaused),
+    ]).catch(() => {if(sessionCurrent())finishRef.current('media_pause_failed');});
+  }, [rtcReady, paymentPaused, muted, sessionCurrent]);
+
+  useEffect(() => {
+    if (phase !== 'connected' || mode !== 'paid' || call?.simulated) return undefined;
+    const timer = setInterval(() => {
+      if (sessionCurrent() && !endedRef.current) runAction('settle', () => callService.settleIncrement(call.callId || call.id).catch(() => {}));
+      // Insufficient-credit mode/deadline arrive through the call snapshot.
+    }, BILLING_INCREMENT_SECONDS * 1000);
+    return () => clearInterval(timer);
+  }, [phase, mode, call?.callId, call?.id, call?.simulated, sessionCurrent]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      // Permission prompts can briefly make a connecting app inactive.
+      if (sessionCurrent() && ((state === 'background' && phase === 'connecting')
+          || (state !== 'active' && ['connected', 'reconnecting'].includes(phase)))) finishRef.current('app_backgrounded');
+    });
+    return () => sub.remove();
+  }, [phase, sessionCurrent]);
+
+  const safety = () => {
+    const targetUid = remoteProfile?.uid || (user?.uid === call?.callerId ? call?.receiverId : call?.callerId);
+    if (!sessionCurrent() || !targetUid) return;
+    Alert.alert('Call safety', 'Choose an action.', [
+      { text: 'Report', onPress: () => runAction('safety', async () => {
+        try { await reportService.submit({ requestId: reportRequest.id || (reportRequest.id = reportService.requestId()), reportedUserId: targetUid, contextType: 'call', contextId: call.callId || call.id, reason: 'other', details: 'Reported during video call' });
+          if (sessionCurrent()) Alert.alert('Report received');
+        } catch (_) { if (sessionCurrent()) Alert.alert('Report not confirmed', 'Please try again.'); }
+      }) },
+      { text: 'Block & end', style: 'destructive', onPress: () => runAction('safety', async () => {
+        try { await blockService.block(targetUid); if (sessionCurrent()) await finish('blocked'); }
+        catch (_) { if (sessionCurrent()) Alert.alert('Block not confirmed', 'Please retry. You can still end the call.'); }
+      }) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
+  const waitingText = 'Checking automatic paid continuation';
+  const status = phase === 'connected'
+    ? (mode === 'preview' ? (call?.freeVideoSource === 'consumer_rewards' ? 'FREE VIDEO TIME · ' : 'FREE PREVIEW · ') + formatTime(previewRemaining)
+      : mode === 'paid' ? 'PAID · ' + rate + ' credits/min' : isConsumer ? 'Payment decision' : waitingText)
+    : phase === 'ringing' ? 'Calling…' : phase === 'reconnecting' ? 'Connection interrupted…' : 'Connecting video…';
 
-  return (
-    <View style={styles.container}>
-      <Animated.View style={[styles.fullVideo, { opacity: fadeAnim }]}>
-         <View style={styles.remotePlaceholder}>
-            <Text style={styles.remoteName}>{name}</Text>
-            <Text style={styles.remoteStatus}>{formatDuration(duration)}</Text>
-            {extendingCall && (
-               <View style={styles.extendingOverlay}>
-                  <Heart color={COLORS.primary} fill={COLORS.primary} size={48} />
-                  <Text style={styles.extendingText}>User is extending the call...</Text>
-               </View>
-            )}
-            {currentUser?.gender === 'female' && diamondsEarned > 0 && (
-               <View style={styles.diamondFloat}>
-                  <Text style={styles.diamondText}>+💎 {diamondsEarned}</Text>
-               </View>
-            )}
-         </View>
-      </Animated.View>
+  const inCall = ['connected', 'reconnecting'].includes(phase);
+  const name = remoteProfile?.username || 'Video call';
+  const ctl = (label, onPress, Icon, extra) => <Pressy accessibilityLabel={label} onPress={onPress} disabled={extra?.disabled} style={[styles.control, extra?.style]}>{Icon}</Pressy>;
 
-      <Animated.View {...panResponder.panHandlers} style={[styles.pip, { transform: pipPos.getTranslateTransform() }]}>
-         <View style={styles.localPlaceholder}>
-            <CameraView style={{ flex: 1 }} facing={isFrontCamera ? 'front' : 'back'} />
-            <TouchableOpacity
-               style={styles.flipButton}
-               onPress={toggleCamera}
-            >
-               <RefreshCw color="white" size={20} />
-            </TouchableOpacity>
-         </View>
-      </Animated.View>
-
-      {showSparkles && (
-        <LottieView source={{ uri: 'https://assets9.lottiefiles.com/private_files/lf30_shimmer.json' }} autoPlay loop style={StyleSheet.absoluteFill} pointerEvents="none" />
-      )}
-
-      {activeGift && <GiftingOverlay giftId={activeGift.id} combo={activeGift.combo} onComplete={() => setActiveGift(null)} />}
-
-      <View style={styles.controlsContainer}>
-         <View style={styles.glassBar}>
-            <TouchableOpacity style={styles.controlButton} onPress={() => setIsMuted(!isMuted)}>{isMuted ? <MicOff color="white" size={24} /> : <Mic color="white" size={24} />}</TouchableOpacity>
-            <TouchableOpacity style={[styles.controlButton, styles.endCall]} onPress={navigateToSummary}><PhoneOff color="white" size={28} /></TouchableOpacity>
-            <TouchableOpacity style={styles.controlButton} onPress={toggleCamera}><Video color="white" size={24} /></TouchableOpacity>
-            <TouchableOpacity style={styles.controlButton} onPress={() => setIsGiftTrayVisible(true)}><Gift color="#FFD700" size={24} /></TouchableOpacity>
-         </View>
-      </View>
-
-      <GiftTray visible={isGiftTrayVisible} onClose={() => setIsGiftTrayVisible(false)} onGiftSent={(g, c) => setActiveGift({ id: g.id, combo: c })} />
-
-      {/* Quick Recharge Overlay */}
-      {showQuickRecharge && (
-         <View style={styles.quickBuyContainer}>
-            <BlurView intensity={90} tint="dark" style={StyleSheet.absoluteFill} />
-            <View style={styles.quickBuyContent}>
-               <Text style={styles.quickBuyTitle}>Running Low!</Text>
-               <Text style={styles.quickBuySubtitle}>Next minute in {60 - secondsInMinute}s. Top up now to stay connected.</Text>
-               <View style={styles.packageRow}>
-                  {[
-                    { coins: 100, price: '$0.99' },
-                    { coins: 500, price: '$4.99' },
-                    { coins: 1200, price: '$9.99' }
-                  ].map((p, i) => (
-                    <TouchableOpacity key={i} style={styles.package} onPress={() => handleQuickBuy(p.coins)}>
-                       <Coins color="#FFD700" size={20} />
-                       <Text style={styles.pkgCoins}>{p.coins}</Text>
-                       <Text style={styles.pkgPrice}>{p.price}</Text>
-                    </TouchableOpacity>
-                  ))}
-               </View>
-               <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowQuickRecharge(false)}><Text style={{ color: 'white' }}>Cancel</Text></TouchableOpacity>
-            </View>
-         </View>
-      )}
+  return <View style={styles.container}>
+    <View style={styles.remote}>
+      {remoteUid ? <RemoteRtcVideoView uid={remoteUid} style={StyleSheet.absoluteFill} />
+        : remoteProfile?.profilePic ? <Image source={{ uri: remoteProfile.profilePic }} style={styles.remoteImage} blurRadius={inCall ? 0 : 2} /> : null}
+      <Shade from="rgba(0,0,0,0.35)" to="rgba(0,0,0,0.85)" />
     </View>
-  );
+    {inCall ? <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.topName} numberOfLines={1}>{name}</Text>
+        <Text style={styles.status}>{endError ? "Call end not confirmed. Retry End Call." : status}</Text>
+        {phase === 'connected' && mode === 'paid' && <Text style={styles.billing}>
+          {formatTime(duration)}{isConsumer ? ' · ' + coins + ' credits · next ' + quoteIncrement(rate) + ' credits/' + BILLING_INCREMENT_SECONDS + 's' : ''}
+        </Text>}
+      </View>
+      <View style={styles.ratePill}><Coins color={COLORS.accent || '#FFB547'} size={15} /><Text style={styles.rate}>{rate} credits/min</Text></View>
+    </View> : <View style={styles.ring}>
+      <View style={styles.ringAvatar}>
+        <Animated.View style={[styles.halo, { transform: [{ scale: pulse }], opacity: pulse.interpolate({ inputRange: [1, 1.12], outputRange: [0.5, 0.1] }) }]} />
+        <Avatar uri={remoteProfile?.profilePic} name={name} size={112} ring="#FFFFFF" />
+      </View>
+      <Text style={styles.name}>{name}</Text>
+      <Text style={styles.status}>{endError ? "Call end not confirmed. Retry End Call." : status}</Text>
+      <View style={styles.ringRate}><Text style={styles.rate}>{rate} credits/min</Text></View>
+    </View>}
+    {rtcReady && <LocalRtcVideoView style={[styles.preview, { top: insets.top + 74 }]} />}
+    {paymentPaused && inCall && <View style={styles.decision}>
+      <IconTile icon={Coins} size={56} radius={18} color="#FFB547" bg="rgba(255,181,71,0.14)" style={{ marginBottom: 12 }} />
+      <Text style={styles.decisionTitle}>
+        {payment.decisionExpired ? 'Payment decision expired' : isConsumer
+          ? (payment.awaiting ? 'Starting paid continuation…' : 'Confirming free-time status…') : waitingText}
+      </Text>
+      <Text style={styles.decisionText}>Audio and video are paused.</Text>
+      {isConsumer && payment.awaiting && !payment.decisionExpired && <Text style={styles.decisionText}>{rate} credits/min · Billing starts automatically in {BILLING_INCREMENT_SECONDS}-second increments when funding is available.</Text>}
+      {payment.decisionExpired && <Text style={styles.decisionText}>This call can no longer continue.</Text>}
+      <Button variant="danger" title="End Call" accessibilityLabel="End paused call" onPress={() => finish('preview_ended')} style={{ alignSelf: 'stretch', marginTop: 6 }} />
+    </View>}
+    {giftNotice&&<FadeIn from={16} style={styles.giftNotice}><View accessibilityLiveRegion="polite" style={styles.giftRow}><Text style={styles.giftNoticeIcon}>{giftNotice.asset?.kind==='emoji'?giftNotice.asset.key:'🎁'}</Text><Text style={styles.giftNoticeText}>{giftNotice.name} sent</Text></View></FadeIn>}
+    {isConsumer&&phase==='connected'&&<Pressy style={styles.giftFab} onPress={()=>setGiftOpen(true)} accessibilityLabel="Send Gift"><Gift color="#1A1200" size={26} /></Pressy>}
+    <View style={[styles.controls, { paddingBottom: Math.max(insets.bottom, 14) + 16 }]}>
+      {inCall ? <>
+        {ctl(muted ? 'Unmute' : 'Mute', () => setMuted(!muted), muted || paymentPaused ? <MicOff color="white" size={24} /> : <Mic color="white" size={24} />)}
+        {ctl('Switch camera', () => rtcService.switchCamera(), <RefreshCw color="white" size={24} />)}
+        {ctl('Open Call Chat', ()=>navigation.navigate('ChatDetail',{userId:remoteProfile?.uid || (user?.uid === call?.callerId ? call?.receiverId : call?.callerId),name:remoteProfile?.username,activeCallId:call?.callId || call?.id},{pop:true}), <MessageCircle color="white" size={24} />, { disabled: phase!=='connected' })}
+        {ctl('Call safety', safety, <Flag color="white" size={24} />)}
+        {ctl('End Call', () => finish(), <PhoneOff color="white" size={26} />, { style: styles.hangup })}
+      </> : <View style={{ alignItems: 'center' }}>
+        {ctl('End Call', () => finish(), <PhoneOff color="white" size={28} />, { style: [styles.hangup, styles.hangupBig] })}
+        <Text style={styles.ctlLabel}>Cancel</Text>
+        <Pressy accessibilityLabel="Call safety" onPress={safety} style={styles.safetyLink}><Flag color="rgba(255,255,255,0.7)" size={14} /><Text style={styles.safetyText}>Report or block</Text></Pressy>
+      </View>}
+    </View>
+    <GiftTray visible={giftOpen} onClose={()=>setGiftOpen(false)} hostUid={call?.receiverId} source="video_call" callId={call?.callId||call?.id} onGiftSent={acknowledgeGift}/>
+  </View>;
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'black' },
-  fullVideo: { ...StyleSheet.absoluteFillObject },
-  remotePlaceholder: { flex: 1, backgroundColor: '#1A1A1A', justifyContent: 'center', alignItems: 'center' },
-  remoteName: { color: 'white', fontSize: 24, fontWeight: 'bold' },
-  remoteStatus: { color: COLORS.primary, fontSize: 16, marginTop: 10 },
-  pip: { position: 'absolute', width: 100, height: 150, borderRadius: 20, backgroundColor: '#333', borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)', overflow: 'hidden', zIndex: 100 },
-  localPlaceholder: { flex: 1 },
-  flipButton: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    padding: 5,
-    borderRadius: 15,
-  },
-
-  extendingOverlay: { position: 'absolute', top: '30%', alignItems: 'center' },
-  extendingText: { color: 'white', fontWeight: 'bold', marginTop: 15, textShadowColor: 'black', textShadowRadius: 5 },
-  diamondFloat: { position: 'absolute', top: 50, right: 20, backgroundColor: 'rgba(76, 217, 100, 0.8)', paddingHorizontal: 15, paddingVertical: 8, borderRadius: 20 },
-  diamondText: { color: 'white', fontWeight: 'bold' },
-
-  controlsContainer: { position: 'absolute', bottom: 50, left: 0, right: 0, alignItems: 'center' },
-  glassBar: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 20, paddingVertical: 15, borderRadius: 40, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  controlButton: { width: 50, height: 50, borderRadius: 25, justifyContent: 'center', alignItems: 'center', marginHorizontal: 10 },
-  endCall: { backgroundColor: '#FF3B30', width: 60, height: 60, borderRadius: 30 },
-
-  quickBuyContainer: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 350, zIndex: 1000 },
-  quickBuyContent: { flex: 1, padding: 30, alignItems: 'center' },
-  quickBuyTitle: { color: 'white', fontSize: 24, fontWeight: 'bold', marginBottom: 10 },
-  quickBuySubtitle: { color: '#CCC', textAlign: 'center', marginBottom: 30 },
-  packageRow: { flexDirection: 'row', justifyContent: 'space-between', width: '100%' },
-  package: { backgroundColor: 'rgba(255,255,255,0.1)', padding: 15, borderRadius: 15, alignItems: 'center', width: '30%' },
-  pkgCoins: { color: 'white', fontWeight: 'bold', marginTop: 5 },
-  pkgPrice: { color: COLORS.primary, fontSize: 12, marginTop: 2 },
-  cancelBtn: { marginTop: 30 }
+const styles=StyleSheet.create({
+  container:{flex:1,backgroundColor:'#0D0C0F'},
+  remote:{...StyleSheet.absoluteFillObject},
+  remoteImage:{...StyleSheet.absoluteFillObject,width:'100%',height:'100%'},
+  top:{position:'absolute',left:0,right:0,top:0,paddingHorizontal:18,flexDirection:'row',alignItems:'flex-start',gap:10},
+  topName:{color:'white',fontSize:20,fontWeight:'800'},
+  ring:{position:'absolute',left:0,right:0,top:'20%',alignItems:'center',paddingHorizontal:24},
+  ringAvatar:{width:150,height:150,alignItems:'center',justifyContent:'center',marginBottom:16},
+  halo:{position:'absolute',width:150,height:150,borderRadius:75,backgroundColor:'#FF4D7A'},
+  name:{color:'white',fontSize:28,fontWeight:'800'},
+  status:{color:'rgba(255,255,255,0.85)',fontSize:13.5,fontWeight:'600',marginTop:5},
+  ratePill:{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'rgba(0,0,0,0.45)',paddingHorizontal:12,paddingVertical:8,borderRadius:999},
+  ringRate:{marginTop:14,backgroundColor:'rgba(255,255,255,0.15)',paddingHorizontal:14,paddingVertical:8,borderRadius:999},
+  rate:{color:'#FFFFFF',fontWeight:'700',fontSize:13},
+  billing:{color:'#FFB547',fontWeight:'700',fontSize:12.5,marginTop:4},
+  preview:{position:'absolute',right:16,width:100,height:144,borderRadius:16,borderWidth:2,borderColor:'rgba(255,255,255,0.8)',overflow:'hidden'},
+  decision:{position:'absolute',left:18,right:18,top:'30%',backgroundColor:COLORS.surface,borderRadius:16,padding:22,alignItems:'center',borderWidth:1,borderColor:COLORS.border},
+  decisionTitle:{fontSize:20,fontWeight:'800',color:COLORS.text,textAlign:'center'},
+  decisionText:{textAlign:'center',color:COLORS.textSecondary,lineHeight:20,marginTop:8},
+  giftNotice:{position:'absolute',left:16,bottom:190},
+  giftRow:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,paddingLeft:8,paddingRight:16,paddingVertical:6},
+  giftNoticeIcon:{fontSize:28},
+  giftNoticeText:{color:'white',fontWeight:'700'},
+  giftFab:{position:'absolute',right:16,bottom:150,width:56,height:56,borderRadius:28,backgroundColor:'#FFB547',alignItems:'center',justifyContent:'center'},
+  controls:{position:'absolute',bottom:0,left:0,right:0,paddingHorizontal:14,paddingTop:14,flexDirection:'row',justifyContent:'space-around',alignItems:'center'},
+  control:{width:54,height:54,borderRadius:27,backgroundColor:'rgba(255,255,255,0.16)',alignItems:'center',justifyContent:'center'},
+  hangup:{backgroundColor:'#FF3B4E'},
+  hangupBig:{width:72,height:72,borderRadius:36},
+  ctlLabel:{color:'white',fontWeight:'600',marginTop:8},
+  safetyLink:{flexDirection:'row',alignItems:'center',gap:6,marginTop:18,paddingHorizontal:12,paddingVertical:6},
+  safetyText:{color:'rgba(255,255,255,0.7)',fontSize:12.5,fontWeight:'600'},
 });
-
-export default VideoCallScreen;
+export default withRouteSafety('VideoCall', VideoCallScreen);
