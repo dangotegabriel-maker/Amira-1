@@ -7,7 +7,9 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "test": "jest"
+    "test": "jest",
+    "app:build": "npx eas-cli@latest build --platform android --profile preview",
+    "app:update": "npx eas-cli@latest update --channel preview --environment preview --platform android --message \"Latest changes\""
   },
   "jest": {
     "preset": "jest-expo",
@@ -45,6 +47,7 @@
     "expo-screen-capture": "~58.0.6",
     "expo-splash-screen": "~58.0.13",
     "expo-status-bar": "~58.0.4",
+    "expo-updates": "~58.0.21",
     "expo-video": "~58.0.13",
     "expo-web-browser": "~58.0.7",
     "firebase": "^10.14.1",
