@@ -10,12 +10,14 @@ import { presenceService } from './src/services/presenceService';
 import FreeNowBanner from './src/components/FreeNowBanner';
 import SplashScreen from './src/screens/onboarding/SplashScreen';
 import { useAppFonts } from './src/theme/fonts';
+import { applyUpdateOnLaunch } from './src/services/appUpdates';
 
 const AppContent = () => {
   console.log('BOOT: AppContent rendered');
   const { user, loading, authenticatedSession } = useUser();
   const [splashReady, setSplashReady] = React.useState(false);
   const fontsLoaded = useAppFonts();
+  useEffect(() => { applyUpdateOnLaunch(); }, []);
   useEffect(() => {
     const timer = setTimeout(() => setSplashReady(true), 1100);
     return () => clearTimeout(timer);
