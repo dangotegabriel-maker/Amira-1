@@ -68,8 +68,8 @@ const LoginScreen = ({ navigation }) => {
     try {
       const account = await authService.createQuickAccount();
       Alert.alert(
-        'Development account created',
-        `Save these credentials now. They are not stored in your profile.\n\nAccount ID: ${account.accountId}\nPassword: ${account.password}`,
+        'Test account created',
+        `Save these credentials now. They are not stored in your profile. Log in later with this Account ID and password.\n\nAccount ID: ${account.accountId}\nPassword: ${account.password}`,
       );
     } catch (error) {
       if(owner.mounted)Alert.alert('Quick login failed', error.message || 'Please try again.');
@@ -145,7 +145,7 @@ const LoginScreen = ({ navigation }) => {
           {DEV_FEATURES.enableQuickLogin ? <>
             <View style={{ height: 10 }} />
             <Button variant="ghost" icon={Sparkles} title="Create a test account" accessibilityLabel="Quick login" onPress={quickLogin} disabled={busy && loading !== 'quick'} loading={loading === 'quick'} />
-            <Text style={styles.legal}>Development only. Save the generated credentials when shown.</Text>
+            <Text style={styles.legal}>For testing. Save the Account ID and password it shows you.</Text>
           </> : null}
           <View style={styles.newHere}>
             <Text style={styles.newHereText}>New to Amira?</Text>
