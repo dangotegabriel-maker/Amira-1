@@ -13,6 +13,7 @@ import {
   onAuthStateChanged,
   signInWithCredential,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   updateProfile,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
@@ -218,8 +219,20 @@ export const authService = {
 
     return { success: true, user: credential.user, accountId, username, password };
   },
+  // Accepts an email address (email sign-ups) or the numeric Account ID.
   loginWithAccount: async (accountId, password) => {
-    const normalizedId = String(accountId || '').replace(/\D/g, '');
+    const raw = String(accountId || '').trim();
+    if (raw.includes('@')) {
+      if (!password) throw new Error('Enter your email and password.');
+      const credential = await signInWithEmailAndPassword(auth, raw.toLowerCase(), password);
+      return { success: true, user: credential.user };
+    }
+    if (/^amr-?/i.test(raw)) {
+      const error = new Error('That is your public Amira ID. Log in with your Account ID or email instead.');
+      error.code = 'amira/public-id';
+      throw error;
+    }
+    const normalizedId = raw.replace(/\D/g, '');
     if (!normalizedId || !password) throw new Error('Enter your Account ID and password.');
 
     const credential = await signInWithEmailAndPassword(
@@ -233,6 +246,27 @@ export const authService = {
       throw new Error('Account details do not match.');
     }
     return { success: true, user: credential.user };
+  },
+  signUpWithEmail: async (email, password) => {
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) throw Object.assign(new Error('Enter a valid email address.'), { code: 'auth/invalid-email' });
+    if (normalizedEmail.endsWith('@accounts.amira.app')) throw Object.assign(new Error('Use your own email address.'), { code: 'auth/invalid-email' });
+    if (typeof password !== 'string' || password.length < 8) throw Object.assign(new Error('Use at least 8 characters for your password.'), { code: 'auth/weak-password' });
+    const credential = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
+    await dbService.createUserProfile(credential.user.uid, {
+      username: '',
+      email: normalizedEmail,
+      isGuest: false,
+      authProvider: 'email',
+      isProfileComplete: false,
+    });
+    return { success: true, user: credential.user };
+  },
+  sendPasswordReset: async (email) => {
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) throw Object.assign(new Error('Enter the email you signed up with.'), { code: 'auth/invalid-email' });
+    await sendPasswordResetEmail(auth, normalizedEmail);
+    return { success: true };
   },
   loginWithGoogleToken: async (idToken) => {
     if (!idToken) throw new Error('Google did not return an identity token.');

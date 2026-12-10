@@ -61,6 +61,8 @@ jest.mock('../../screens/onboarding/LoginScreen',()=>()=>null);
 jest.mock('../../screens/onboarding/NameSetupScreen',()=>()=>null);
 jest.mock('../../screens/onboarding/OTPScreen',()=>()=>null);
 jest.mock('../../screens/onboarding/PhoneLoginScreen',()=>()=>null);
+jest.mock('../../screens/onboarding/SignUpScreen',()=>()=>null);
+jest.mock('../../screens/onboarding/ForgotPasswordScreen',()=>()=>null);
 const Main=require('../MainTabNavigator').default,Root=require('../RootNavigator').default;
 beforeEach(()=>{mockStatus='ready';mockRetry.mockClear();mockUser={uid:'p',username:'Person',dob:'1990-01-01',gender:'other',countryCode:'GH',role:'consumer',hostStatus:{isApproved:false}};});
 test.each(['draft','submitted','pending','under_review'])('%s stays in Consumer tabs without Host privileges',status=>{

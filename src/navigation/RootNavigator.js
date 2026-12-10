@@ -13,6 +13,8 @@ import { useUser } from '../context/UserContext';
 import LoginScreen from '../screens/onboarding/LoginScreen';
 import MatchScreen from '../screens/main/MatchScreen';
 import PhoneLoginScreen from '../screens/onboarding/PhoneLoginScreen';
+import SignUpScreen from '../screens/onboarding/SignUpScreen';
+import ForgotPasswordScreen from '../screens/onboarding/ForgotPasswordScreen';
 import OTPScreen from '../screens/onboarding/OTPScreen';
 import NameSetupScreen from '../screens/onboarding/NameSetupScreen';
 import BirthdaySetupScreen from '../screens/onboarding/BirthdaySetupScreen';
@@ -85,6 +87,10 @@ const RootNavigator = () => {
           <Stack.Screen name="Login" component={LoginScreen} />
           <Stack.Screen name="PhoneLogin" component={PhoneLoginScreen} />
           <Stack.Screen name="OTP" component={OTPScreen} />
+          <Stack.Screen name="SignUp" component={SignUpScreen} />
+          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+          <Stack.Screen name="LegalTerms" component={TermsPrivacyScreen} options={{ headerShown: true, title: 'Terms and privacy' }} />
+          <Stack.Screen name="LegalCommunity" component={CommunityGuidelinesScreen} options={{ headerShown: true, title: 'Community rules' }} />
         </>
       ) : !isProfileComplete ? (
         <Stack.Group key={nextProfileScreen || 'profile-completion'}>

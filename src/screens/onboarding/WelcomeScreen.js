@@ -16,7 +16,7 @@ const WelcomeScreen = ({ navigation }) => {
     <FadeIn style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
       <Text style={styles.logo}>amira</Text>
       <Text style={styles.tag}>Face-to-face video chat with real, verified people.</Text>
-      <Button icon={Smartphone} title="Continue with phone" onPress={() => navigation.navigate('PhoneLogin')} />
+      <Button icon={Smartphone} title="Continue with phone number" onPress={() => navigation.navigate('PhoneLogin')} />
       <Button icon={GoogleMark} variant="ghost" title="Continue with Google" style={styles.glass} textStyle={{ color: '#FFFFFF' }} onPress={() => navigation.navigate('Login')} />
       <Button icon={Mail} variant="ghost" title="Log in with Amira ID" style={styles.glass} textStyle={{ color: '#FFFFFF' }} onPress={() => navigation.navigate('Login')} />
       <Text style={styles.legal}>18+ only. By continuing you agree to the Terms and Privacy Policy and the Community Guidelines.</Text>
