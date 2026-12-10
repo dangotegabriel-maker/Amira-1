@@ -206,7 +206,7 @@ export const authService = {
     const loginEmail = `${accountId}@accounts.amira.app`;
 
     const credential = await createUserWithEmailAndPassword(auth, loginEmail, password);
-    await dbService.createUserProfile(credential.user.uid, {
+    await dbService.createOrPatchNewProfile(credential.user.uid, {
       accountId,
       username,
       loginEmail,
@@ -214,7 +214,6 @@ export const authService = {
       isProfileComplete: false,
       authProvider: 'quick',
       accountDetailsAcknowledged: false,
-      wallet: { creditBalance: 0, currency: 'COINS' },
     });
 
     return { success: true, user: credential.user, accountId, username, password };
@@ -253,7 +252,7 @@ export const authService = {
     if (normalizedEmail.endsWith('@accounts.amira.app')) throw Object.assign(new Error('Use your own email address.'), { code: 'auth/invalid-email' });
     if (typeof password !== 'string' || password.length < 8) throw Object.assign(new Error('Use at least 8 characters for your password.'), { code: 'auth/weak-password' });
     const credential = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
-    await dbService.createUserProfile(credential.user.uid, {
+    await dbService.createOrPatchNewProfile(credential.user.uid, {
       username: '',
       email: normalizedEmail,
       isGuest: false,
@@ -406,18 +405,43 @@ export const dbService = {
       throw error;
     }
   },
+  // New sign-ups race the auth listener's ensureUserProfile. Create the
+  // profile, or, if it already exists, add only the sign-up's own fields.
+  createOrPatchNewProfile: async (uid, data) => {
+    try {
+      return await dbService.createUserProfile(uid, data);
+    } catch (error) {
+      const snapshot = await getDoc(doc(db, 'users', uid));
+      if (!snapshot.exists()) throw error;
+      const patch = {};
+      ['accountId', 'loginEmail', 'email', 'isGuest', 'authProvider', 'accountDetailsAcknowledged'].forEach((key) => {
+        if (Object.prototype.hasOwnProperty.call(data, key)) patch[key] = data[key];
+      });
+      if (data.username && !snapshot.data()?.username) patch.username = data.username;
+      patch.updatedAt = serverTimestamp();
+      await updateDoc(doc(db, 'users', uid), patch);
+      return { success: true };
+    }
+  },
   ensureUserProfile: async (authUser) => {
     if (!authUser?.uid) throw new Error('No authenticated user found.');
     requireAuthenticatedUser(authUser.uid);
     const userRef = doc(db, 'users', authUser.uid);
     const snapshot = await getDoc(userRef);
     if (!snapshot.exists()) {
-      await dbService.createUserProfile(authUser.uid, {
-        username: authUser.displayName || '',
-        email: authUser.email || '',
-        phone: authUser.phoneNumber || '',
-        profilePic: authUser.photoURL || '',
-      });
+      try {
+        await dbService.createUserProfile(authUser.uid, {
+          username: authUser.displayName || '',
+          email: authUser.email || '',
+          phone: authUser.phoneNumber || '',
+          profilePic: authUser.photoURL || '',
+        });
+      } catch (createError) {
+        // Sign-up writes its own profile at the same moment. If that write won
+        // the race, ours lands as a denied update: use the profile it made.
+        const retry = await getDoc(userRef);
+        if (!retry.exists()) throw createError;
+      }
     } else {
       const rawData = snapshot.data();
       const normalized = normalizeUserProfile(authUser.uid, rawData, authUser);
