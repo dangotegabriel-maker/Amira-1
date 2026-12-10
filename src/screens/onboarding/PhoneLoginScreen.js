@@ -7,7 +7,7 @@ import { DEFAULT_COUNTRY } from '../../data/countries';
 import CountrySelectorModal from '../../components/CountrySelectorModal';
 
 const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
+const KEY_ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['', '0', 'del']];
 
 // Phone number entry with an in-app keypad, as in the Swipe Feed design.
 const PhoneLoginScreen = ({ navigation }) => {
@@ -26,8 +26,8 @@ const PhoneLoginScreen = ({ navigation }) => {
       return;
     }
     Alert.alert(
-      'Phone sign-in unavailable',
-      'Phone sign-in is disabled until native Firebase App Verification is configured. Please use another sign-in method.',
+      'Phone sign-in coming soon',
+      'Phone number sign-in is not switched on yet. Go back and log in with your email or Account ID, or create an account with your email.',
     );
   };
 
@@ -36,7 +36,7 @@ const PhoneLoginScreen = ({ navigation }) => {
     <Screen scroll={false}>
       <FadeIn>
         <BigTitle>Your phone number</BigTitle>
-        <Lead>Phone sign-in is temporarily unavailable while secure app verification is configured. Your number is never shown to anyone.</Lead>
+        <Lead>Phone number sign-in is coming soon. For now, go back and log in with your email or create an account. Your number is never shown to anyone.</Lead>
       </FadeIn>
       <View style={styles.input} accessibilityLabel="Phone number" accessibilityValue={{ text: phone }}>
         <Pressy accessibilityLabel="Choose country" onPress={() => setShowPicker(true)} style={styles.cc}>
@@ -47,9 +47,11 @@ const PhoneLoginScreen = ({ navigation }) => {
         <Text style={[styles.num, !phone && { color: UI.mute }]}>{formatted || 'Phone number'}</Text>
       </View>
       <View style={styles.keys}>
-        {KEYS.map((k, i) => k ? <Pressy key={i} accessibilityLabel={k === 'del' ? 'Delete' : k} onPress={() => press(k)} outerStyle={styles.keyOuter} style={styles.key}>
-          {k === 'del' ? <Delete color={UI.ink} size={22} /> : <Text style={styles.keyText}>{k}</Text>}
-        </Pressy> : <View key={i} style={styles.keyOuter} />)}
+        {KEY_ROWS.map((row, r) => <View key={r} style={styles.keyRow}>
+          {row.map((k, i) => k ? <Pressy key={i} accessibilityLabel={k === 'del' ? 'Delete' : k} onPress={() => press(k)} outerStyle={styles.keyOuter} style={styles.key}>
+            {k === 'del' ? <Delete color={UI.ink} size={22} /> : <Text style={styles.keyText}>{k}</Text>}
+          </Pressy> : <View key={i} style={styles.keyOuter} />)}
+        </View>)}
       </View>
       <Button title="Send code" onPress={handleContinue} disabled={getNationalNumber().length < 7} />
     </Screen>
@@ -63,8 +65,9 @@ const styles = StyleSheet.create({
   ccText: { color: UI.ink, fontWeight: '700', fontSize: 15 },
   sep: { width: 1, height: 24, backgroundColor: UI.line },
   num: { flex: 1, color: UI.ink, fontWeight: '700', fontSize: 16 },
-  keys: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12, marginBottom: 14 },
-  keyOuter: { width: '32.2%' },
+  keys: { alignSelf: 'stretch', gap: 8, marginTop: 14, marginBottom: 16 },
+  keyRow: { flexDirection: 'row', gap: 8 },
+  keyOuter: { flex: 1 },
   key: { height: 50, borderRadius: 12, backgroundColor: UI.sf, alignItems: 'center', justifyContent: 'center' },
   keyText: { color: UI.ink, fontSize: 22, fontWeight: '600' },
 });
