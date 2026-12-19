@@ -251,6 +251,10 @@ service cloud.firestore {
       }
     }
     match /levelConfig/{documentId} { allow read, write: if false; }
+    match /hostBonds/{pairId} {
+      allow read, write: if false;
+      match /applied/{chargeId} { allow read, write: if false; }
+    }
     match /hostEarnings/{uid} {
       allow read: if admin() || (owns(uid) && approvedHost(get(/databases/$(database)/documents/users/$(uid)).data));
       allow write: if false;

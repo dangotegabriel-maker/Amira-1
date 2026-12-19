@@ -46,3 +46,21 @@ test('old Gift completion cannot acknowledge a replacement target or release its
  await act(async()=>newDone({transactionId:'b'}));expect(sent).toHaveBeenCalledTimes(1);
  expect(mockSend.mock.calls.map(args=>args[0].hostUid)).toEqual(['a','b']);
 });
+
+test('locked gifts show what unlocks them, never call the server, and a gift grows the bond and unlocks bond gifts',async()=>{
+ mockCatalog.mockResolvedValue({available:true,level:{level:2,qualifyingCredits:500,nextLevel:3,nextAt:700,creditsToNext:200},bond:{level:1,name:'Fan',points:250,nextLevel:2,nextName:'Friend',nextAt:300},gifts:[
+  {giftId:'rose',name:'Rose',priceCredits:60,asset:{},minLevel:0,minBond:0,locked:null},
+  {giftId:'bag',name:'Handbag',priceCredits:888,asset:{},minLevel:3,minBond:0,locked:{reason:'level_required',requiredLevel:3}},
+  {giftId:'lock',name:'Love Lock',priceCredits:300,asset:{},minLevel:0,minBond:2,locked:{reason:'bond_required',requiredBond:2}}]});
+ const screen=render(<Tray visible hostUid="h" onClose={()=>{}}/>);await flush();
+ expect(mockCatalog).toHaveBeenCalledWith('h');
+ expect(screen.getByText('⭐ Your level 2')).toBeTruthy();expect(screen.getByText('Lv 3 in 200 Credits')).toBeTruthy();expect(screen.getByText('💗 Bond: Fan')).toBeTruthy();
+ expect(screen.getByText('Lv 3')).toBeTruthy();expect(screen.getByText('Bond 2')).toBeTruthy();
+ await act(async()=>fireEvent.press(screen.getByText('Handbag')));
+ expect(screen.getByText('🔒 Unlocks at Level 3')).toBeTruthy();
+ await act(async()=>fireEvent.press(screen.getByLabelText('Send gift')));
+ expect(mockSend).not.toHaveBeenCalled();expect(Alert.alert).toHaveBeenCalledWith('Handbag unlocks at Level 3',expect.stringContaining('200 Credits away'),expect.any(Array));
+ mockSend.mockResolvedValue({transactionId:'t',bond:{level:2,name:'Friend',points:310,nextLevel:3,nextName:'Close friend',nextAt:1000}});
+ await act(async()=>fireEvent.press(screen.getByText('Rose')));await act(async()=>fireEvent.press(screen.getByLabelText('Send gift')));await flush();
+ expect(screen.getByText('💗 Bond: Friend')).toBeTruthy();expect(screen.queryByText('Bond 2')).toBeNull();
+});

@@ -1,6 +1,9 @@
 'use strict';
 const LEVELS=Object.freeze(Array.from({length:11},(_,level)=>level));
 const DEFAULT_LEVEL_CONFIG=Object.freeze({thresholds:null,milestones:{}});
+// Starter Level thresholds in lifetime purchased Credits (100 Credits is about
+// GHS 10). levelConfig/current.thresholds always wins when it is set.
+const STARTER_THRESHOLDS=Object.freeze([0,100,300,700,1500,3000,6000,12000,25000,50000,100000]);
 const qualifyingTotal=(account={})=>Number.isSafeInteger(account?.lifetimeQualifyingPurchasedCredits)&&account?.lifetimeQualifyingPurchasedCredits>=0?account?.lifetimeQualifyingPurchasedCredits:0;
 const thresholdsConfigured=(config={})=>Array.isArray(config?.thresholds)&&config.thresholds.length===11&&config.thresholds[0]===0&&config.thresholds.every((value,index)=>Number.isSafeInteger(value)&&value>=0&&(index===0||value>config.thresholds[index-1]));
 const deriveLevel=(account={},config=DEFAULT_LEVEL_CONFIG)=>{
@@ -8,6 +11,8 @@ const deriveLevel=(account={},config=DEFAULT_LEVEL_CONFIG)=>{
  const total=qualifyingTotal(account);
  return LEVELS.reduce((level,next)=>total>=config.thresholds[next]?next:level,0);
 };
+const policyOf=(config)=>{const base=config&&typeof config==='object'?config:DEFAULT_LEVEL_CONFIG;return thresholdsConfigured(base)?base:{...base,thresholds:[...STARTER_THRESHOLDS]};};
+const progress=(account={},config)=>{const policy=policyOf(config),level=deriveLevel(account,policy),total=qualifyingTotal(account),nextAt=level<10?policy.thresholds[level+1]:null;return {level,qualifyingCredits:total,nextLevel:level<10?level+1:null,nextAt,creditsToNext:nextAt===null?0:Math.max(0,nextAt-total)};};
 const milestoneReward=(config,level)=>{
  const reward=config.milestones?.[level];
  if(!thresholdsConfigured(config)||!Number.isInteger(level)||level<1||level>10||!reward)return null;
@@ -33,4 +38,4 @@ const reverseVerifiedPurchase=(account,purchase,{consumerUid,reversalId,qualifyi
  if(!Number.isSafeInteger(purchase.qualifyingCredits)||!Number.isSafeInteger(purchase.reversedQualifyingCredits)||qualifyingCredits>purchase.qualifyingCredits-purchase.reversedQualifyingCredits||qualifyingCredits>storedTotal(account))throw new Error('Reversal exceeds purchase qualifying amount.');
  return {account:{...account,lifetimeQualifyingPurchasedCredits:storedTotal(account)-qualifyingCredits},purchase:{...purchase,reversedQualifyingCredits:purchase.reversedQualifyingCredits+qualifyingCredits,reversals:{...(purchase.reversals||{}),[reversalId]:qualifyingCredits}},idempotent:false};
 };
-module.exports={LEVELS,DEFAULT_LEVEL_CONFIG,qualifyingTotal,thresholdsConfigured,deriveLevel,milestoneReward,recordVerifiedPurchase,reverseVerifiedPurchase};
+module.exports={STARTER_THRESHOLDS,policyOf,progress,LEVELS,DEFAULT_LEVEL_CONFIG,qualifyingTotal,thresholdsConfigured,deriveLevel,milestoneReward,recordVerifiedPurchase,reverseVerifiedPurchase};
