@@ -18,7 +18,8 @@ jest.mock('../../../services/socialHubService', () => ({ socialHubService: { del
 jest.mock('../../../services/supportService', () => ({ SUPPORT_CATEGORIES: [], validateTicket: () => '', supportService: {} }));
 jest.mock('../../../services/hostApplicationService', () => ({ hostApplicationService: {} }));
 const mockProfileUpdate = jest.fn(async () => ({ success: true }));
-jest.mock('../../../services/firebaseService', () => ({ dbService: { updateUserProfile: (...args) => mockProfileUpdate(...args) } }));
+const mockGuest = { value: false };
+jest.mock('../../../services/firebaseService', () => ({ authService: { isGuestSession: () => mockGuest.value }, dbService: { updateUserProfile: (...args) => mockProfileUpdate(...args) } }));
 const mockReferral = { summary: jest.fn(), apply: jest.fn() };
 jest.mock('../../../services/referralService', () => ({ referralService: mockReferral }));
 
@@ -28,7 +29,7 @@ const Settings = require('../SettingsScreen').default;
 const MyProfile = require('../MyProfileScreen').default;
 const source = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => { jest.clearAllMocks(); mockGuest.value = false; });
 
 describe('Moments feed', () => {
   test('shows Host Moments from the server and opens the Host profile', async () => {
@@ -90,11 +91,16 @@ describe('truthful Settings', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('BlockedUsers');
   });
 
-  test('Update Phone Number is visibly and accessibly disabled', () => {
-    const screen = render(<Settings navigation={{ navigate: jest.fn(), reset: jest.fn() }} />);
-    const row = screen.getByLabelText('Update Phone Number, not available yet');
-    expect(row.props.accessibilityState).toEqual({ disabled: true });
-    expect(screen.getAllByText('Not available yet').length).toBe(1);
+  test('phone number settings are gone, and Quick login guests are asked to save a login before logging out', () => {
+    mockGuest.value = true;
+    const navigation = { navigate: jest.fn(), reset: jest.fn() };
+    const screen = render(<Settings navigation={navigation} />);
+    expect(screen.queryByText(/Phone Number/)).toBeNull();
+    fireEvent.press(screen.getByLabelText('Logout'));
+    expect(navigation.navigate).toHaveBeenCalledWith('SaveLogin', { leaving: true });
+    expect(mockTerminateSession).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByLabelText('Save your login'));
+    expect(navigation.navigate).toHaveBeenCalledWith('SaveLogin');
   });
 
   test('Do not disturb saves the choice and Terms and Privacy opens', async () => {
@@ -191,12 +197,4 @@ test('support FAQ expands in place and safety opens the community rules',()=>{
  expect(screen.getByText(/Ringing time is never charged/)).toBeTruthy();
  fireEvent.press(screen.getByText('Community rules and safety tips'));
  expect(navigation.navigate).toHaveBeenCalledWith('CommunityGuidelines');
-});
-
-test('OTP direct entry without params explains unavailability and returns to sign in',()=>{
- const OTP=require('../../onboarding/OTPScreen').default,navigation={reset:jest.fn()};
- const screen=render(<OTP navigation={navigation}/>);
- expect(screen.getByText('Phone sign-in unavailable')).toBeTruthy();
- fireEvent.press(screen.getByText('Back to sign in'));
- expect(navigation.reset).toHaveBeenCalledWith({index:0,routes:[{name:'Login'}]});
 });
