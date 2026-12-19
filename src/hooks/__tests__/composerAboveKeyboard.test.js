@@ -64,3 +64,21 @@ test('pure helpers', () => {
   expect(correctedPadding(0, 891, 0.5, 400)).toBe(300);
   expect(correctedPadding(100, 300, 484, 795)).toBe(0);
 });
+
+test('window placed below the top of the screen: measure up from the window bottom, not from screenY', () => {
+  const { windowMetrics } = require('../../utils/windowMetrics');
+  // Window is 35dp lower than the screen, so screenY (474) is 35 too low in window terms.
+  windowMetrics.bottom = 798; windowMetrics.navInset = 16;
+  const hook = phone((p) => 798 - p);
+  act(() => events.keyboardDidShow({ endCoordinates: { screenY: 474, height: 343 } }));
+  settle(hook);
+  expect(hook.result.current.padding).toBe(359);
+  windowMetrics.bottom = null; windowMetrics.navInset = 0;
+  hook.unmount();
+});
+
+test('keyboardTopInWindow helper', () => {
+  const { keyboardTopInWindow } = require('../useComposerAboveKeyboard');
+  expect(keyboardTopInWindow({ height: 343 }, { bottom: 798, navInset: 16 })).toBe(439);
+  expect(keyboardTopInWindow({ height: 343 }, { bottom: null })).toBe(null);
+});
