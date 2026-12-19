@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 import { startVideoCall } from '../callNavigationService';
 import { callService } from '../callService';
-import { keyboardOverlap } from '../../hooks/useAndroidKeyboardOverlap';
+import { correctedPadding } from '../../hooks/useComposerAboveKeyboard';
 jest.mock('../callService', () => ({ callService: { prepare: jest.fn(), request: jest.fn() } }));
 beforeEach(() => { jest.clearAllMocks(); jest.spyOn(Alert, 'alert').mockImplementation(() => {}); });
 test('denied preflight does not enter VideoCall and offers real Recharge route', async () => {
@@ -19,10 +19,10 @@ test('eligible entry uses canonical call service before navigation', async () =>
   const pending=startVideoCall({ navigation, creator });Alert.alert.mock.calls[0][2][1].onPress();await pending;
   expect(navigation.navigate).toHaveBeenCalledWith('VideoCall', { call, creator });
 });
-test('keyboard fallback has zero offset after native resize and only residual overlap otherwise', () => {
-  expect(keyboardOverlap(500,500)).toBe(0);
-  expect(keyboardOverlap(800,500)).toBe(300);
-  expect(keyboardOverlap(800,null)).toBe(0);
+test('keyboard padding is zero after native resize and only the residual overlap otherwise', () => {
+  expect(correctedPadding(0,500,500,800)).toBe(0);
+  expect(correctedPadding(0,800,500,800)).toBe(300);
+  expect(correctedPadding(0,800,null,800)).toBe(0);
 });
 
 

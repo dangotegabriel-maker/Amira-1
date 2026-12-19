@@ -6,7 +6,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 let mockMessages=[], mockConversation=null, mockRole='consumer', mockTargetRole='host';
 let mockFocused=true;
 let mockKeyboardVisible=false;
-jest.mock('../../../hooks/useAndroidKeyboardOverlap',()=>({useAndroidKeyboardOverlap:()=>({viewport:{current:null},overlap:0,visible:mockKeyboardVisible,measure:()=>{}})}));
+jest.mock('../../../hooks/useComposerAboveKeyboard',()=>({useComposerAboveKeyboard:()=>({composer:{current:null},padding:0,visible:mockKeyboardVisible,debug:null,onComposerLayout:()=>{},onViewportLayout:()=>{}})}));
 const mockMessaging={getConversationId:()=> 'c__h',prepareConversation:jest.fn(async()=>({exists:true})),
  subscribeMessages:jest.fn((id,cb)=>{cb(mockMessages);return()=>{};}),subscribeConversation:jest.fn((id,cb)=>{cb(mockConversation);return()=>{};}),
  markRead:jest.fn(async()=>{}),createMessageId:jest.fn(()=> 'stable-id'),sendText:jest.fn()};
@@ -185,9 +185,9 @@ test('message listener failure preserves history, offers a fresh subscription an
 test('composer removes bottom safe inset while keyboard is visible and message viewport stays flexible',async()=>{
  const screen=await open();
  expect(StyleSheet.flatten(screen.getByTestId('chat-composer').props.style).paddingBottom).toBe(24);
- expect(screen.getByTestId('chat-viewport').props.collapsable).toBe(false);
+ expect(screen.getByTestId('chat-composer').props.collapsable).toBe(false);
  mockKeyboardVisible=true;screen.rerender(<Chat route={{params:{userId:'h'}}} navigation={navigation}/>);await act(async()=>{});
- expect(StyleSheet.flatten(screen.getByTestId('chat-composer').props.style).paddingBottom).toBe(10);
+ expect(StyleSheet.flatten(screen.getByTestId('chat-composer').props.style).paddingBottom).toBe(6);
  expect(StyleSheet.flatten(screen.UNSAFE_getByType(FlatList).props.style).flex).toBe(1);
  screen.unmount();
 });
