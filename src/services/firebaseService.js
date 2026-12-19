@@ -50,7 +50,7 @@ const firebaseConfig = {
   projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || 'amira-db680',
   storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || 'amira-db680.firebasestorage.app',
   messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '528428934640',
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '1:528428934640:android:c4c6898741b6229abf6935',
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '1:528428934640:android:699be354d3fcf3c0bf6935',
 };
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
