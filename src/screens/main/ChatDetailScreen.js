@@ -373,10 +373,8 @@ const ChatDetailScreen = ({ route, navigation }) => {
     );
   };
 
-  const bottomPadding = Math.max(
-    keyboard.visible ? 0 : insets.bottom,
-    10
-  );
+  // Tight against the keyboard while typing; clear of the system bar otherwise.
+  const bottomPadding = keyboard.visible ? 6 : Math.max(insets.bottom, 10);
 
   return (
     <View testID="chat-viewport" onLayout={keyboard.onViewportLayout} style={styles.container}>
@@ -484,7 +482,6 @@ const ChatDetailScreen = ({ route, navigation }) => {
         </View>
       </View>}
       {isConsumer(user) && !blocked.blocked && <View style={styles.pass}><Sparkles color={COLORS.primary} size={15} /><Text style={styles.passText}>{chatAccessLabel(access)}</Text></View>}
-      {__DEV__ && KEYBOARD_DEBUG && keyboard.visible && keyboard.debug ? <Text style={styles.keyboardDebug}>{keyboard.debug}</Text> : null}
       <View
         testID="chat-composer"
         ref={keyboard.composer}
@@ -584,14 +581,9 @@ const ChatDetailScreen = ({ route, navigation }) => {
   );
 };
 
-// Temporary: shows keyboard numbers in development builds so a screenshot
-// from a tester's phone confirms the composer lines up with the keyboard.
-const KEYBOARD_DEBUG = true;
-
 const languageName = (code) => LANGUAGE_NAMES[code] || '';
 
 const styles = StyleSheet.create({
-  keyboardDebug: { color: COLORS.textSecondary, fontSize: 10, textAlign: 'center', paddingVertical: 2 },
   giftBubble: { alignItems: 'center', paddingVertical: 12, paddingHorizontal: 18, borderRadius: 18, backgroundColor: 'rgba(255,181,71,0.14)', borderWidth: 1, borderColor: 'rgba(255,181,71,0.4)', marginVertical: 3 },
   giftText: { color: '#FFB547', fontWeight: '700', fontSize: 13, marginTop: 4, textAlign: 'center' },
   translated: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', marginTop: 5 },
