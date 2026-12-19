@@ -12,10 +12,8 @@ import { useUser } from '../context/UserContext';
 // Onboarding Screens
 import LoginScreen from '../screens/onboarding/LoginScreen';
 import MatchScreen from '../screens/main/MatchScreen';
-import PhoneLoginScreen from '../screens/onboarding/PhoneLoginScreen';
 import SignUpScreen from '../screens/onboarding/SignUpScreen';
 import ForgotPasswordScreen from '../screens/onboarding/ForgotPasswordScreen';
-import OTPScreen from '../screens/onboarding/OTPScreen';
 import NameSetupScreen from '../screens/onboarding/NameSetupScreen';
 import BirthdaySetupScreen from '../screens/onboarding/BirthdaySetupScreen';
 import GenderSetupScreen from '../screens/onboarding/GenderSetupScreen';
@@ -46,6 +44,7 @@ import PaymentScreen from '../screens/main/PaymentScreen';
 import PaymentMethodScreen from '../screens/main/PaymentMethodScreen';
 import StoryViewerScreen from '../screens/main/StoryViewerScreen';
 import MomentsScreen from '../screens/main/MomentsScreen';
+import SaveLoginScreen from '../screens/main/SaveLoginScreen';
 import MyStoriesScreen from '../screens/main/MyStoriesScreen';
 import ChatLanguageScreen from '../screens/main/ChatLanguageScreen';
 import ChangePasswordScreen from '../screens/main/ChangePasswordScreen';
@@ -87,8 +86,6 @@ const RootNavigator = () => {
       {!user ? (
         <>
           <Stack.Screen name="Login" component={LoginScreen} />
-          <Stack.Screen name="PhoneLogin" component={PhoneLoginScreen} />
-          <Stack.Screen name="OTP" component={OTPScreen} />
           <Stack.Screen name="SignUp" component={SignUpScreen} />
           <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
           <Stack.Screen name="LegalTerms" component={TermsPrivacyScreen} options={{ headerShown: true, title: 'Terms and privacy' }} />
@@ -123,6 +120,7 @@ const RootNavigator = () => {
           {!approvedHost && <Stack.Screen name="Payment" component={PaymentScreen} />}
           <Stack.Screen name="StoryViewer" component={StoryViewerScreen} />
           <Stack.Screen name="Moments" component={MomentsScreen} options={{ headerShown: true, title: 'Moments' }} />
+          <Stack.Screen name="SaveLogin" component={SaveLoginScreen} options={{ headerShown: true, title: 'Save your login' }} />
           <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ headerShown: true, title: 'Password' }} />
           <Stack.Screen name="ChatLanguage" component={ChatLanguageScreen} options={{ headerShown: true, title: 'Chat language' }} />
           {isApprovedHost(user) && <Stack.Screen name="MyStories" component={MyStoriesScreen} options={{ headerShown: true, title: 'Stories and Moments' }} />}

@@ -1,18 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, StyleSheet } from 'react-native';
-import { Ban, FileText, Headphones, KeyRound, Languages, LogOut, Moon, Phone, ShieldCheck, Trash2, Undo2 } from 'lucide-react-native';
+import { Ban, FileText, Headphones, KeyRound, Languages, LogOut, Moon, ShieldCheck, Trash2, Undo2 } from 'lucide-react-native';
 import { Button, Row, Screen, SectionLabel, Toggle } from '../../components/ui';
 import { useUser } from '../../context/UserContext';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useActionLock } from '../../hooks/useActionLock';
 import { socialHubService } from '../../services/socialHubService';
 import { LANGUAGE_NAMES, chatLanguageFor } from '../../utils/chatLanguages';
-import { dbService } from '../../services/firebaseService';
+import { authService, dbService } from '../../services/firebaseService';
 import { isApprovedHost } from '../../models/userModel';
 
-const UnavailableRow = ({ icon, label }) => (
-  <Row icon={icon} title={label} sub="Not available yet" disabled accessibilityLabel={`${label}, not available yet`} />
-);
 const LinkRow = ({ icon, label, detail, onPress, danger }) => <Row icon={icon} title={label} sub={detail} onPress={onPress} danger={danger} accessibilityLabel={label} />;
 
 const SettingsScreen = ({ navigation }) => {
@@ -43,15 +40,17 @@ const SettingsScreen = ({ navigation }) => {
     catch (_) { if (current()) Alert.alert('Not cancelled', 'Please try again.'); }
   });
   const logout = () => terminateSession().catch(() => Alert.alert('Unable to log out', 'Your account is still signed in. Please try again.'));
-  const handleLogout = () => Alert.alert('Logout', 'Are you sure you want to logout?', [
+  const guest = authService.isGuestSession();
+  const handleLogout = () => guest ? navigation.navigate('SaveLogin', { leaving: true }) : Alert.alert('Logout', 'Are you sure you want to logout?', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Logout', onPress: logout },
   ]);
 
   return <Screen>
     <SectionLabel style={styles.first}>Account</SectionLabel>
-    <UnavailableRow icon={Phone} label="Update Phone Number" />
-    <LinkRow icon={KeyRound} label="Password" detail={user?.accountId ? `Account ID ${user.accountId}` : 'Change your login password'} onPress={() => navigation.navigate('ChangePassword')} />
+    {guest
+      ? <LinkRow icon={KeyRound} label="Save your login" detail="Add an email or Google so you can get back to this account" onPress={() => navigation.navigate('SaveLogin')} />
+      : <LinkRow icon={KeyRound} label="Password" detail={user?.accountId ? `Account ID ${user.accountId}` : 'Change your login password'} onPress={() => navigation.navigate('ChangePassword')} />}
     <SectionLabel>Chat</SectionLabel>
     <LinkRow icon={Languages} label="Chat language" detail={`${LANGUAGE_NAMES[chatLanguageFor(user)] || 'English'}${user?.autoTranslate === false ? ' · translation off' : ' · translate messages on'}`} onPress={() => navigation.navigate('ChatLanguage')} />
     {!isApprovedHost(user) ? <Row icon={Moon} title="Do not disturb" sub="Hosts can't send you video call invites while this is on." right={<Toggle accessibilityLabel="Do not disturb" value={quiet} onValueChange={setDoNotDisturb} />} /> : null}

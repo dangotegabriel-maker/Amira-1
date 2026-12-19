@@ -1,3 +1,5 @@
+// This suite covers the preview path where uploads are switched off.
+process.env.EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS = 'false';
 import React from 'react';
 import { Alert, TouchableOpacity } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';

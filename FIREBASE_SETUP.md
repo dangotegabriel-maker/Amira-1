@@ -49,11 +49,11 @@ Use the index-creation link emitted by Firestore or define the equivalent indexe
 ## Local/EAS configuration
 
 - Keep `google-services.json` local and ignored by Git.
-- The currently local `google-services.json` is registered for Android package `com.amira.social`, while `app.json` declares `com.gabsads.amira`. Before producing a native Android/EAS build, register `com.gabsads.amira` as an Android app in Firebase Console and replace the local file with its matching download, or deliberately standardize the Expo package and Firebase registration on one identifier. Do not commit either file.
+- `google-services.json` must come from the Firebase Android app "Amira New" (`1:528428934640:android:699be354d3fcf3c0bf6935`, package `com.gabsads.amira`). Refresh it after adding signing fingerprints: `firebase apps:sdkconfig ANDROID 1:528428934640:android:699be354d3fcf3c0bf6935 --project amira-db680 > google-services.json`. The EAS preview signing key's SHA-1 and SHA-256 are registered there for Google sign-in; add Google Play's app-signing key too before a Play Store release.
 - EAS builds should inject it through an EAS file secret and environment-aware Expo configuration.
 - Firebase Storage must be enabled for the configured `storageBucket`.
 - Deploy `storage.rules` after enabling Storage; the client cannot deploy or verify the active production ruleset.
-- Storage is intentionally not required by Batch 3. Media operations remain disabled unless `EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS=true`; the host application does not fake successful media completion while disabled.
+- Storage is set up on the Blaze plan. Media uploads are on unless `EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS=false`.
 - No Firebase service-account key or payment secret belongs in Expo environment variables.
 # Batch 4 video-call foundation
 

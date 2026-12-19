@@ -2,7 +2,7 @@
   "name": "amira-call-backend",
   "private": true,
   "main": "src/index.js",
-  "engines": { "node": "20" },
+  "engines": { "node": "22" },
   "scripts": { "test": "jest --runInBand" },
   "dependencies": {
     "agora-token": "2.0.6",

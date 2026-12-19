@@ -13,6 +13,7 @@ import { isApprovedHost, isConsumer } from '../../models/userModel';
 import { profileViewService } from '../../services/profileViewService';
 import { hostApplicationService } from '../../services/hostApplicationService';
 import { CREATOR_CARD_COPY, getCreatorCardState } from '../../utils/creatorApplication';
+import { authService } from '../../services/firebaseService';
 
 const MyProfileScreen = ({ navigation }) => {
   const focused = useIsFocused();
@@ -28,7 +29,7 @@ const MyProfileScreen = ({ navigation }) => {
   useEffect(() => { if (focused && user?.uid && !approvedHost) hostApplicationService.getApplication().then((application)=>{if(current())setApplicationStatus(application?.status||'');}).catch(()=>{}); }, [user?.uid, focused, approvedHost,current]);
 
   const terminateWithFeedback = () => terminateSession().catch(() => Alert.alert('Unable to log out', 'Your account is still signed in. Please try again.'));
-  const logout = () => Alert.alert('Log out', 'Are you sure you want to log out?', [
+  const logout = () => authService.isGuestSession() ? navigation.navigate('SaveLogin', { leaving: true }) : Alert.alert('Log out', 'Are you sure you want to log out?', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Log out', style: 'destructive', onPress: terminateWithFeedback },
   ]);

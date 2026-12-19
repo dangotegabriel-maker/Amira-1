@@ -28,3 +28,6 @@ firestore-debug.log
 .local/
 firebase-debug*.log
 *-debug.log
+
+# Real-project Functions parameters (written by scripts/firebase-deploy.ps1)
+functions/.env.amira-db680
