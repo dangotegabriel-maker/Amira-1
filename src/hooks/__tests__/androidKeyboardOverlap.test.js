@@ -97,3 +97,28 @@ test('window that resized before the keyboard event is not lifted a second time'
   expect(hook.result.current.overlap).toBe(0);
   hook.unmount();
 });
+
+test('resized window with an oversized reported keyboard keeps the composer just above the keyboard',()=>{
+  jest.spyOn(require('react-native').Dimensions,'get').mockReturnValue({width:411,height:891});
+  const hook=renderHook(()=>useAndroidKeyboardOverlap(24));
+  hook.result.current.viewport.current={measureInWindow:callback=>measurements.push(callback)};
+  act(()=>hook.result.current.measure());
+  act(()=>measurements[0](0,96,411,707));
+  // Reported keyboard is far taller than the real one (383dp).
+  act(()=>events.keyboardDidShow({endCoordinates:{screenY:220,height:671}}));
+  act(()=>measurements[1](0,96,411,412));
+  expect(hook.result.current.overlap).toBe(0);
+  hook.unmount();
+});
+
+test('padding never swallows most of the chat when a phone does not resize',()=>{
+  jest.spyOn(require('react-native').Dimensions,'get').mockReturnValue({width:411,height:891});
+  const hook=renderHook(()=>useAndroidKeyboardOverlap(0));
+  hook.result.current.viewport.current={measureInWindow:callback=>measurements.push(callback)};
+  act(()=>hook.result.current.measure());
+  act(()=>measurements[0](0,96,411,707));
+  act(()=>events.keyboardDidShow({endCoordinates:{screenY:100,height:800}}));
+  act(()=>measurements[1](0,96,411,795));
+  expect(hook.result.current.overlap).toBeLessThanOrEqual(795*0.55);
+  hook.unmount();
+});

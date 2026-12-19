@@ -31,7 +31,13 @@ export const heightOverlap = (keyboardHeight, bottomInset, baselineHeight, curre
 
 // The viewport shrank by most of the keyboard height: native resize already
 // moved the composer, so no extra padding is needed.
-export const windowResized = (keyboardHeight, baselineHeight, currentHeight) => Number.isFinite(keyboardHeight) && keyboardHeight > 0 && Number.isFinite(baselineHeight) && baselineHeight > 0 && Number.isFinite(currentHeight) && baselineHeight - currentHeight >= keyboardHeight * 0.6;
+// The window shrinking at all (beyond small layout jitter) means Android did
+// the resize itself. Do not compare against the reported keyboard height:
+// some phones report it far too large, which used to fake a "no resize" and
+// push the composer to the top of the chat.
+export const RESIZE_THRESHOLD_DP = 80;
+const MAX_OVERLAP_SHARE = 0.55;
+export const windowResized = (_keyboardHeight, baselineHeight, currentHeight) => Number.isFinite(baselineHeight) && baselineHeight > 0 && Number.isFinite(currentHeight) && baselineHeight - currentHeight >= RESIZE_THRESHOLD_DP;
 
 export const useAndroidKeyboardOverlap = (bottomInset = 0) => {
   const viewport = useRef(null), keyboardTop = useRef(null), keyboardHeight = useRef(null), baseline = useRef(null), inset = useRef(bottomInset), timers = useRef([]);
@@ -50,7 +56,10 @@ export const useAndroidKeyboardOverlap = (bottomInset = 0) => {
       // would be counted twice, pushing the composer to the top of the chat.
       if (top == null) { baseline.current = Math.max(baseline.current || 0, height); return; }
       if (windowResized(kbHeight, baseline.current, height)) { setOverlap(0); return; }
-      setOverlap(Math.max(keyboardOverlap(y + height, top), heightOverlap(kbHeight, inset.current, baseline.current, height)));
+      // Some phones (seen on Samsung) report keyboard heights and positions
+      // far larger than the real keyboard. Never let padding swallow most of
+      // the chat: the message list must stay visible above the composer.
+      setOverlap(Math.min(Math.max(0, height * MAX_OVERLAP_SHARE), Math.max(keyboardOverlap(y + height, top), heightOverlap(kbHeight, inset.current, baseline.current, height))));
     });
   }, []);
   useEffect(() => {
