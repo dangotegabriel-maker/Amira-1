@@ -8,7 +8,10 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 const mockTerminateSession = jest.fn(async () => undefined);
 jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 jest.mock('../../../context/UserContext', () => ({ useUser: () => ({authenticatedSession:mockAuthenticatedSession, terminateSession: mockTerminateSession }) }));
-jest.mock('@react-navigation/native', () => ({ useIsFocused: () => false }));
+jest.mock('@react-navigation/native', () => { const React = require('react'); return { useIsFocused: () => false, useFocusEffect: (fn) => React.useEffect(fn, [fn]) }; });
+const mockDiscovery = { getApprovedHosts: jest.fn(async () => []), getFollowingHosts: jest.fn(async () => []) };
+jest.mock('../../../services/discoveryService', () => ({ discoveryService: mockDiscovery }));
+jest.mock('expo-image', () => ({ Image: () => null }));
 jest.mock('../../../components/AmiraIdentity', () => ({ AmiraIdentity: () => null }));
 jest.mock('../../../services/profileViewService', () => ({ profileViewService: {} }));
 jest.mock('../../../services/socialHubService', () => ({ socialHubService: { deletionStatus: async () => ({ status: 'none' }) } }));
@@ -19,26 +22,35 @@ jest.mock('../../../services/firebaseService', () => ({ dbService: { updateUserP
 const mockReferral = { summary: jest.fn(), apply: jest.fn() };
 jest.mock('../../../services/referralService', () => ({ referralService: mockReferral }));
 
-const Moments = require('../MomentsScreen').default;
+const { default: Moments, momentsFromHosts } = require('../MomentsScreen');
 const InviteEarn = require('../InviteEarnScreen').default;
 const Settings = require('../SettingsScreen').default;
 const MyProfile = require('../MyProfileScreen').default;
-const { translationService } = require('../../../services/translationService');
 const source = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
 
 beforeEach(() => jest.clearAllMocks());
 
-describe('truthful Moments state', () => {
-  test('renders the routed destination with an availability explanation', () => {
-    const screen = render(<Moments />);
-    expect(screen.getByLabelText('Moments unavailable')).toBeTruthy();
-    expect(screen.getByText('Moments are not available yet')).toBeTruthy();
-    expect(screen.getByText('Moments from Hosts will appear here when this feature becomes available.')).toBeTruthy();
+describe('Moments feed', () => {
+  test('shows Host Moments from the server and opens the Host profile', async () => {
+    mockDiscovery.getApprovedHosts.mockResolvedValue([{ uid: 'h1', username: 'Ama', profilePic: '', moments: [{ id: 'm1', uri: 'https://x.test/a.jpg', type: 'image' }] }]);
+    const navigate = jest.fn();
+    const screen = render(<Moments navigation={{ navigate }} />);
+    await act(async () => {});
+    fireEvent.press(screen.getByLabelText('Moment from Ama'));
+    expect(navigate).toHaveBeenCalledWith('UserProfile', { userId: 'h1', name: 'Ama' });
   });
 
-  test('contains no people, feed, fake engagement, media, Storage, or backend call', () => {
-    const text = source('MomentsScreen.js');
-    for (const forbidden of ['mockPosts', 'unsplash.com', 'Jessica', 'Emma', 'Sophia', 'Olivia', 'Heart', 'MessageCircle', 'Share2', 'firebase/storage', 'mediaService']) expect(text).not.toContain(forbidden);
+  test('says plainly when there are no Moments', async () => {
+    mockDiscovery.getApprovedHosts.mockResolvedValue([{ uid: 'h1', username: 'Ama', moments: [] }]);
+    const screen = render(<Moments navigation={{ navigate: jest.fn() }} />);
+    await act(async () => {});
+    expect(screen.getByText('No Moments yet')).toBeTruthy();
+  });
+
+  test('turns Host lists into Moments and skips broken entries', () => {
+    expect(momentsFromHosts([{ uid: 'h', username: 'A', moments: [{ uri: 'u', type: 'video' }, null, { uri: '' }] }])).toEqual([
+      { key: 'h:u', uri: 'u', type: 'video', hostId: 'h', hostName: 'A', hostPhoto: '' },
+    ]);
   });
 });
 
@@ -153,11 +165,7 @@ test('My Profile catches shared termination failure without navigating or signin
 });
 
 describe('translation safety', () => {
-  test('fails closed instead of manufacturing translated text', async () => {
-    await expect(translationService.translateMessage('hey good', 'es')).rejects.toMatchObject({ code: 'translation/unavailable' });
-  });
-
-  test('production Chat does not import or invoke the legacy translation boundary', () => {
+  test('Chat never makes up translations on the phone; the server translates', () => {
     const chat = fs.readFileSync(path.resolve(__dirname, '..', 'ChatDetailScreen.js'), 'utf8');
     expect(chat).not.toMatch(/translationService|translateMessage|translated label/i);
   });

@@ -1,6 +1,7 @@
 import { File } from 'expo-file-system';
 import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { app, auth, firebaseConfig } from './firebaseService';
+import { mediaUploadsEnabled } from '../config/mediaUploads';
 
 const storage = getStorage(app, `gs://${firebaseConfig.storageBucket}`);
 const IMAGE_LIMIT = 8 * 1024 * 1024;
@@ -58,7 +59,7 @@ const validateAsset = (asset, kind) => {
 
 export const mediaService = {
   uploadUserMedia: async ({ asset, category, kind = 'image', includeDownloadUrl = true, isCurrent = () => true }) => {
-    if (process.env.EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS !== 'true') throw new Error('Media uploads are temporarily unavailable.');
+    if (!mediaUploadsEnabled()) throw new Error('Media uploads are temporarily unavailable.');
     const currentUser = auth.currentUser;
     if (!currentUser?.uid) throw friendlyUploadError({ code: 'storage/unauthenticated' });
     const checkSession = () => {

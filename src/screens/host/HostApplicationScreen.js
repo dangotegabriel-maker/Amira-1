@@ -14,13 +14,14 @@ import { mediaService } from '../../services/mediaService';
 import { hostApplicationService } from '../../services/hostApplicationService';
 import { dbService } from '../../services/firebaseService';
 import { canContinueWithoutMedia, getMissingCreatorRequirements } from '../../utils/creatorApplication';
+import { mediaUploadsEnabled as uploadsOn } from '../../config/mediaUploads';
 
 const { INTERESTS, controlledInterests } = require('../../../functions/src/hostDiscoveryDomain');
 
 const STEPS = ['About You', 'Your Profile', 'Photos', 'Intro Video', 'Verification', 'Payout Setup', 'Review & Submit'];
 const VERIFICATION_ACTIONS = ['Face centered', 'Look straight', 'Turn slightly left', 'Turn slightly right', 'Blink'];
 const isDevelopmentBuild = typeof __DEV__ !== 'undefined' && __DEV__ === true;
-const mediaUploadsEnabled = process.env.EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS === 'true';
+const mediaUploadsEnabled = uploadsOn();
 
 const HostApplicationScreen = ({ navigation }) => {
   const { user, refreshUser } = useUser();

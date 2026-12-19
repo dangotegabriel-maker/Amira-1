@@ -13,6 +13,7 @@ import { useUser } from '../../context/UserContext';
 import { isApprovedHost } from '../../models/userModel';
 import { discoveryService } from '../../services/discoveryService';
 import { getCountryByCode } from '../../data/countries';
+import { mediaUploadsEnabled } from '../../config/mediaUploads';
 
 // One full-screen page per person, like the Member feed.
 const ConsumerPage=({consumer,navigation,height})=>{
@@ -50,7 +51,7 @@ const HostDashboardScreen = ({ navigation }) => {
   const [height, setHeight] = useState(Dimensions.get('window').height);
   const [status,setStatus]=useState(null),[statusError,setStatusError]=useState(false),[today,setToday]=useState(null),[todayError,setTodayError]=useState(false);
   const toggleLock=useRef(false), statusVersion=useRef(0);
-  const uploadsEnabled=process.env.EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS==='true';
+  const uploadsEnabled=mediaUploadsEnabled();
   const isFocused = useIsFocused();
   const current = useSessionGuard('', isFocused);
   const insets = useInsets();
