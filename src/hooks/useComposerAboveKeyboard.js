@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Dimensions, Keyboard, Platform } from 'react-native';
+import { Dimensions, Keyboard, LayoutAnimation, Platform } from 'react-native';
 
 // Keeps the chat composer sitting right on top of the Android keyboard.
 //
@@ -22,7 +22,12 @@ export const keyboardTopOf = (coordinates, screenHeight) => {
 
 const TOLERANCE_DP = 3;
 const MAX_CORRECTIONS = 8;
-const SETTLE_DELAYS_MS = [80, 250, 500, 900];
+// The first check waits a moment so phones that resize the window have done
+// so; that avoids lifting the box and then dropping it again.
+const SETTLE_DELAYS_MS = [60, 200, 450, 900];
+
+// Ease each move like the keyboard itself instead of jumping.
+const ease = () => { try { LayoutAnimation.configureNext(LayoutAnimation.create(180, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity)); } catch (_) {} };
 
 // Next padding: move the composer by exactly how far its bottom sits below
 // (positive) or above (negative) the keyboard top. Never negative, and never
@@ -50,6 +55,7 @@ export const useComposerAboveKeyboard = () => {
       if (next === padding.current || corrections.current >= MAX_CORRECTIONS) { setState((s) => s.debug === debug ? s : { ...s, debug }); return; }
       corrections.current += 1;
       padding.current = next;
+      ease();
       setState({ visible: true, padding: next, debug });
     });
   }, []);
@@ -66,11 +72,10 @@ export const useComposerAboveKeyboard = () => {
       corrections.current = 0;
       setState((s) => ({ ...s, visible: true }));
       clear();
-      measure();
       timers.current = SETTLE_DELAYS_MS.map((delay) => setTimeout(measure, delay));
     });
     const hide = Keyboard.addListener('keyboardDidHide', () => {
-      clear(); request.current += 1; keyboardTop.current = null; padding.current = 0; corrections.current = 0;
+      clear(); request.current += 1; keyboardTop.current = null; if (padding.current) ease(); padding.current = 0; corrections.current = 0;
       setState({ visible: false, padding: 0, debug: null });
     });
     return () => { clear(); request.current += 1; show.remove(); hide.remove(); };
