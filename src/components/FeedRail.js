@@ -3,6 +3,7 @@ import { Animated, Image, StyleSheet, View } from 'react-native';
 import { Text } from './ThemedText';
 import { Gradient, Pressy, usePulse } from './ui';
 import { COLORS } from '../theme/COLORS';
+import { StoryRing } from './StoriesStrip';
 
 // Thumb rail on the right of a full-screen feed page: plain white icons, a
 // gold gift button and the big pink call button with a soft pulsing halo.
@@ -21,10 +22,11 @@ export const RailButton = ({ icon, label, onPress, tone, accessibilityLabel, dis
   </Pressy>;
 };
 
-export const RailAvatar = ({ uri, ring, onPress, accessibilityLabel, badge }) => (
+export const RailAvatar = ({ uri, ring, seen, onPress, accessibilityLabel, badge }) => (
   <View style={styles.item}>
     <Pressy scaleTo={0.9} accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress}>
-      <View style={[styles.avatarRing, ring && styles.storyRing]}>{uri ? <Image source={{ uri }} style={styles.avatar} /> : <View style={[styles.avatar, { backgroundColor: COLORS.surfaceAlt }]} />}</View>
+      {ring ? <StoryRing size={56} seen={seen}>{uri ? <Image source={{ uri }} style={styles.avatar} /> : null}</StoryRing>
+        : <View style={styles.avatarRing}>{uri ? <Image source={{ uri }} style={styles.avatar} /> : <View style={[styles.avatar, { backgroundColor: COLORS.surfaceAlt }]} />}</View>}
     </Pressy>
     {badge ? <View style={styles.badge}>{badge}</View> : null}
   </View>

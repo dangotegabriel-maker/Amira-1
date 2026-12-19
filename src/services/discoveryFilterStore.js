@@ -1,4 +1,4 @@
-export const EMPTY_DISCOVERY_FILTERS = Object.freeze({country:null,language:'',minAge:'',maxAge:'',onlineOnly:false,interests:[]});
+export const EMPTY_DISCOVERY_FILTERS = Object.freeze({country:null,region:'',language:'',minAge:'',maxAge:'',onlineOnly:false,interests:[]});
 
 const sessions = new Map();
 const listeners = new Set();

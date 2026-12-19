@@ -188,7 +188,7 @@ test('composer removes bottom safe inset while keyboard is visible and message v
  expect(StyleSheet.flatten(screen.getByTestId('chat-composer').props.style).paddingBottom).toBe(24);
  expect(screen.getByTestId('chat-composer').props.collapsable).toBe(false);
  mockKeyboardVisible=true;screen.rerender(<Chat route={{params:{userId:'h'}}} navigation={navigation}/>);await act(async()=>{});
- expect(StyleSheet.flatten(screen.getByTestId('chat-composer').props.style).paddingBottom).toBe(10);
+ expect(StyleSheet.flatten(screen.getByTestId('chat-composer').props.style).paddingBottom).toBe(6);
  expect(StyleSheet.flatten(screen.UNSAFE_getByType(FlatList).props.style).flex).toBe(1);
  screen.unmount();
 });

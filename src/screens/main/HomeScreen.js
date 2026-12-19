@@ -1,12 +1,17 @@
 import { useSessionGuard } from '../../hooks/useSessionGuard';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator, Alert, Dimensions, FlatList, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '../../components/ThemedText';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronsUp, Coins, Gift, Heart, MessageCircle, Plus, SlidersHorizontal, Video } from 'lucide-react-native';
-import { FadeIn, Gradient } from '../../components/ui';
+import { Check, ChevronsUp, Coins, Gift, Globe, Heart, MessageCircle, Plus, SlidersHorizontal, Video, X } from 'lucide-react-native';
+import { FadeIn, Gradient, Pressy } from '../../components/ui';
 import { getCountryByCode } from '../../data/countries';
+import { getRegionByKey, regionForCountryCode } from '../../data/regions';
+import CountrySheet from '../../components/CountrySheet';
+import StoriesStrip, { StoriesPill } from '../../components/StoriesStrip';
+import { allStoriesSeen, loadSeenStories, seenStoriesVersion, subscribeSeenStories } from '../../services/storySeenStore';
 import { useUser } from '../../context/UserContext';
 import { isConsumer } from '../../models/userModel';
 import { COLORS } from '../../theme/COLORS';
@@ -32,7 +37,7 @@ const TAB_LABELS = { 'For You': 'For you', New: 'New', Following: 'Following' };
 // Pop-ups show at most once per app launch, so the feed is never interrupted twice.
 const shownThisLaunch = { daily: false, flash: false };
 
-const FeedPage = ({ host, height, active, navigation, onGift, onCall, onChat, first }) => {
+const FeedPage = ({ host, height, active, navigation, onGift, onCall, onChat, onStory, storySeen, first }) => {
   const country = getCountryByCode(host.countryCode);
   const { uri, onError } = useRotatingHostPhoto(host, active);
   const { availability, kind } = hostCardAction(host, { hasMessage: true });
@@ -52,8 +57,8 @@ const FeedPage = ({ host, height, active, navigation, onGift, onCall, onChat, fi
     {uri ? <Image source={{ uri }} onError={onError} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <View style={[StyleSheet.absoluteFill, styles.noPhoto]}><Text style={styles.letter}>{host.username?.[0] || '?'}</Text></View>}
     <View pointerEvents="none" style={StyleSheet.absoluteFill}><Gradient angle="v" colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.78)']} style={StyleSheet.absoluteFill} /></View>
     <FeedRail style={{ bottom: 118 }}>
-      <RailAvatar uri={host.profilePic} ring={Boolean(host.hasActiveStory && host.stories?.length)} accessibilityLabel={host.hasActiveStory ? `Watch ${host.username} story` : `Open ${host.username} profile`}
-        onPress={() => host.hasActiveStory && host.stories?.length ? navigation.navigate('StoryViewer', { stories: host.stories, userName: host.username, userId: host.uid, avatar: host.profilePic }) : navigation.navigate('UserProfile', { userId: host.uid })}
+      <RailAvatar uri={host.profilePic} ring={Boolean(host.hasActiveStory && host.stories?.length)} seen={storySeen} accessibilityLabel={host.hasActiveStory ? `Watch ${host.username} story` : `Open ${host.username} profile`}
+        onPress={() => host.hasActiveStory && host.stories?.length ? onStory() : navigation.navigate('UserProfile', { userId: host.uid })}
         badge={<TouchableOpacity accessibilityLabel={following ? `Unfollow ${host.username}` : `Follow ${host.username}`} onPress={toggleFollow} hitSlop={8}>{following ? <Check color="#FFFFFF" size={13} strokeWidth={3} /> : <Plus color="#FFFFFF" size={14} strokeWidth={3} />}</TouchableOpacity>} />
       <RailButton tone="plain" label={following ? 'Following' : 'Follow'} accessibilityLabel={following ? `Unfollow ${host.username}` : `Follow ${host.username}`} onPress={toggleFollow} icon={<Heart color={following ? COLORS.primary : '#FFFFFF'} fill={following ? COLORS.primary : '#FFFFFF'} size={30} />} />
       <RailButton tone="plain" label="Chat" accessibilityLabel={`Message ${host.username}`} onPress={onChat} icon={<MessageCircle color="#FFFFFF" fill="#FFFFFF" size={29} />} />
@@ -79,6 +84,8 @@ const HomeScreen = ({ navigation }) => {
   const [activeTab, setActiveTab] = useState('For You'); const [hosts, setHosts] = useState([]); const [loading, setLoading] = useState(true); const [error, setError] = useState('');
   const [filters, setFilters] = useDiscoveryFilters(); const focused = useIsFocused(); const [filterOpen, setFilterOpen] = useState(false);
   const [height, setHeight] = useState(Dimensions.get('window').height); const [index, setIndex] = useState(0); const [giftHost, setGiftHost] = useState(null);
+  const [countryOpen, setCountryOpen] = useState(false); const [stripOpen, setStripOpen] = useState(false); const [fallbackSeen, setFallbackSeen] = useState('');
+  const seenVersion = useSyncExternalStore(subscribeSeenStories, seenStoriesVersion, seenStoriesVersion);
   const [popup, setPopup] = useState(null); const [daily, setDaily] = useState(null); const [claiming, setClaiming] = useState(false); const [offer, setOffer] = useState(null);
   const current = useSessionGuard('', focused);
   const loadHosts = useCallback(async () => { const version = ++request.current; setLoading(true); setError(''); try { const result = activeTab === 'Following' ? await discoveryService.getFollowingHosts() : activeTab === 'New' ? await discoveryService.getNewHosts() : await discoveryService.getApprovedHosts(); if (current() && version === request.current) { setHosts(result); setIndex(0); } } catch (e) { if (current() && version === request.current) { setHosts([]); setError('Hosts could not be loaded. Try again.'); } } finally { if (current() && version === request.current) setLoading(false); } }, [activeTab, current]);
@@ -104,8 +111,41 @@ const HomeScreen = ({ navigation }) => {
     catch (e) { Alert.alert('Unable to claim reward', e.message || 'Please try again.'); }
     finally { if (current()) setClaiming(false); }
   };
-  const visibleHosts = useMemo(() => filterDiscoveryHosts(hosts, filters), [hosts, filters]);
+  const filteredHosts = useMemo(() => filterDiscoveryHosts(hosts, filters), [hosts, filters]);
+  // Never an empty feed: a country with nobody in it widens to its region.
+  const fallbackRegion = !loading && !filteredHosts.length && filters.country?.cca2 ? regionForCountryCode(filters.country.cca2) : null;
+  const regionHosts = useMemo(() => (fallbackRegion ? filterDiscoveryHosts(hosts, { ...filters, country: null, region: fallbackRegion.key }) : []), [hosts, filters, fallbackRegion]);
+  const widened = Boolean(fallbackRegion && regionHosts.length);
+  const visibleHosts = widened ? regionHosts : filteredHosts;
   const activeFilterCount = discoveryFilterCount(filters);
+  const place = filters.country || filters.region ? 1 : 0;
+  const otherFilterCount = activeFilterCount - place;
+  const placeRegion = !filters.country && filters.region ? getRegionByKey(filters.region) : null;
+  const placeOnline = visibleHosts.filter((host) => host.hostStatus?.availability === 'online').length;
+  const placeLabel = widened ? `${fallbackRegion.emoji} ${fallbackRegion.name}` : filters.country ? `${filters.country.flag || ''} ${filters.country.name}${placeOnline ? ` · ${placeOnline} online` : ''}` : placeRegion ? `${placeRegion.emoji} ${placeRegion.name}${placeOnline ? ` · ${placeOnline} online` : ''}` : '';
+  const setPlace = useCallback(({ country, region }) => setFilters({ ...filters, country: country || null, region: country ? '' : region || '' }), [filters, setFilters]);
+  // The country or region you picked is remembered on this phone.
+  const placeKey = user?.uid ? `amira.placeFilter.v1.${user.uid}` : '';
+  const restored = useRef('');
+  useEffect(() => { loadSeenStories(); }, []);
+  useEffect(() => {
+    if (!placeKey || restored.current === placeKey) return;
+    restored.current = placeKey;
+    AsyncStorage.getItem(placeKey).then((raw) => { const saved = JSON.parse(raw || 'null'); if (!saved || !current() || filters.country || filters.region) return; const country = saved.cca2 ? getCountryByCode(saved.cca2) : null; if (country || getRegionByKey(saved.region)) setFilters({ ...filters, country, region: country ? '' : saved.region }); }).catch(() => {});
+  }, [placeKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (placeKey && restored.current === placeKey) AsyncStorage.setItem(placeKey, JSON.stringify({ cca2: filters.country?.cca2 || '', region: filters.region || '' })).catch(() => {}); }, [placeKey, filters.country, filters.region]);
+  // Stories: Hosts in this feed with a live story, unwatched first, then online, then newest.
+  const storySeen = useCallback((host) => allStoriesSeen(host.stories), [seenVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  const storyHosts = useMemo(() => {
+    const newest = (host) => Math.max(0, ...(host.stories || []).map((story) => Number(story?.createdAtMs) || 0));
+    return visibleHosts.filter((host) => host.hasActiveStory && host.stories?.length)
+      .sort((a, b) => Number(storySeen(a)) - Number(storySeen(b)) || Number(b.hostStatus?.availability === 'online') - Number(a.hostStatus?.availability === 'online') || newest(b) - newest(a));
+  }, [visibleHosts, storySeen]);
+  const openStories = (startIndex) => navigation.navigate('StoryViewer', { queue: storyHosts, startIndex });
+  const openHostStory = (host) => { const at = storyHosts.findIndex((item) => item.uid === host.uid); if (at >= 0) openStories(at); else navigation.navigate('StoryViewer', { queue: [host], startIndex: 0 }); };
+  useEffect(() => { setStripOpen(false); }, [index]);
+  const placeHosts = useMemo(() => filterDiscoveryHosts(hosts, { ...filters, country: null, region: '' }), [hosts, filters]);
+  const showStrip = storyHosts.length > 0 && (index === 0 || stripOpen);
   const viewability = useRef({ itemVisiblePercentThreshold: 60 }).current;
   const onViewable = useRef(({ viewableItems }) => { if (viewableItems[0]) setIndex(viewableItems[0].index || 0); }).current;
   const empty = error || (activeTab === 'Following' ? 'Follow Hosts to see them here.' : activeTab === 'New' ? 'No Hosts were approved in the last 14 days.' : 'No Hosts match your filters right now.');
@@ -113,7 +153,7 @@ const HomeScreen = ({ navigation }) => {
     {loading ? <View style={styles.center}><ActivityIndicator color={COLORS.primary} size="large" /></View>
       : visibleHosts.length ? <FlatList data={visibleHosts} keyExtractor={(item) => item.uid} pagingEnabled snapToInterval={height} decelerationRate="fast" showsVerticalScrollIndicator={false}
         getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })} onViewableItemsChanged={onViewable} viewabilityConfig={viewability} refreshing={false} onRefresh={loadHosts} windowSize={3}
-        renderItem={({ item, index: i }) => <FeedPage host={item} height={height} first={i === 0} active={focused && i === index} navigation={navigation}
+        renderItem={({ item, index: i }) => <FeedPage host={item} height={height} first={i === 0} active={focused && i === index} navigation={navigation} storySeen={storySeen(item)} onStory={() => openHostStory(item)}
           onGift={() => setGiftHost(item)} onChat={() => navigation.navigate('ChatDetail', { userId: item.uid, name: item.username })} onCall={() => startVideoCall({ navigation, isCurrent: current, creator: item })} />} />
       : <View style={styles.center}><SlidersHorizontal color={COLORS.primary} size={38} /><Text style={styles.emptyTitle}>Nothing to show</Text><Text style={styles.emptyText}>{empty}</Text>
         {!!error && <TouchableOpacity onPress={loadHosts}><Text style={styles.clear}>Try again</Text></TouchableOpacity>}
@@ -122,12 +162,19 @@ const HomeScreen = ({ navigation }) => {
       <View style={styles.tabs} accessibilityRole="tablist">{TABS.map((tab) => <TouchableOpacity key={tab} accessibilityRole="tab" accessibilityLabel={tab} accessibilityState={{ selected: activeTab === tab }} onPress={() => setActiveTab(tab)} style={styles.tab}><Text style={[styles.tabText, activeTab === tab && styles.tabOn]}>{TAB_LABELS[tab]}</Text>{activeTab === tab && <FadeIn from={0} duration={200}><View style={styles.underline} /></FadeIn>}</TouchableOpacity>)}</View>
       <View style={styles.topRow} pointerEvents="box-none">
         {consumer ? <TouchableOpacity accessibilityLabel={`${credits} Credits, recharge`} style={styles.credits} onPress={() => navigation.navigate('RechargeHub')}><Coins color={COLORS.secondary} size={16} /><Text style={styles.creditsText}>{credits.toLocaleString()}</Text><View style={styles.plus}><Plus color="#FFFFFF" size={12} strokeWidth={3} /></View></TouchableOpacity> : <View />}
-        {activeFilterCount > 0 ? <TouchableOpacity accessibilityLabel={`Filters, ${activeFilterCount} applied`} style={styles.filterOn} onPress={() => setFilterOpen(true)}><SlidersHorizontal color="#FFFFFF" size={15} /><Text style={styles.filterOnText}>{activeFilterCount}</Text></TouchableOpacity> : null}
+        <View style={styles.topRight}>
+          {otherFilterCount > 0 ? <TouchableOpacity accessibilityLabel={`Filters, ${otherFilterCount} applied`} style={styles.filterOn} onPress={() => setFilterOpen(true)}><SlidersHorizontal color="#FFFFFF" size={15} /><Text style={styles.filterOnText}>{otherFilterCount}</Text></TouchableOpacity> : null}
+          <Pressy scaleTo={0.9} accessibilityRole="button" accessibilityLabel={place ? `Country filter, ${placeLabel.trim()}` : 'Filter by country'} onPress={() => setCountryOpen(true)} style={[styles.globe, place && styles.globeOn]}><Globe color="#FFFFFF" size={19} /></Pressy>
+        </View>
       </View>
+      {place ? <FadeIn from={-6} duration={220} style={styles.placeRow}><View style={styles.placePill}><Text style={styles.placeText} numberOfLines={1}>{placeLabel.trim()}</Text><TouchableOpacity accessibilityLabel="Remove country filter" hitSlop={10} onPress={() => setPlace({ country: null, region: '' })} style={styles.placeX}><X color="#FFFFFF" size={12} strokeWidth={3} /></TouchableOpacity></View></FadeIn> : null}
+      {widened && fallbackSeen !== filters.country.cca2 ? <FadeIn from={-10} style={styles.toast}><Text style={{ fontSize: 22 }}>{filters.country.flag}</Text><View style={{ flex: 1 }}><Text style={styles.toastTitle}>No one in {filters.country.name} is here right now</Text><Text style={styles.toastText}>We're showing {fallbackRegion.name} instead.</Text></View><TouchableOpacity accessibilityLabel="Dismiss" hitSlop={8} onPress={() => setFallbackSeen(filters.country.cca2)}><X color={COLORS.textSecondary} size={16} /></TouchableOpacity></FadeIn> : null}
+      {showStrip ? <StoriesStrip hosts={storyHosts} isSeen={storySeen} onOpen={openStories} /> : storyHosts.length ? <StoriesPill hosts={storyHosts} onPress={() => setStripOpen(true)} /> : null}
       <SponsoredCallInviteBanner navigation={navigation} />
     </View>
     <GiftTray visible={Boolean(giftHost)} hostUid={giftHost?.uid} source="host_profile" onClose={() => setGiftHost(null)} />
     <DiscoveryFilterModal visible={filterOpen} value={filters} onClose={() => setFilterOpen(false)} onApply={setFilters} languages={[...new Set(hosts.flatMap((host) => host.languages || []))].sort()} />
+    <CountrySheet visible={countryOpen} onClose={() => setCountryOpen(false)} hosts={placeHosts} value={filters} onApply={setPlace} />
     <DailyCheckInPopup visible={popup === 'daily'} dashboard={daily} claiming={claiming} onClaim={claimDaily} onClose={() => setPopup(null)} />
     <FlashSalePopup visible={popup === 'flash'} sale={offer?.sale} packages={offer?.packages} onClose={() => setPopup('done')} onTopUp={() => { setPopup('done'); navigation.navigate('RechargeHub'); }} />
   </View>;
@@ -154,6 +201,15 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 },
   credits: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingLeft: 12, paddingRight: 6, borderRadius: 14, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
   creditsText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 }, plus: { width: 26, height: 26, borderRadius: 13, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  globe: { width: 38, height: 38, borderRadius: 14, backgroundColor: 'rgba(26,24,29,0.85)', borderWidth: 1, borderColor: COLORS.border, alignItems: 'center', justifyContent: 'center' },
+  globeOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  placeRow: { flexDirection: 'row', marginTop: 10 },
+  placePill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 32, paddingLeft: 11, paddingRight: 6, borderRadius: 16, backgroundColor: 'rgba(43,23,32,0.92)', borderWidth: 1, borderColor: COLORS.primary, maxWidth: '100%' },
+  placeText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '800', flexShrink: 1 },
+  placeX: { width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
+  toast: { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: 'rgba(20,18,22,0.94)', borderWidth: 1, borderColor: COLORS.border },
+  toastTitle: { color: COLORS.text, fontSize: 13, fontWeight: '800' }, toastText: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
   filterOn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: COLORS.primary }, filterOnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
   emptyTitle: { color: COLORS.text, fontSize: 21, fontWeight: '800', marginTop: 12 }, emptyText: { color: COLORS.textSecondary, textAlign: 'center', marginTop: 7, lineHeight: 20 }, clear: { color: COLORS.primary, fontWeight: '800', marginTop: 14 },
 });

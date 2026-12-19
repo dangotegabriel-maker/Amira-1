@@ -2,8 +2,8 @@
 const crypto=require('node:crypto'),C=require('./creditDomain'),G=require('./giftDomain'),L=require('./levelDomain'),B=require('./bondDomain');
 const {isConsumer,isApprovedHost,accountRole}=require('./accountRole');
 const createGiftService=({db,FieldValue,HttpsError,now=()=>Date.now(),fallbackConfig=null})=>{
- // fallbackConfig is only passed by the local emulator, so a missing
- // giftConfig/current still gives testers a working catalogue.
+ // A missing giftConfig/current falls back to the starter catalogue, so
+ // Gifts work on a fresh project. Save giftConfig/current to change prices.
  const configData=snap=>{const data=snap?.data?.();return data==null&&fallbackConfig?fallbackConfig():data;};
  const fail=(code,message,details)=>{throw new HttpsError(code,message,details);};
  const guard=(fn,code='failed-precondition')=>{try{return fn();}catch(error){fail(code,error.message);}};

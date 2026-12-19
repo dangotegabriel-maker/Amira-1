@@ -73,7 +73,7 @@ const INITIAL = {
   UserProfile: { userId: params.get('user') || 'h1' },
   ChatDetail: params.get('role') === 'host' ? { userId: 'c1', name: 'Kwame' } : { userId: 'h1', name: 'Esi' },
   Contacts: { tab: params.get('ctab') || 'close' },
-  StoryViewer: { stories: STORIES_PREVIEW, userName: 'Esi' },
+  StoryViewer: { queue: HOSTS.filter((host) => host.hasActiveStory).map((host, i) => (i === 0 ? { ...host, stories: STORIES_PREVIEW } : host)), startIndex: 0 },
   VideoCall: { creator: HOSTS[0], call: { callId: 'c1', status: params.get('call') || 'connected', ratePerMinute: 25, billingMode: 'paid', connectedAtMs: now - 95000, callerId: 'me', receiverId: 'h1', participantIds: ['me', 'h1'] } },
   CallSummary: { callId: 'c1', duration: 754, coinsSpent: 300, targetUserId: 'h1', targetUserName: 'Esi', targetUserPhoto: HOSTS[0].profilePic, isConsumer: true },
   QuickMatchHistory: { history: [

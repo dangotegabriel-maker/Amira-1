@@ -1,4 +1,7 @@
 jest.mock('../../components/GiftTray',()=>()=>null);
+jest.mock('../../services/followService',()=>({followService:{subscribeRelationship:()=>()=>{},follow:jest.fn(),unfollow:jest.fn()}}));
+jest.mock('../../services/callNavigationService',()=>({startVideoCall:jest.fn()}));
+jest.mock('@react-native-async-storage/async-storage',()=>({getItem:async()=>null,setItem:async()=>{}}));
 import React from 'react';
 import { Text, TouchableOpacity } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';

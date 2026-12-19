@@ -1,4 +1,9 @@
 jest.mock('../../../components/GiftTray',()=>()=>null);
+jest.mock('@react-native-async-storage/async-storage',()=>({getItem:async()=>null,setItem:async()=>{}}));
+jest.mock('../../../services/followService',()=>({followService:{subscribeRelationship:()=>()=>{},follow:jest.fn(),unfollow:jest.fn()}}));
+jest.mock('../../../services/callNavigationService',()=>({startVideoCall:jest.fn()}));
+jest.mock('../../../hooks/useSessionGuard',()=>({useSessionGuard:()=>()=>true}));
+jest.mock('../../../components/HostCard',()=>({getHostCardLabels:()=>({rate:'25/min'}),hostCardAction:()=>({availability:'online',kind:'call'})}));
 import React from 'react';
 import { AppState } from 'react-native';
 import { act, render } from '@testing-library/react-native';

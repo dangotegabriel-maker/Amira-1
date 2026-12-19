@@ -3,7 +3,7 @@ param(
     [ValidateSet('Check', 'Start', 'Snapshot', 'Verify', 'RefreshHost')]
     [string]$Action = 'Check',
     [string]$SnapshotPath,
-    [string]$Node20Path
+    [string]$Node22Path
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -37,8 +37,8 @@ function Read-EnvValue([string]$Text, [string]$Name) {
 function Check-Config {
     $config = Read-Json (Join-Path $projectRoot 'firebase.json')
     Assert-Local ((Read-Json (Join-Path $projectRoot '.firebaserc')).projects.default -eq 'amira-db680') 'Unexpected Firebase project alias.'
-    Assert-Local ($config.functions.runtime -eq 'nodejs20' -and $config.functions.source -eq 'functions') 'Unexpected Functions configuration.'
-    Assert-Local ((Read-Json (Join-Path $projectRoot 'functions\package.json')).engines.node -eq '20') 'Functions must remain on Node 20.'
+    Assert-Local ($config.functions.runtime -eq 'nodejs22' -and $config.functions.source -eq 'functions') 'Unexpected Functions configuration.'
+    Assert-Local ((Read-Json (Join-Path $projectRoot 'functions\package.json')).engines.node -eq '22') 'Functions must remain on Node 22.'
     Assert-Local ($config.emulators.singleProjectMode -eq $true) 'singleProjectMode must be enabled.'
     foreach ($entry in @{auth=9099;firestore=8080;functions=5001;storage=9199}.GetEnumerator()) {
         $service = $config.emulators.($entry.Key)
@@ -75,7 +75,7 @@ function Set-WifiHost([string]$Text, [string]$Address) {
     Write-Host "Local emulator host: $Address"
 }
 function Verify-Snapshot([string]$Directory) {
-    & $script:node20 (Join-Path $PSScriptRoot 'firebase-snapshot.cjs') verify $Directory
+    & $script:node22 (Join-Path $PSScriptRoot 'firebase-snapshot.cjs') verify $Directory
     Assert-Local ($LASTEXITCODE -eq 0) 'Snapshot was not verified. It will not be imported.'
 }
 function Check-Running {
@@ -97,14 +97,14 @@ function Check-Running {
 
 Push-Location $projectRoot
 try {
-    if (-not $Node20Path) {
-        $candidates = @(Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'nvm\v20.*\node.exe') -ErrorAction SilentlyContinue | Sort-Object FullName -Descending)
-        Assert-Local ($candidates.Count -gt 0) 'Node 20 is required. Supply -Node20Path; do not switch the global Expo runtime.'
-        $Node20Path = $candidates[0].FullName
+    if (-not $Node22Path) {
+        $candidates = @(Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'nvm\v22.*\node.exe') -ErrorAction SilentlyContinue | Sort-Object FullName -Descending)
+        Assert-Local ($candidates.Count -gt 0) 'Node 22 is required. Supply -Node22Path; do not switch the global Expo runtime.'
+        $Node22Path = $candidates[0].FullName
     }
-    $script:node20 = (Resolve-Path -LiteralPath $Node20Path).Path
-    $version = & $script:node20 --version
-    Assert-Local ($version -match '^v20\.') 'Selected executable is not Node 20.'
+    $script:node22 = (Resolve-Path -LiteralPath $Node22Path).Path
+    $version = & $script:node22 --version
+    Assert-Local ($version -match '^v22\.') 'Selected executable is not Node 22.'
     if (-not (Test-Path -LiteralPath $dataRoot)) { $null = New-Item -ItemType Directory -Path $dataRoot }
     if ($Action -eq 'Verify') {
         Assert-Local ([bool]$SnapshotPath) 'Supply -SnapshotPath for Verify.'
@@ -135,7 +135,7 @@ try {
             Assert-Local ($manifest.LastWriteTimeUtc -ge $requestStarted) 'Temporary export predates this request; refusing stale recovery.'
             Check-Running
             Write-Host 'Firebase final rename failed. Copying and verifying the completed temporary export; preserving its source.'
-            & $script:node20 (Join-Path $PSScriptRoot 'firebase-snapshot.cjs') recover $source $target
+            & $script:node22 (Join-Path $PSScriptRoot 'firebase-snapshot.cjs') recover $source $target
             Assert-Local ($LASTEXITCODE -eq 0) 'Recovery copy failed validation. No data was removed; keep emulators running.'
         }
         Verify-Snapshot $target
@@ -144,7 +144,7 @@ try {
     }
     if ($SnapshotPath) { $null = Verify-Snapshot $SnapshotPath; $import = (Resolve-Path -LiteralPath $SnapshotPath).Path }
     else {
-        $import = & $script:node20 (Join-Path $PSScriptRoot 'firebase-snapshot.cjs') latest
+        $import = & $script:node22 (Join-Path $PSScriptRoot 'firebase-snapshot.cjs') latest
         Assert-Local ($LASTEXITCODE -eq 0) 'Incomplete or changed snapshot found. Inspect it; select a verified earlier snapshot explicitly with -SnapshotPath. Nothing was deleted.'
     }
     $listeners = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in @(9099,8080,5001,9199,4001,4400,4500,9150,9299,9499) })
@@ -165,7 +165,7 @@ try {
     if ($import) { $arguments += @('--import', $import) }
     $saved = @{}
     $settings = @{
-        PATH=((Split-Path $script:node20 -Parent) + ';' + $env:PATH)
+        PATH=((Split-Path $script:node22 -Parent) + ';' + $env:PATH)
         NODE_OPTIONS=('--require="' + (Join-Path $PSScriptRoot 'firebase-local-network.cjs').Replace('\','/') + '"')
         FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099'; FIRESTORE_EMULATOR_HOST='127.0.0.1:8080'
         FIREBASE_STORAGE_EMULATOR_HOST='127.0.0.1:9199'; GCLOUD_PROJECT='amira-db680'; GOOGLE_CLOUD_PROJECT='amira-db680'
@@ -179,7 +179,7 @@ try {
         Write-Host "Exit export (new directory): $export"
         Write-Host 'Wait for all four services to be ready. Run Snapshot in a second terminal before Ctrl+C once; wait for Export complete.'
         Push-Location $runDirectory
-        try { & $script:node20 @arguments } finally { Pop-Location }
+        try { & $script:node22 @arguments } finally { Pop-Location }
         if (Test-Path -LiteralPath $export) { Verify-Snapshot $export }
         else { throw 'No shutdown snapshot was written. Preserve the session backup; do not assume data persisted.' }
     } finally {

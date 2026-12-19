@@ -12,6 +12,7 @@ import {
   linkWithCredential,
   onAuthStateChanged,
   signInWithCredential,
+  signInAnonymously,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   updateProfile,
@@ -49,7 +50,7 @@ const firebaseConfig = {
   projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || 'amira-db680',
   storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || 'amira-db680.firebasestorage.app',
   messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '528428934640',
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '1:528428934640:android:c4c6898741b6229abf6935',
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '1:528428934640:android:699be354d3fcf3c0bf6935',
 };
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
@@ -195,28 +196,40 @@ export const authService = {
     await updatePassword(user, nextPassword);
     return { success: true };
   },
+  // Quick login: a guest account with no email or password yet. The phone
+  // keeps it signed in. Before logging out, the guest is asked to save an
+  // email and password (or Google) so they can come back to it.
   createQuickAccount: async () => {
-    const accountId = String(Math.floor(100000000 + Math.random() * 900000000));
     const username = `Guest_${Math.floor(10000 + Math.random() * 90000)}`;
-    const passwordAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-    const password = Array.from(
-      { length: 6 },
-      () => passwordAlphabet[Math.floor(Math.random() * passwordAlphabet.length)],
-    ).join('');
-    const loginEmail = `${accountId}@accounts.amira.app`;
-
-    const credential = await createUserWithEmailAndPassword(auth, loginEmail, password);
+    const credential = await signInAnonymously(auth);
     await dbService.createOrPatchNewProfile(credential.user.uid, {
-      accountId,
       username,
-      loginEmail,
       isGuest: true,
       isProfileComplete: false,
       authProvider: 'quick',
-      accountDetailsAcknowledged: false,
     });
-
-    return { success: true, user: credential.user, accountId, username, password };
+    return { success: true, user: credential.user, username };
+  },
+  isGuestSession: () => auth.currentUser?.isAnonymous === true,
+  saveGuestLogin: async (email, password) => {
+    const currentUser = requireAuthenticatedUser();
+    if (!currentUser.isAnonymous) throw new Error('This account already has a login.');
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || normalizedEmail.endsWith('@accounts.amira.app')) throw Object.assign(new Error('Enter a valid email address.'), { code: 'auth/invalid-email' });
+    if (typeof password !== 'string' || password.length < 8) throw Object.assign(new Error('Use at least 8 characters for your password.'), { code: 'auth/weak-password' });
+    const result = await linkWithCredential(currentUser, EmailAuthProvider.credential(normalizedEmail, password));
+    await dbService.updateUserProfile(result.user.uid, { email: normalizedEmail, isGuest: false, authProvider: 'email', updatedAt: serverTimestamp() });
+    return { success: true, user: result.user };
+  },
+  saveGuestWithGoogle: async (idToken) => {
+    const currentUser = requireAuthenticatedUser();
+    if (!currentUser.isAnonymous) throw new Error('This account already has a login.');
+    if (!idToken) throw new Error('Google did not return an identity token.');
+    const result = await linkWithCredential(currentUser, GoogleAuthProvider.credential(idToken));
+    const patch = { isGuest: false, authProvider: 'google', updatedAt: serverTimestamp() };
+    if (result.user.email) patch.email = result.user.email;
+    await dbService.updateUserProfile(result.user.uid, patch);
+    return { success: true, user: result.user };
   },
   // Accepts an email address (email sign-ups) or the numeric Account ID.
   loginWithAccount: async (accountId, password) => {

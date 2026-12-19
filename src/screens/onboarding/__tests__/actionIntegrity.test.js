@@ -9,7 +9,6 @@ jest.mock('@react-native-community/datetimepicker', () => () => null);
 jest.mock('../../../components/CountrySelectorModal', () => () => null);
 jest.mock('expo-auth-session/providers/google', () => ({ useIdTokenAuthRequest: () => [null, null, jest.fn()] }));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn() }));
-jest.mock('../../../config/devFeatures', () => ({ DEV_FEATURES: { enableQuickLogin: true } }));
 jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 const Name = require('../NameSetupScreen').default, Birthday = require('../BirthdaySetupScreen').default;
 const Gender = require('../GenderSetupScreen').default, Country = require('../CountrySetupScreen').default, Login = require('../LoginScreen').default;
@@ -43,7 +42,7 @@ test('invalid name does not leave the save spinner locked', async () => {
 test('account login and Quick Login share a synchronous auth lock and release it after failure', async () => {
   let reject; mockLogin.mockReturnValueOnce(new Promise((_done, fail) => { reject = fail; })).mockResolvedValueOnce(undefined);
   const screen = render(<Login />); agree(screen);
-  fireEvent.changeText(screen.getByPlaceholderText('Account ID or email'), '123456');
+  fireEvent.changeText(screen.getByPlaceholderText('Email'), '123456');
   fireEvent.changeText(screen.getByPlaceholderText('Password'), 'secret');
   const buttons = screen.UNSAFE_root.findAll(() => true);
   const login = buttons.find(button => button.props.onPress?.name === 'accountLogin').props.onPress;
@@ -56,7 +55,7 @@ test('account login and Quick Login share a synchronous auth lock and release it
 test('login failure after auth screen unmount does not alert a replacement screen', async () => {
   let reject; mockLogin.mockReturnValueOnce(new Promise((_done, fail) => { reject = fail; }));
   const screen = render(<Login />); agree(screen);
-  fireEvent.changeText(screen.getByPlaceholderText('Account ID or email'), '123456'); fireEvent.changeText(screen.getByPlaceholderText('Password'), 'secret');
+  fireEvent.changeText(screen.getByPlaceholderText('Email'), '123456'); fireEvent.changeText(screen.getByPlaceholderText('Password'), 'secret');
   act(() => { fireEvent.press(screen.getByText('Log in to account')); }); screen.unmount();
   await act(async () => reject(new Error('obsolete'))); expect(Alert.alert).not.toHaveBeenCalled();
 });
@@ -64,24 +63,25 @@ test('login failure after auth screen unmount does not alert a replacement scree
 
 test('network login failure does not accuse valid credentials and can retry',async()=>{
  mockLogin.mockRejectedValueOnce({code:'auth/network-request-failed'}).mockResolvedValueOnce();
- const screen=render(<Login/>);agree(screen);fireEvent.changeText(screen.getByPlaceholderText('Account ID or email'),'123456');fireEvent.changeText(screen.getByPlaceholderText('Password'),'secret');
+ const screen=render(<Login/>);agree(screen);fireEvent.changeText(screen.getByPlaceholderText('Email'),'123456');fireEvent.changeText(screen.getByPlaceholderText('Password'),'secret');
  await act(async()=>fireEvent.press(screen.getByText('Log in to account')));
  expect(Alert.alert).toHaveBeenLastCalledWith('Login failed',expect.stringContaining('connection'));
  await act(async()=>fireEvent.press(screen.getByText('Log in to account')));expect(mockLogin).toHaveBeenCalledTimes(2);
 });
 
 test('login stays blocked until the 18+ and terms box is ticked',async()=>{
- const screen=render(<Login/>);fireEvent.changeText(screen.getByPlaceholderText('Account ID or email'),'123456');fireEvent.changeText(screen.getByPlaceholderText('Password'),'secret');
+ const screen=render(<Login/>);fireEvent.changeText(screen.getByPlaceholderText('Email'),'123456');fireEvent.changeText(screen.getByPlaceholderText('Password'),'secret');
  await act(async()=>fireEvent.press(screen.getByText('Log in to account')));
  expect(mockLogin).not.toHaveBeenCalled();expect(Alert.alert).toHaveBeenLastCalledWith('Please confirm first',expect.stringContaining('18'));
  agree(screen);mockLogin.mockResolvedValueOnce();
  await act(async()=>fireEvent.press(screen.getByText('Log in to account')));expect(mockLogin).toHaveBeenCalledWith('123456','secret');
 });
-test('login offers sign-up, forgot password and phone number paths',()=>{
+test('login offers Google, Quick login, sign-up and forgot password, and no phone sign-in',()=>{
  const navigate=jest.fn();const screen=render(<Login navigation={{navigate}}/>);
  fireEvent.press(screen.getByText('Create an account'));expect(navigate).toHaveBeenCalledWith('SignUp');
  fireEvent.press(screen.getByText('Forgot password?'));expect(navigate).toHaveBeenCalledWith('ForgotPassword');
- expect(screen.getByText('Continue with phone number')).toBeTruthy();
+ expect(screen.getByText('Continue with Google')).toBeTruthy();expect(screen.getByText('Quick login')).toBeTruthy();
+ expect(screen.queryByText('Continue with phone number')).toBeNull();
 });
 test('sign-up needs the terms box, matching passwords, then creates the email account',async()=>{
  const {authService}=require('../../../services/firebaseService');authService.signUpWithEmail=jest.fn().mockResolvedValue({});
