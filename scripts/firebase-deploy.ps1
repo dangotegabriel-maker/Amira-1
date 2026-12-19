@@ -20,7 +20,7 @@ param(
     [ValidateSet('AGORA_APP_CERTIFICATE', 'PAYSTACK_SECRET_KEY')]
     [string]$Name,
     [string]$Value,
-    [string]$Node20Path
+    [string]$Node22Path
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -33,15 +33,15 @@ $placeholder = 'not-configured'
 
 function Fail([string]$Message) { throw $Message }
 
-function Get-Node20 {
-    if ($Node20Path) { $path = $Node20Path }
+function Get-Node22 {
+    if ($Node22Path) { $path = $Node22Path }
     else {
-        $candidates = @(Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'nvm\v20.*\node.exe') -ErrorAction SilentlyContinue | Sort-Object FullName -Descending)
+        $candidates = @(Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'nvm\v22.*\node.exe') -ErrorAction SilentlyContinue | Sort-Object FullName -Descending)
         if ($candidates.Count -gt 0) { $path = $candidates[0].FullName }
         else { $path = (Get-Command node -ErrorAction Stop).Source }
     }
     $version = & $path --version
-    if ($version -notmatch '^v20\.') { Fail "Functions need Node 20, found $version. Supply -Node20Path." }
+    if ($version -notmatch '^v22\.') { Fail "Functions need Node 22, found $version. Supply -Node22Path." }
     return (Resolve-Path -LiteralPath $path).Path
 }
 
@@ -50,11 +50,13 @@ function Invoke-Firebase {
     $command = Get-Command firebase.cmd -ErrorAction SilentlyContinue
     if (-not $command) { Fail 'The Firebase CLI is not installed. Run: npm install -g firebase-tools' }
     $cli = Join-Path (Split-Path $command.Source -Parent) 'node_modules\firebase-tools\lib\bin\firebase.js'
+    # PowerShell 5.1 turns redirected CLI progress text into errors; rely on the exit code instead.
+    $ErrorActionPreference = 'Continue'
     $saved = $env:PATH
     try {
-        $env:PATH = (Split-Path $script:node20 -Parent) + ';' + $env:PATH
-        if ($Quiet) { $output = & $script:node20 $cli @Arguments 2>&1; return @{ Code = $LASTEXITCODE; Output = ($output | Out-String) } }
-        & $script:node20 $cli @Arguments
+        $env:PATH = (Split-Path $script:node22 -Parent) + ';' + $env:PATH
+        if ($Quiet) { $output = & $script:node22 $cli @Arguments 2>&1; return @{ Code = $LASTEXITCODE; Output = ($output | Out-String) } }
+        & $script:node22 $cli @Arguments
         return @{ Code = $LASTEXITCODE; Output = '' }
     } finally { $env:PATH = $saved }
 }
@@ -96,7 +98,7 @@ function Set-EnvValue([string]$Path, [string]$Key, [string]$NewValue) {
 
 Push-Location $projectRoot
 try {
-    $script:node20 = Get-Node20
+    $script:node22 = Get-Node22
     switch ($Action) {
         'UseLive' {
             Set-EnvValue (Join-Path $projectRoot '.env') 'EXPO_PUBLIC_USE_FIREBASE_EMULATORS' 'false'
@@ -142,11 +144,14 @@ try {
     if ($Action -eq 'Check') { Write-Host 'Ready. Run Deploy next.'; return }
 
     foreach ($secret in $missing) { Set-SecretValue $secret $placeholder }
+    # The CLI stops in non-interactive mode unless every parameter has a value.
+    $paramsFile = Join-Path $projectRoot "functions\.env.$project"
+    if (-not (Test-Path -LiteralPath $paramsFile) -or -not ([IO.File]::ReadAllText($paramsFile) -match '(?m)^\s*AGORA_APP_ID\s*=')) { Set-EnvValue $paramsFile 'AGORA_APP_ID' '' }
 
     Write-Host 'Installing backend packages and running backend tests...'
     Push-Location (Join-Path $projectRoot 'functions')
     try {
-        $env:PATH = (Split-Path $script:node20 -Parent) + ';' + $env:PATH
+        $env:PATH = (Split-Path $script:node22 -Parent) + ';' + $env:PATH
         & npm ci --no-audit --no-fund
         if ($LASTEXITCODE -ne 0) { Fail 'npm ci failed in functions.' }
         & npm test --silent
@@ -155,7 +160,8 @@ try {
 
     foreach ($part in @('firestore', 'storage', 'functions')) {
         Write-Host "Deploying $part..."
-        $result = Invoke-Firebase @('deploy', '--only', $part, '--project', $project, '--non-interactive')
+        # --force: the follow and block triggers retry on failure, which the CLI otherwise asks about.
+        $result = Invoke-Firebase @('deploy', '--only', $part, '--project', $project, '--non-interactive', '--force')
         if ($result.Code -ne 0) {
             if ($part -eq 'firestore') { Fail "Firestore deploy failed. If the project has no database yet, open https://console.firebase.google.com/project/$project/firestore and click Create database, then run Deploy again." }
             if ($part -eq 'storage') { Fail "Storage deploy failed. If Storage is not set up yet, open https://console.firebase.google.com/project/$project/storage and click Get started, then run Deploy again." }
