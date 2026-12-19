@@ -1,12 +1,15 @@
 'use strict';
 const crypto=require('node:crypto'),C=require('./creditDomain'),G=require('./giftDomain');
 const {isConsumer,isApprovedHost,accountRole}=require('./accountRole');
-const createGiftService=({db,FieldValue,HttpsError,now=()=>Date.now()})=>{
+const createGiftService=({db,FieldValue,HttpsError,now=()=>Date.now(),fallbackConfig=null})=>{
+ // fallbackConfig is only passed by the local emulator, so a missing
+ // giftConfig/current still gives testers a working catalogue.
+ const configData=snap=>{const data=snap?.data?.();return data==null&&fallbackConfig?fallbackConfig():data;};
  const fail=(code,message,details)=>{throw new HttpsError(code,message,details);};
  const guard=(fn,code='failed-precondition')=>{try{return fn();}catch(error){fail(code,error.message);}};
  const text=(value,name)=>guard(()=>C.text(value,name),'invalid-argument');
  const pair=(a,b)=>[a,b].sort(),txId=(uid,requestId)=>crypto.createHash('sha256').update(JSON.stringify(['gift',uid,requestId])).digest('hex');
- const loadConfig=async()=>{const snap=await db.doc('giftConfig/current').get();return guard(()=>G.config(snap.data()));};
+ const loadConfig=async()=>{const snap=await db.doc('giftConfig/current').get();return guard(()=>G.config(configData(snap)));};
  const catalog=async(uid,input={})=>{text(uid,'Owner UID');if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length)fail('invalid-argument','Invalid Gift catalogue request.');
   try{const cfg=await loadConfig();return {available:true,version:cfg.version,gifts:Object.values(cfg.gifts).filter(g=>g.enabled).sort((a,b)=>a.displayOrder-b.displayOrder).map(({economicsVersion,...g})=>g)};}catch(_){return {available:false,gifts:[]};}};
  const send=async(uid,input={})=>{
@@ -21,7 +24,7 @@ const createGiftService=({db,FieldValue,HttpsError,now=()=>Date.now()})=>{
    if(existing.exists){const prior=existing.data();if(prior.consumerUid!==uid||prior.requestId!==requestId||prior.hostUid!==hostUid||prior.giftId!==giftId||prior.source!==source||(prior.callId||null)!==callId)fail('already-exists','Gift request identity conflict.');return {transactionId,giftId:prior.giftId,chargedCredits:prior.priceCredits,idempotent:true};}
    const consumer=consumerSnap.data(),host=hostSnap.data();if(!consumerSnap.exists||!isConsumer(consumer)||consumer.isDemo)fail('permission-denied','Only Consumers can send Gifts.');if(!hostSnap.exists||!isApprovedHost(host)||host.isDemo)fail('permission-denied','Gift recipient is unavailable.');if(left.exists||right.exists)fail('permission-denied','Gifting is unavailable for this connection.');
    if(source==='video_call'){const call=callSnap?.data(),participants=call?.participantIds;if(!callSnap?.exists||call.status!=='connected'||call.callerId!==uid||call.receiverId!==hostUid||!Array.isArray(participants)||participants.length!==2||!participants.includes(uid)||!participants.includes(hostUid))fail('failed-precondition','This Video Call is not active.',{reason:'inactive_video_call'});}
-   const cfg=guard(()=>G.config(configSnap.data())),gift=cfg.gifts[giftId];if(!gift?.enabled)fail('failed-precondition','Gifting is currently unavailable.',{reason:'gifting_unavailable'});
+   const cfg=guard(()=>G.config(configData(configSnap))),gift=cfg.gifts[giftId];if(!gift?.enabled)fail('failed-precondition','Gifting is currently unavailable.',{reason:'gifting_unavailable'});
    const total=guard(()=>C.integer(consumer.wallet?.creditBalance,'Compatibility balance')),current=guard(()=>C.readWallet(walletSnap.exists?walletSnap.data():null,uid,total));
    let next;try{next=C.debitPurchasedGift(current,gift.priceCredits);}catch(_){fail('resource-exhausted','More purchased Credits are needed.',{reason:'insufficient_purchased_credits',requiredCredits:gift.priceCredits,eligiblePurchasedCredits:C.giftEligiblePurchased(current)});}
    const split=G.allocation(gift.priceCredits,cfg.economics.hostShareBasisPoints),timestamp=FieldValue.serverTimestamp(),openedAt=new Date(now());

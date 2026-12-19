@@ -27,7 +27,7 @@ const paystack=require('./paystack').createPaystack({secretKey:()=>PAYSTACK_SECR
 const paystackCallable={...callable,secrets:[PAYSTACK_SECRET_KEY]};
 const checkoutEmail=(request)=>{const email=request.auth?.token?.email;return typeof email==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:`u${request.auth.uid.replace(/[^A-Za-z0-9]/g,'').slice(0,40).toLowerCase()}@example.com`;};
 const socialMessaging=require('./socialMessaging').createSocialMessaging({db,FieldValue,HttpsError});
-const giftService=require('./giftService').createGiftService({db,FieldValue,HttpsError});
+const giftService=require('./giftService').createGiftService({db,FieldValue,HttpsError,fallbackConfig:process.env.FUNCTIONS_EMULATOR==='true'?require('./giftCatalog').starterGiftConfig:null});
 const vipService=require('./vipService').createVipService({db,FieldValue,Timestamp,HttpsError});
 const quickMatchService=require('./quickMatchService').createQuickMatchService({db,FieldValue,Timestamp,HttpsError,
   createRtc:(callId,consumerUid,hostUid)=>{let consumerRtcUid=randomRtcUid(),hostRtcUid=randomRtcUid();while(hostRtcUid===consumerRtcUid)hostRtcUid=randomRtcUid();return {channelName:`amira_${callId}_${crypto.randomBytes(8).toString('hex')}`,uids:{[consumerUid]:consumerRtcUid,[hostUid]:hostRtcUid}};}});

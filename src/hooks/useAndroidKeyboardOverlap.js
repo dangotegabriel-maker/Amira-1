@@ -29,6 +29,10 @@ export const heightOverlap = (keyboardHeight, bottomInset, baselineHeight, curre
   return Math.max(0, keyboardHeight + Math.max(0, bottomInset || 0) - shrink);
 };
 
+// The viewport shrank by most of the keyboard height: native resize already
+// moved the composer, so no extra padding is needed.
+export const windowResized = (keyboardHeight, baselineHeight, currentHeight) => Number.isFinite(keyboardHeight) && keyboardHeight > 0 && Number.isFinite(baselineHeight) && baselineHeight > 0 && Number.isFinite(currentHeight) && baselineHeight - currentHeight >= keyboardHeight * 0.6;
+
 export const useAndroidKeyboardOverlap = (bottomInset = 0) => {
   const viewport = useRef(null), keyboardTop = useRef(null), keyboardHeight = useRef(null), baseline = useRef(null), inset = useRef(bottomInset), timers = useRef([]);
   inset.current = bottomInset;
@@ -40,7 +44,12 @@ export const useAndroidKeyboardOverlap = (bottomInset = 0) => {
     const request = ++measurement.current, top = keyboardTop.current, kbHeight = keyboardHeight.current;
     viewport.current?.measureInWindow((_x, y, _width, height) => {
       if (request !== measurement.current) return;
-      if (top == null) { baseline.current = height; return; }
+      // Keep the tallest closed-keyboard height. Android often resizes the
+      // window a moment before keyboardDidShow, so a layout pass in between
+      // would otherwise record the already-shrunk height and the keyboard
+      // would be counted twice, pushing the composer to the top of the chat.
+      if (top == null) { baseline.current = Math.max(baseline.current || 0, height); return; }
+      if (windowResized(kbHeight, baseline.current, height)) { setOverlap(0); return; }
       setOverlap(Math.max(keyboardOverlap(y + height, top), heightOverlap(kbHeight, inset.current, baseline.current, height)));
     });
   }, []);
@@ -55,8 +64,9 @@ export const useAndroidKeyboardOverlap = (bottomInset = 0) => {
       clearTimers();
       timers.current = SETTLE_DELAYS_MS.map((delay) => setTimeout(measure, delay));
     });
+    const dims = Dimensions.addEventListener?.('change', () => { baseline.current = null; });
     const hide = Keyboard.addListener('keyboardDidHide', () => { clearTimers(); measurement.current++; keyboardTop.current = null; keyboardHeight.current = null; setVisible(false); setOverlap(0); });
-    return () => { clearTimers(); measurement.current++; show.remove(); hide.remove(); };
+    return () => { clearTimers(); measurement.current++; show.remove(); hide.remove(); dims?.remove?.(); };
   }, [measure]);
   return { viewport, overlap, visible, measure };
 };

@@ -82,3 +82,18 @@ test('a window that resized for the keyboard gets no extra padding from the heig
   expect(heightOverlap(300,48,null,800)).toBe(0);
   expect(heightOverlap(undefined,48,800,800)).toBe(0);
 });
+
+test('window that resized before the keyboard event is not lifted a second time',()=>{
+  jest.spyOn(require('react-native').Dimensions,'get').mockReturnValue({width:400,height:800});
+  const hook=renderHook(()=>useAndroidKeyboardOverlap(0));
+  hook.result.current.viewport.current={measureInWindow:callback=>measurements.push(callback)};
+  act(()=>hook.result.current.measure());
+  act(()=>measurements[0](0,60,400,700));
+  // Layout pass after the native resize but before keyboardDidShow.
+  act(()=>hook.result.current.measure());
+  act(()=>measurements[1](0,60,400,400));
+  act(()=>events.keyboardDidShow({endCoordinates:{screenY:9999,height:300}}));
+  act(()=>measurements[2](0,60,400,400));
+  expect(hook.result.current.overlap).toBe(0);
+  hook.unmount();
+});

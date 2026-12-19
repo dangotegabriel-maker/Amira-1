@@ -22,6 +22,7 @@ import GenderSetupScreen from '../screens/onboarding/GenderSetupScreen';
 
 // Main App Screens
 import MainTabNavigator from './MainTabNavigator';
+import { FULL_SCREEN_ROUTES, withPersistentTabBar } from './PersistentTabBar';
 import ChatDetailScreen from '../screens/main/ChatDetailScreen';
 import UserProfileScreen from '../screens/main/UserProfileScreen';
 import VideoCallScreen from '../screens/main/VideoCallScreen';
@@ -81,6 +82,7 @@ const RootNavigator = () => {
   return (
     <SafeAreaProvider key={authenticatedSession?.key || 'signed-out'}><MessageActivityProvider><IncomingCallListener enabled={isProfileComplete}><Stack.Navigator
       screenOptions={STACK_SCREEN_OPTIONS}
+      screenLayout={(props) => user && isProfileComplete && !FULL_SCREEN_ROUTES.has(props.route.name) ? withPersistentTabBar(props) : props.children}
     >
       {!user ? (
         <>

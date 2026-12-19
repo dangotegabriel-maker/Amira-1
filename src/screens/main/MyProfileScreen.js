@@ -45,13 +45,11 @@ const MyProfileScreen = ({ navigation }) => {
 
   return <Screen top contentStyle={{ paddingBottom: 110 }}>
     <FadeIn style={styles.head}>
-      <Avatar uri={user?.profilePic} name={user?.username || 'A'} size={64} />
-      <View style={styles.identity}>
-        <Text style={styles.name} numberOfLines={1}>{user?.username || 'Amira User'}{country?.flag ? ` ${country.flag}` : ''}</Text>
-        <Text style={styles.country}>{user?.countryName || country?.name || 'Country not set'}</Text>
-        <AmiraIdentity own uid={user?.uid}/>
-      </View>
-      <Pressy accessibilityLabel="Edit Profile" style={styles.edit} onPress={() => navigation.navigate('EditProfile')}><Pencil color={COLORS.text} size={18}/></Pressy>
+      <Pressy accessibilityLabel="Edit Profile" outerStyle={styles.editWrap} style={styles.edit} onPress={() => navigation.navigate('EditProfile')}><Pencil color={COLORS.text} size={18}/></Pressy>
+      <Avatar uri={user?.profilePic} name={user?.username || 'A'} size={84} ring={COLORS.primary} />
+      <Text style={styles.name} numberOfLines={2}>{user?.username || 'Amira User'}{country?.flag ? ` ${country.flag}` : ''}</Text>
+      <Text style={styles.country}>{user?.countryName || country?.name || 'Country not set'}</Text>
+      <View style={styles.idPill}><AmiraIdentity own uid={user?.uid} align="center"/></View>
     </FadeIn>
 
     {!approvedHost && <FadeIn index={1}><Pressy style={styles.balance} onPress={() => navigation.navigate('RechargeHub')} accessibilityLabel={`Credits ${credits}, Recharge`}>
@@ -94,12 +92,15 @@ const MyProfileScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 6 },
-  identity: { flex: 1, minWidth: 0 },
-  name: { color: COLORS.text, fontSize: 20, fontWeight: '800' },
-  country: { color: COLORS.textSecondary, marginTop: 2, fontSize: 12.5 },
-  edit: { width: 44, height: 44, borderRadius: 14, backgroundColor: COLORS.surface, alignItems: 'center', justifyContent: 'center' },
-  balance: { marginTop: 16, borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderWidth: 1, borderColor: COLORS.border },
+  // Profile header: a roomy centred card so the avatar, name, country and ID
+  // never crowd each other or the first card, even with large phone fonts.
+  head: { alignItems: 'center', marginTop: 8, marginBottom: 20, paddingTop: 24, paddingBottom: 20, paddingHorizontal: 20, borderRadius: 20, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
+  name: { color: COLORS.text, fontSize: 22, fontWeight: '800', marginTop: 14, textAlign: 'center' },
+  country: { color: COLORS.textSecondary, marginTop: 4, fontSize: 13.5, textAlign: 'center' },
+  idPill: { marginTop: 10, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: COLORS.background },
+  editWrap: { position: 'absolute', top: 12, right: 12, zIndex: 1 },
+  edit: { width: 40, height: 40, borderRadius: 12, backgroundColor: COLORS.background, alignItems: 'center', justifyContent: 'center' },
+  balance: { marginTop: 0, borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderWidth: 1, borderColor: COLORS.border },
   balanceLabel: { color: COLORS.textSecondary, fontSize: 12.5, fontWeight: '600' },
   balanceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   balanceValue: { color: COLORS.text, fontSize: 26, fontWeight: '800' },
