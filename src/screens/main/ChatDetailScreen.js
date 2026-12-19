@@ -8,8 +8,7 @@ import { FadeIn, Pressy } from '../../components/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIsFocused } from '@react-navigation/native';
-import { useAndroidKeyboardOverlap } from '../../hooks/useAndroidKeyboardOverlap';
-import { useDeviceInsets } from '../../navigation/PersistentTabBar';
+import { useComposerAboveKeyboard } from '../../hooks/useComposerAboveKeyboard';
 import { useMessageActivity } from '../../context/MessageActivityContext';
 import { chatPassService, chatAccessLabel, CHAT_PASS_COPY } from '../../services/chatPassService';
 import { followService } from '../../services/followService';
@@ -24,6 +23,7 @@ import { blockService } from '../../services/blockService';
 import { reportService } from '../../services/reportService';
 import ReportUserModal from '../../components/ReportUserModal';
 import GiftTray from '../../components/GiftTray';
+import GiftArt from '../../components/GiftArt';
 import {sponsoredInviteService} from '../../services/sponsoredInviteService';
 import ChatOptionsSheet from '../../components/ChatOptionsSheet';
 import { conversationPrefsService } from '../../services/conversationPrefsService';
@@ -62,8 +62,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
   useEffect(() => { const sub = AppState.addEventListener('change', (state) => setAppActive(state === 'active')); return () => sub.remove(); }, []);
   const activity = useMessageActivity();
   const insets = useSafeAreaInsets();
-  const deviceInsets = useDeviceInsets();
-  const keyboard = useAndroidKeyboardOverlap(deviceInsets.bottom);
+  const keyboard = useComposerAboveKeyboard();
   const [recipientRecord, setRecipientRecord] = useState(null);
   const recipient = recipientRecord?.actorUid === user?.uid && recipientRecord?.actorHost === isApprovedHost(user) && recipientRecord?.targetUid === route.params?.userId ? recipientRecord.profile : null;
   const setRecipient = profile => setRecipientRecord(profile ? {actorUid:user?.uid,actorHost:isApprovedHost(user),targetUid:receiverId,profile} : null);
@@ -380,9 +379,9 @@ const ChatDetailScreen = ({ route, navigation }) => {
   );
 
   return (
-    <View testID="chat-viewport" ref={keyboard.viewport} collapsable={false} onLayout={keyboard.measure} style={styles.container}>
+    <View testID="chat-viewport" onLayout={keyboard.onViewportLayout} style={styles.container}>
     <KeyboardAvoidingView
-      style={[styles.container, { paddingBottom: keyboard.overlap }]}
+      style={[styles.container, { paddingBottom: keyboard.padding }]}
       behavior={
         Platform.OS === 'ios'
           ? 'padding'
@@ -431,7 +430,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
             if (item.type === 'gift') return (
               <FadeIn from={8} duration={240} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '75%' }}>
                 <View accessibilityLabel={item.text} style={styles.giftBubble}>
-                  <Text style={styles.giftEmoji}>{item.giftSnapshot?.asset?.kind === 'emoji' && item.giftSnapshot.asset.key ? item.giftSnapshot.asset.key : '🎁'}</Text>
+                  <GiftArt gift={{ ...item.giftSnapshot, priceCredits: item.priceCredits }} size={72} animated={false} />
                   <Text style={styles.giftText}>{mine ? item.text : `${name} ${String(item.text || 'Sent a gift').replace(/^Sent/, 'sent you')}`}</Text>
                 </View>
               </FadeIn>
@@ -485,8 +484,12 @@ const ChatDetailScreen = ({ route, navigation }) => {
         </View>
       </View>}
       {isConsumer(user) && !blocked.blocked && <View style={styles.pass}><Sparkles color={COLORS.primary} size={15} /><Text style={styles.passText}>{chatAccessLabel(access)}</Text></View>}
+      {__DEV__ && KEYBOARD_DEBUG && keyboard.visible && keyboard.debug ? <Text style={styles.keyboardDebug}>{keyboard.debug}</Text> : null}
       <View
         testID="chat-composer"
+        ref={keyboard.composer}
+        collapsable={false}
+        onLayout={keyboard.onComposerLayout}
         style={[
           styles.composer,
           {
@@ -581,11 +584,15 @@ const ChatDetailScreen = ({ route, navigation }) => {
   );
 };
 
+// Temporary: shows keyboard numbers in development builds so a screenshot
+// from a tester's phone confirms the composer lines up with the keyboard.
+const KEYBOARD_DEBUG = true;
+
 const languageName = (code) => LANGUAGE_NAMES[code] || '';
 
 const styles = StyleSheet.create({
+  keyboardDebug: { color: COLORS.textSecondary, fontSize: 10, textAlign: 'center', paddingVertical: 2 },
   giftBubble: { alignItems: 'center', paddingVertical: 12, paddingHorizontal: 18, borderRadius: 18, backgroundColor: 'rgba(255,181,71,0.14)', borderWidth: 1, borderColor: 'rgba(255,181,71,0.4)', marginVertical: 3 },
-  giftEmoji: { fontSize: 40 },
   giftText: { color: '#FFB547', fontWeight: '700', fontSize: 13, marginTop: 4, textAlign: 'center' },
   translated: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', marginTop: 5 },
   headerIdentity: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 220 },

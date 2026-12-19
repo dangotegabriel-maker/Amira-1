@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Activity, Home, MessageCircle, Search, User } from 'lucide-react-native';
@@ -26,12 +26,6 @@ const DISCOVERY_ROUTES = new Set(['Match', 'QuickMatchHistory', 'UserProfile', '
 export const activeTabFor = (routeName, host) => MESSAGE_ROUTES.has(routeName) ? 'Messages'
   : DISCOVERY_ROUTES.has(routeName) ? (host ? 'Connect' : 'Home')
     : 'Profile';
-
-// The device's real bottom inset. Screens above the bar see a bottom inset of
-// zero (the bar already clears the system navigation), but keyboard maths
-// still needs the true value.
-const DeviceInsetsContext = createContext(null);
-export const useDeviceInsets = () => { const own = useInsets(); return useContext(DeviceInsetsContext) || own; };
 
 const useKeyboardOpen = () => {
   const [open, setOpen] = useState(false);
@@ -68,11 +62,10 @@ export const withPersistentTabBar = ({ children, route, navigation }) => <TabBar
 const TabBarLayout = ({ children, route, navigation }) => {
   const insets = useInsets();
   return <View style={styles.fill}>
-    <DeviceInsetsContext.Provider value={insets}>
-      <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
-        <View style={styles.fill}>{children}</View>
-      </SafeAreaInsetsContext.Provider>
-    </DeviceInsetsContext.Provider>
+    {/* The bar already clears the system navigation, so screens above it get no bottom inset. */}
+    <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
+      <View style={styles.fill}>{children}</View>
+    </SafeAreaInsetsContext.Provider>
     <PersistentTabBar navigation={navigation} routeName={route.name} />
   </View>;
 };
