@@ -70,3 +70,15 @@ test('member and host can read their bond; others and blocked pairs cannot',asyn
  docs.set('users/h/blocked/c',{});expect(await bonds.get('c',{otherUid:'h'})).toEqual({available:false});
  await expect(bonds.get('c',{otherUid:'c'})).rejects.toMatchObject({code:'invalid-argument'});
 });
+
+test('chatting grows the bond only on replies, with a daily cap, and resets the cap the next day',()=>{
+ const day1=Date.UTC(2026,11,19,10),day2=Date.UTC(2026,11,20,10),pair={consumerUid:'c',hostUid:'h'};
+ let state=null;const say=(senderUid,nowMs=day1)=>{const r=B.chatMessage(state,{...pair,senderUid,nowMs});state=r.bond;return r.earned;};
+ expect(say('c')).toBe(0);expect(say('c')).toBe(0);expect(say('c')).toBe(0); // talking alone earns nothing
+ expect(say('h')).toBe(B.CHAT_POINTS);expect(say('c')).toBe(B.CHAT_POINTS);
+ for(let i=0;i<40;i++)say(i%2?'c':'h');
+ expect(state.chatPointsToday).toBe(B.CHAT_DAILY_CAP);expect(state.points).toBe(B.CHAT_DAILY_CAP);
+ expect(say(state.lastChatSenderUid==='c'?'h':'c',day2)).toBe(B.CHAT_POINTS);
+ expect(B.chatMessage({consumerUid:'c',hostUid:'h',points:298,lastChatSenderUid:'h'},{...pair,senderUid:'c',nowMs:day1}).bond).toMatchObject({points:301,level:2});
+ expect(()=>B.chatMessage(null,{...pair,senderUid:'x',nowMs:day1})).toThrow();
+});

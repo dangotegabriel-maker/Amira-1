@@ -25,4 +25,17 @@ const addPoints=(current,{consumerUid,hostUid,credits})=>{
  const total=points(current?.points)+credits;if(!Number.isSafeInteger(total))throw new Error('Bond overflow.');
  return {consumerUid,hostUid,points:total,level:bondLevel(total)};
 };
-module.exports={BOND_LEVELS,MAX_BOND,bondLevel,describe,pairId,addPoints};
+// Chatting grows the bond too, but only real back-and-forth counts: a message
+// earns points only when it answers the other person's last message, and at
+// most CHAT_DAILY_CAP points a day come from chat. Spamming alone earns nothing.
+const CHAT_POINTS=3,CHAT_DAILY_CAP=45;
+const dayKey=ms=>new Date(ms).toISOString().slice(0,10);
+const chatMessage=(current,{consumerUid,hostUid,senderUid,nowMs})=>{
+ if(typeof consumerUid!=='string'||!consumerUid||typeof hostUid!=='string'||!hostUid||consumerUid===hostUid||![consumerUid,hostUid].includes(senderUid))throw new Error('Bond participants are invalid.');
+ if(current&&(current.consumerUid!==consumerUid||current.hostUid!==hostUid))throw new Error('Bond identity mismatch.');
+ const day=dayKey(nowMs),today=current?.chatDay===day?(Number.isSafeInteger(current.chatPointsToday)?current.chatPointsToday:0):0;
+ const reply=Boolean(current?.lastChatSenderUid)&&current.lastChatSenderUid!==senderUid;
+ const earned=reply?Math.max(0,Math.min(CHAT_POINTS,CHAT_DAILY_CAP-today)):0,total=points(current?.points)+earned;
+ return {earned,bond:{consumerUid,hostUid,points:total,level:bondLevel(total),lastChatSenderUid:senderUid,chatDay:day,chatPointsToday:today+earned}};
+};
+module.exports={CHAT_POINTS,CHAT_DAILY_CAP,chatMessage,BOND_LEVELS,MAX_BOND,bondLevel,describe,pairId,addPoints};
