@@ -59,7 +59,7 @@ const createPublicIdentity = ({db, HttpsError, FieldValue, clock = () => Date.no
     let presentation={};
     if(normalIncoming){
       const [vip,account,config]=await Promise.all([db.doc(`vipMemberships/${targetUid}`).get(),db.doc(`consumerLevels/${targetUid}`).get(),db.doc('levelConfig/current').get()]);
-      presentation={vipActive:require('./vipDomain').active(vip.data(),b,Date.now()),level:require('./levelDomain').deriveLevel(account.data(),config.data()||require('./levelDomain').DEFAULT_LEVEL_CONFIG)};
+      presentation={vipActive:require('./vipDomain').active(vip.data(),b,Date.now()),level:require('./levelDomain').deriveLevel(account.data(),require('./levelDomain').policyOf(config.data()))};
     }
     return {callId,identity:{...identity(targetUid,b),...presentation},canInteract:!isBlocked};
   };

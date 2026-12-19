@@ -23,6 +23,7 @@ import { blockService } from '../../services/blockService';
 import { reportService } from '../../services/reportService';
 import ReportUserModal from '../../components/ReportUserModal';
 import GiftTray from '../../components/GiftTray';
+import {bondService,bondLabel} from '../../services/bondService';
 import GiftArt from '../../components/GiftArt';
 import {sponsoredInviteService} from '../../services/sponsoredInviteService';
 import ChatOptionsSheet from '../../components/ChatOptionsSheet';
@@ -98,6 +99,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
 
   const [reportOpen, setReportOpen] = useState(false);
   const [giftOpen,setGiftOpen]=useState(false);
+  const [bond,setBond]=useState(null);
   const [optionsOpen,setOptionsOpen]=useState(false);
   const [prefsRecord,setPrefsRecord]=useState(null);
   const prefs = prefsRecord?.id === conversationId ? prefsRecord.value : DEFAULT_PREFS;
@@ -160,6 +162,17 @@ const ChatDetailScreen = ({ route, navigation }) => {
   const headerStatus = recipientAvailability === 'online' ? { label: 'Online', color: COLORS.onlineText } : recipientAvailability === 'busy' ? { label: 'In a call', color: '#92400E' } : null;
   const invite=()=>runAction('invite',async()=>{if(!current())return;try{const value=await sponsoredInviteService.send(receiverId,'messages');if(!current())return;Alert.alert(value.idempotent?'Invite already pending':'Invite sent',`${value.sponsoredSeconds} sponsored connected seconds. The Consumer must accept the disclosed terms.`);}catch(e){if(current())Alert.alert('Unable to invite',e.message);}});
 
+  // Bond between this member and host, shown under the name for both sides.
+  const bondPair = hostActions || sponsoredAction;
+  useEffect(() => {
+    setBond(null);
+    if (!current() || !focused || !bondPair || !receiverId) return undefined;
+    let alive = true;
+    bondService.get(receiverId).then((value) => { if (alive && current()) setBond(value?.available ? value : null); }).catch(() => {});
+    return () => { alive = false; };
+  }, [focused, bondPair, receiverId, current]);
+  const bondText = bondLabel(bond);
+
   useEffect(() => {
     navigation.setOptions({
       headerTitle: () => (
@@ -177,6 +190,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
           <View style={{ flexShrink: 1 }}>
             <Text numberOfLines={1} style={styles.headerName}>{identityError ? 'Identity unavailable. Retry' : name}</Text>
             {!identityError && headerStatus ? <View style={styles.statusRow}><View style={[styles.statusDot, { backgroundColor: headerStatus.color }]} /><Text style={[styles.headerStatus, { color: headerStatus.color }]}>{headerStatus.label}</Text></View> : null}
+            {!identityError && bondText ? <Text numberOfLines={1} accessibilityLabel={`Bond: ${bond.name}, level ${bond.level}`} style={styles.headerBond}>{bondText}</Text> : null}
           </View>
         </TouchableOpacity>
       ),
@@ -194,7 +208,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
         </TouchableOpacity></View>
       ),
     });
-  }, [navigation, name, receiverId, route.params?.activeCallId, blocked, hostActions, sponsoredAction, recipient, identityError, current, headerStatus?.label]);
+  }, [navigation, name, receiverId, route.params?.activeCallId, blocked, hostActions, sponsoredAction, recipient, identityError, current, headerStatus?.label, bondText]);
 
   useEffect(() => {
     if (!conversationId || !current()) return undefined;
@@ -546,7 +560,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
       { label: 'Report', onPress: () => setReportOpen(true) },
       { label: blocked.blockedByMe ? 'Unblock' : 'Block', destructive: true, onPress: () => toggleBlock() },
     ]} />
-    <GiftTray visible={giftOpen} onClose={()=>setGiftOpen(false)} hostUid={receiverId} source="messages"/>
+    <GiftTray visible={giftOpen} onClose={()=>setGiftOpen(false)} hostUid={receiverId} source="messages" onGiftSent={(_,result)=>{if(result?.bond&&current())setBond({available:true,...result.bond});}}/>
     <ReportUserModal key={receiverId} targetKey={receiverId}
         visible={reportOpen}
         onClose={() =>
@@ -593,6 +607,7 @@ const styles = StyleSheet.create({
   headerAvatarLetter: { color: COLORS.primary, fontWeight: '800', fontSize: 16 },
   headerName: { fontSize: 16, fontWeight: '700', color: COLORS.text },
   headerStatus: { fontSize: 12, fontWeight: '600' },
+  headerBond: { fontSize: 11.5, fontWeight: '700', color: COLORS.primary, marginTop: 1 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   statusDot: { width: 7, height: 7, borderRadius: 4 },
   pass: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 18, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 14, backgroundColor: COLORS.primarySoft },

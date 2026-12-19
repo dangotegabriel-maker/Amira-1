@@ -268,3 +268,8 @@ test('off-platform attempts are delivered but queued for moderator review once',
  await send('c','away',"let's move off the app"); expect(matching('safetyFlags/')).toHaveLength(1);
  expect(matching('/messages/')).toHaveLength(2);
 });
+test('a host reply to a member grows their bond; the member messaging alone does not',async()=>{
+ docs.get('consumerRewards/c').freeMessages=3; await send('c','one'); await send('c','two');
+ expect(docs.get('hostBonds/c__h')).toMatchObject({consumerUid:'c',hostUid:'h',points:0,lastChatSenderUid:'c'});
+ await send('h','three'); expect(docs.get('hostBonds/c__h')).toMatchObject({points:3,lastChatSenderUid:'h'});
+});

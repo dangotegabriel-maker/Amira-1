@@ -2,6 +2,7 @@
 const {isConsumer, accountRole}=require('./accountRole');
 const M = require('./messageEntitlements');
 const C = require('./creditDomain');
+const B = require('./bondDomain');
 const { nonnegativeInteger } = require('./economyDomain');
 const rewardEvidence=require('./rewardEvidence');
 const {offPlatformRisk}=require('./offPlatformDomain');
@@ -83,9 +84,10 @@ const createSocialMessaging = ({ db, FieldValue, HttpsError, now: clock = () => 
       const conversationRef = db.doc(`conversations/${conversationId}`), messageRef = db.doc(`conversations/${conversationId}/messages/${messageId}`);
       const senderConsumer=isConsumer(sender),consumerUid=senderConsumer?uid:receiverId,hostUid=senderConsumer?receiverId:uid;
       const rewardRef = db.doc(`consumerRewards/${consumerUid}`),windowRef = db.doc(`consumerRewards/${consumerUid}/chatWindows/${conversationId}`);
-      const [conversation, existing, rewards, config, window, outgoing, incoming, walletSnap] = await Promise.all([
+      const bondRef = db.doc(`hostBonds/${B.pairId(consumerUid,hostUid)}`);
+      const [conversation, existing, rewards, config, window, outgoing, incoming, walletSnap, bondSnap] = await Promise.all([
         tx.get(conversationRef), tx.get(messageRef), tx.get(rewardRef), tx.get(db.doc('economyConfig/current')),
-        tx.get(windowRef), tx.get(db.doc(`users/${uid}/following/${receiverId}`)), tx.get(db.doc(`users/${receiverId}/following/${uid}`)),tx.get(db.doc(`creditWallets/${consumerUid}`)),
+        tx.get(windowRef), tx.get(db.doc(`users/${uid}/following/${receiverId}`)), tx.get(db.doc(`users/${receiverId}/following/${uid}`)),tx.get(db.doc(`creditWallets/${consumerUid}`)),tx.get(bondRef),
       ]);
       validateConversation(conversation.data(), participants);
       if (existing.exists) {
@@ -129,6 +131,9 @@ const createSocialMessaging = ({ db, FieldValue, HttpsError, now: clock = () => 
         const unlockRef=db.doc(`messageAccess/${conversationId}/unlocks/${window.data().unlockId}`),unlockSnap=await tx.get(unlockRef),unlock=unlockSnap.data();
         if(M.timelyHostReply({unlock,authorUid:uid,type:'text',createdAtMs:serverNowMs}))tx.update(unlockRef,{status:'replied',genuineReplyAt:new Date(serverNowMs),replyMessageId:messageId,updatedAt:now});
       }
+      // A reply to the other person's last message grows their bond (capped daily).
+      const chatBond = B.chatMessage(bondSnap.exists ? bondSnap.data() : null, { consumerUid, hostUid, senderUid: uid, nowMs: serverNowMs });
+      tx.set(bondRef, { ...chatBond.bond, updatedAt: now }, { merge: true });
       const message = { text, senderId: uid, type: 'text', createdAt: now };
       tx.create(messageRef, { ...message, id: messageId, conversationId, receiverId, status: 'sent' });
       // Off-platform attempts are delivered but queued for moderator review.

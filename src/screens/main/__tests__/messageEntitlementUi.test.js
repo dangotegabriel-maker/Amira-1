@@ -21,6 +21,7 @@ jest.mock('../../../context/UserContext',()=>({useUser:()=>({authenticatedSessio
 jest.mock('react-native-safe-area-context',()=>({useSafeAreaInsets:()=>({bottom:24})}));
 jest.mock('../../../services/messagingService',()=>({messagingService:mockMessaging}));
 jest.mock('../../../services/blockService',()=>({blockService:{getRelationship:jest.fn(async()=>({blocked:false})),block:jest.fn(),unblock:jest.fn()}}));
+jest.mock('../../../services/bondService',()=>({bondService:{get:async()=>({available:true,level:2,name:'Friend',points:400})},bondLabel:b=>b?.level>0?`💗 ${b.name} · Bond ${b.level}`:''}));
 jest.mock('../../../services/reportService',()=>({reportService:{}}));
 jest.mock('../../../components/ReportUserModal',()=>()=>null);
 jest.mock('../../../services/conversationPrefsService',()=>({conversationPrefsService:{subscribe:()=>()=>{},update:jest.fn()}}));

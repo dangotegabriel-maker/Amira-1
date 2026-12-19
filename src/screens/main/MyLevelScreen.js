@@ -8,18 +8,23 @@ import {useIsFocused} from '@react-navigation/native';
 import {useUser} from '../../context/UserContext';
 import {isConsumer} from '../../models/userModel';
 import {levelService} from '../../services/levelService';
+import {giftService} from '../../services/giftService';
 import {AmiraLevelBadge} from '../../components/AmiraLevelBadge';
 import {COLORS} from '../../theme/COLORS';
 const {LEVELS}=require('../../../functions/src/levelDomain');
+const {STARTER_GIFTS}=require('../../../shared/giftCatalog');
+// Gifts that unlock exactly at this Level (bond Gifts are listed in chat).
+const giftsAt=(gifts,level)=>gifts.filter(g=>(g.minLevel||0)===level&&!g.minBond);
 const rewardCopy=(reward)=>[reward.freeMessages&&`${reward.freeMessages} Chat Passes`,reward.freeVideoSeconds&&`${reward.freeVideoSeconds}s Free Video Time`,reward.quickMatchCount&&`${reward.quickMatchCount} Quick Matches`].filter(Boolean).join(' + ');
 const MyLevelScreen=({navigation})=>{
  const {user}=useUser(),consumer=isConsumer(user),focused=useIsFocused(),{width}=useWindowDimensions();
  const current=useSessionGuard('',focused);
  const runAction=useActionLock(current);
- const [state,setState]=useState(null),[error,setError]=useState(false),[retry,setRetry]=useState(0),[claiming,setClaiming]=useState(null);
+ const [state,setState]=useState(null),[error,setError]=useState(false),[retry,setRetry]=useState(0),[claiming,setClaiming]=useState(null),[gifts,setGifts]=useState(STARTER_GIFTS);
  useEffect(()=>{setClaiming(null);},[current]);
  const strip=useRef(null),pageWidth=Math.max(250,width-36);
  useEffect(()=>{if(!consumer||!focused)return undefined;let active=true;setState(null);setError(false);levelService.getOwn().then(value=>{if(active&&current())setState(value);}).catch(()=>{if(active&&current())setError(true);});return()=>{active=false;};},[consumer,user?.uid,focused,retry,current]);
+ useEffect(()=>{if(!consumer||!focused)return undefined;let active=true;giftService.catalog().then(value=>{if(active&&current()&&value?.available&&value.gifts?.length)setGifts(value.gifts);}).catch(()=>{});return()=>{active=false;};},[consumer,focused,current]);
  useEffect(()=>{if(state)strip.current?.scrollTo({x:state.level*pageWidth,animated:false});},[state?.level,pageWidth]);
  if(!consumer)return null;
  const claim=(level)=>runAction('claim',async()=>{
@@ -35,13 +40,14 @@ const MyLevelScreen=({navigation})=>{
  });
 
  return <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-  <FadeIn style={styles.hero}><Gradient colors={['#2B1720','#1A181D']} radius={16} style={StyleSheet.absoluteFill}/><Text style={styles.title}>My Level</Text>{state?<><AmiraLevelBadge level={state.level}/><Text style={styles.big}>Level {state.level}</Text></>:null}<Text style={styles.heroText}>Your Amira Level grows with qualifying Credit purchases.</Text></FadeIn>
+  <FadeIn style={styles.hero}><Gradient colors={['#2B1720','#1A181D']} radius={16} style={StyleSheet.absoluteFill}/><Text style={styles.title}>My Level</Text>{state?<><AmiraLevelBadge level={state.level}/><Text style={styles.big}>Level {state.level}</Text>{state.nextLevel?<><View style={styles.bar}><View style={[styles.barFill,{width:`${state.nextAt?Math.min(100,Math.round(100*(state.qualifyingCredits||0)/state.nextAt)):0}%`}]}/></View><Text style={styles.heroText}>{`${(state.creditsToNext||0).toLocaleString()} Credits to Level ${state.nextLevel}`}</Text></>:state.nextLevel===null?<Text style={styles.heroText}>You reached the top Level.</Text>:null}</>:null}<Text style={styles.heroText}>Your Amira Level grows with qualifying Credit purchases.</Text></FadeIn>
   {error?<View style={styles.card}><Text style={styles.body}>Unable to load your Amira Level.</Text><Pressy onPress={()=>setRetry(value=>value+1)}><Text style={styles.link}>Try again</Text></Pressy></View>:!state?<ActivityIndicator accessibilityLabel="Loading Amira Level" color={COLORS.primary}/>:<>
    <Text style={styles.sec}>YOUR AMIRA LEVEL</Text>
    <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} ref={strip} onContentSizeChange={()=>strip.current?.scrollTo({x:state.level*pageWidth,animated:false})} accessibilityLabel="Amira Levels 0 to 10" contentOffset={{x:state.level*pageWidth,y:0}}>
     {LEVELS.map(level=><View key={level} style={[styles.card,{width:pageWidth},level===state.level&&styles.current]} testID={`level-page-${level}`}>
       <AmiraLevelBadge level={level} large/><Text style={styles.heading}>{level===state.level?'Your current Level':level>state.level?'Locked':'Unlocked'}</Text>
       <Text style={styles.body}>{level===state.level?'This is your current place in Amira.':'Explore the Levels ahead.'}</Text>
+      {level===0?<><Text style={styles.heading}>Gifts open to everyone</Text><Text style={styles.body}>{`${giftsAt(gifts,0).length} Gifts, from ${giftsAt(gifts,0)[0]?.name||'Rose'} up to ${giftsAt(gifts,0).at(-1)?.name||'High Heels'}`}</Text></>:giftsAt(gifts,level).length?<><Text style={styles.heading}>Gifts unlocked</Text><Text style={styles.body}>{giftsAt(gifts,level).map(g=>`${g.asset?.key||''} ${g.name}`.trim()).join('   ')}</Text></>:null}
       <Text style={styles.heading}>Benefits</Text>
       {state.milestones.filter(item=>item.level===level).length?state.milestones.filter(item=>item.level===level).map(item=><View key={item.level}><Text style={styles.body}>{rewardCopy(item.reward)}</Text>{item.claimed?<Text style={styles.body}>Milestone claimed</Text>:item.eligible&&<Button title="Claim milestone" disabled={claiming!==null} loading={claiming===item.level} onPress={()=>claim(item.level)} style={{marginTop:10}}/>}</View>):<Text style={styles.body}>Level benefits and milestone rewards are being prepared.</Text>}
     </View>)}
@@ -52,5 +58,5 @@ const MyLevelScreen=({navigation})=>{
   </>}
  </ScrollView>;
 };
-const styles=StyleSheet.create({container:{flex:1,backgroundColor:COLORS.background},content:{paddingHorizontal:18,paddingTop:8,paddingBottom:40},hero:{alignItems:'center',padding:22,borderRadius:16,overflow:'hidden',borderWidth:1,borderColor:COLORS.border},title:{fontSize:13,fontWeight:'700',color:COLORS.textSecondary,marginBottom:8},big:{fontSize:36,fontWeight:'800',color:COLORS.text,marginTop:8},heroText:{color:COLORS.textSecondary,fontSize:13,textAlign:'center',marginTop:4},sec:{fontSize:11.5,fontWeight:'800',color:COLORS.textSecondary,letterSpacing:0.8,marginTop:22},heading:{fontSize:16,fontWeight:'800',color:COLORS.text,marginTop:12},body:{color:COLORS.textSecondary,lineHeight:20,marginTop:8,fontSize:13.5},card:{backgroundColor:COLORS.surface,borderRadius:16,padding:18,marginVertical:12,borderWidth:2,borderColor:'transparent',alignItems:'flex-start'},current:{borderColor:COLORS.primary},link:{color:COLORS.primary,fontWeight:'800',marginTop:8}});
+const styles=StyleSheet.create({container:{flex:1,backgroundColor:COLORS.background},content:{paddingHorizontal:18,paddingTop:8,paddingBottom:40},hero:{alignItems:'center',padding:22,borderRadius:16,overflow:'hidden',borderWidth:1,borderColor:COLORS.border},title:{fontSize:13,fontWeight:'700',color:COLORS.textSecondary,marginBottom:8},big:{fontSize:36,fontWeight:'800',color:COLORS.text,marginTop:8},heroText:{color:COLORS.textSecondary,fontSize:13,textAlign:'center',marginTop:4},sec:{fontSize:11.5,fontWeight:'800',color:COLORS.textSecondary,letterSpacing:0.8,marginTop:22},heading:{fontSize:16,fontWeight:'800',color:COLORS.text,marginTop:12},body:{color:COLORS.textSecondary,lineHeight:20,marginTop:8,fontSize:13.5},card:{backgroundColor:COLORS.surface,borderRadius:16,padding:18,marginVertical:12,borderWidth:2,borderColor:'transparent',alignItems:'flex-start'},current:{borderColor:COLORS.primary},link:{color:COLORS.primary,fontWeight:'800',marginTop:8},bar:{alignSelf:'stretch',height:8,borderRadius:4,backgroundColor:COLORS.border,overflow:'hidden',marginTop:12},barFill:{height:'100%',backgroundColor:COLORS.secondary,borderRadius:4}});
 export default MyLevelScreen;

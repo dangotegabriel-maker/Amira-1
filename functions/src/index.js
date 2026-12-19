@@ -279,3 +279,11 @@ exports.grantFlashSaleBonus=onDocumentCreated({region,document:'creditWallets/{u
   const atMs=typeof entry.createdAt?.toMillis==='function'?entry.createdAt.toMillis():Date.now();
   try{await offers.onRechargeFlash(event.params.uid,entry.credits,atMs);}catch(error){console.error('flash sale bonus failed',event.params.uid,error.message);}
 });
+
+// Bond: how close a member is with a host. Gifts add points in sendGift; paid
+// Video Call charges add them here.
+const bondService=require('./bondService').createBondService({db,FieldValue,HttpsError});
+exports.getHostBond=onCall(callable,(request)=>bondService.get(requireAuth(request),request.data||{}));
+exports.bondFromCallCharge=onDocumentCreated({region,document:'creditTransactions/{chargeId}',retry:true},async(event)=>{
+  await bondService.applyCallCharge(event.params.chargeId,event.data?.data());
+});
