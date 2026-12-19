@@ -5,7 +5,7 @@ import { BigTitle, Button, FadeIn, Field, Lead, Screen } from '../../components/
 import { Lock, Mail, Sparkles, UserPlus } from 'lucide-react-native';
 import { authService } from '../../services/firebaseService';
 import { COLORS } from '../../theme/COLORS';
-import { useGoogleIdToken } from '../../hooks/useGoogleIdToken';
+import { googleSignInError, useGoogleIdToken } from '../../hooks/useGoogleIdToken';
 import TermsConsent from '../../components/TermsConsent';
 
 const GoogleMark = ({ color, size }) => <Text style={{ color, fontSize: size, fontWeight: '900' }}>G</Text>;
@@ -72,13 +72,13 @@ const LoginScreen = ({ navigation }) => {
     const owner=actionOwner.current;
     if(!owner.mounted || owner.kind)return;
     if(!requireAgreement())return;
-    if (!google.configured) {
-      Alert.alert('Google sign-in is being set up', 'For now, use Quick login or log in with your email.');
+    if (!google.available) {
+      Alert.alert('Google sign-in is in the installed app', 'Google sign-in works in the installed Amira app, not in Expo Go. For now, use Quick login or your email.');
       return;
     }
     owner.kind='google';setLoading('google');
     try { const idToken=await google.getIdToken(); if(idToken) await authService.loginWithGoogleToken(idToken); }
-    catch(error){ if(owner.mounted)Alert.alert('Google login failed',error.message||'Please try again.'); }
+    catch(error){ if(owner.mounted)Alert.alert('Google login failed',googleSignInError(error)); }
     finally { owner.kind=null; if(owner.mounted)setLoading(''); }
   };
 
@@ -95,7 +95,7 @@ const LoginScreen = ({ navigation }) => {
         <FadeIn index={1}>
           <TermsConsent checked={agreed} onChange={(value) => { setAgreed(value); if (value) setNeedsAgreement(false); }} navigation={navigation} highlight={needsAgreement} />
           <View style={{ height: 12 }} />
-          <Button icon={GoogleMark} title="Continue with Google" onPress={googleLogin} disabled={busy || (google.configured && !google.ready)} loading={loading === 'google'} />
+          <Button icon={GoogleMark} title="Continue with Google" onPress={googleLogin} disabled={busy} loading={loading === 'google'} />
           <View style={{ height: 10 }} />
           <Button variant="ghost" icon={Sparkles} title="Quick login" accessibilityLabel="Quick login" onPress={quickLogin} disabled={busy && loading !== 'quick'} loading={loading === 'quick'} />
           <Text style={styles.legal}>No email needed. You can save a login later, and you stay signed in on this phone.</Text>

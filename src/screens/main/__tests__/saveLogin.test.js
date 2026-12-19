@@ -6,7 +6,7 @@ const mockSave = jest.fn(), mockSaveGoogle = jest.fn(), mockTerminate = jest.fn(
 jest.mock('lucide-react-native', () => new Proxy({}, { get: (_t, key) => key === '__esModule' ? false : () => null }));
 jest.mock('../../../context/UserContext', () => ({ useUser: () => ({ terminateSession: mockTerminate }) }));
 jest.mock('../../../services/firebaseService', () => ({ authService: { saveGuestLogin: (...a) => mockSave(...a), saveGuestWithGoogle: (...a) => mockSaveGoogle(...a) } }));
-jest.mock('../../../hooks/useGoogleIdToken', () => ({ useGoogleIdToken: () => ({ configured: true, ready: true, getIdToken: () => mockToken() }) }));
+jest.mock('../../../hooks/useGoogleIdToken', () => ({ useGoogleIdToken: () => ({ configured: true, available: true, ready: true, getIdToken: () => mockToken() }) }));
 const SaveLogin = require('../SaveLoginScreen').default;
 
 beforeEach(() => { jest.clearAllMocks(); jest.spyOn(Alert, 'alert').mockImplementation(() => {}); });

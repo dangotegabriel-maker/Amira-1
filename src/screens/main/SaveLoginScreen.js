@@ -53,7 +53,7 @@ const SaveLoginScreen = ({ navigation, route }) => {
 
   const saveEmail = () => run('email', async () => { await authService.saveGuestLogin(email, password); return true; });
   const saveGoogle = () => run('google', async () => {
-    if (!google.configured) { Alert.alert('Google sign-in is being set up', 'Save an email and password for now.'); return false; }
+    if (!google.available) { Alert.alert('Google sign-in is in the installed app', 'Google works in the installed Amira app, not in Expo Go. Save an email and password for now.'); return false; }
     const token = await google.getIdToken();
     if (!token) return false;
     await authService.saveGuestWithGoogle(token);
