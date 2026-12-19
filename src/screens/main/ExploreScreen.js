@@ -32,7 +32,7 @@ const ExploreScreen = ({ navigation }) => {
   // Quick region chips: the countries Hosts are in right now, busiest first.
   const regions=useMemo(()=>{const counts=new Map();hosts.forEach(host=>{if(host.countryCode)counts.set(host.countryCode,(counts.get(host.countryCode)||0)+1);});
     return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,8).map(([code])=>getCountryByCode(code)).filter(Boolean);},[hosts]);
-  const pickRegion=(country)=>setFilters({...filters,country:country||null});
+  const pickRegion=(country)=>setFilters({...filters,country:country||null,region:''});
   const storyHosts=visibleHosts.filter((host)=>host.hasActiveStory&&host.stories?.length);
   const openProfile=(host)=>navigation.navigate('UserProfile',{userId:host.uid});
   const openStory=(host)=>navigation.navigate('StoryViewer',{stories:host.stories,userName:host.username,userId:host.uid,avatar:host.profilePic});
@@ -46,7 +46,7 @@ const ExploreScreen = ({ navigation }) => {
     <Pressy accessibilityLabel="Quick Match, meet someone now" onPress={()=>navigation.navigate('Match')}><Gradient colors={[COLORS.primary,'#B0245A']} radius={16} style={styles.qm}>
       <Sparkles color="#FFFFFF" size={22}/><View style={{flex:1}}><Text style={styles.qmTitle}>Quick Match</Text><Text style={styles.qmSub}>Meet someone in seconds</Text></View><View style={styles.qmBtn}><Text style={styles.qmBtnText}>Start</Text></View>
     </Gradient></Pressy>
-    {regions.length>1&&<ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.regions} contentContainerStyle={styles.regionRow}>{[null,...regions].map(country=>{const selected=country?filters.country?.cca2===country.cca2:!filters.country;return <Pill key={country?.cca2||'all'} active={selected} accessibilityLabel={country?`Show Hosts in ${country.name}`:'Show Hosts in all regions'} onPress={()=>pickRegion(country)} label={country?`${country.flag} ${country.name}`:'🌍 All'}/>;})}</ScrollView>}
+    {regions.length>1&&<ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.regions} contentContainerStyle={styles.regionRow}>{[null,...regions].map(country=>{const selected=country?filters.country?.cca2===country.cca2:!filters.country&&!filters.region;return <Pill key={country?.cca2||'all'} active={selected} accessibilityLabel={country?`Show Hosts in ${country.name}`:'Show Hosts in all regions'} onPress={()=>pickRegion(country)} label={country?`${country.flag} ${country.name}`:'🌍 All'}/>;})}</ScrollView>}
     {storyHosts.length?<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stories}>{storyHosts.map((host)=><Pressy key={host.uid} accessibilityLabel={`Watch ${host.username} story`} style={styles.story} onPress={()=>openStory(host)}><View style={styles.storyRing}><Image source={{uri:host.storyThumbnail||host.profilePic}} style={styles.storyImage}/></View><Text style={styles.storyName} numberOfLines={1}>{host.username}</Text></Pressy>)}</ScrollView>:null}
     <SponsoredCallInviteBanner navigation={navigation}/>
   </View>;
