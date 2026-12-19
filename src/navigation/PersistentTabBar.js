@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Activity, Home, MessageCircle, Search, User } from 'lucide-react-native';
@@ -9,6 +9,7 @@ import { useUser } from '../context/UserContext';
 import { isApprovedHost } from '../models/userModel';
 import { unreadBadge } from '../utils/messageActivity';
 import { COLORS } from '../theme/COLORS';
+import { recordWindowBottom } from '../utils/windowMetrics';
 
 // The bottom tab bar, repeated under stack screens (a chat, Quick Match,
 // settings pages) so people can always jump between tabs. It matches the
@@ -61,7 +62,11 @@ export const withPersistentTabBar = ({ children, route, navigation }) => <TabBar
 
 const TabBarLayout = ({ children, route, navigation }) => {
   const insets = useInsets();
-  return <View style={styles.fill}>
+  const frame = useRef(null);
+  // Remember where the window ends while the keyboard is closed; the chat
+  // uses it to place the message box exactly on top of the keyboard.
+  const record = () => { if (Keyboard.isVisible?.()) return; frame.current?.measureInWindow?.((_x, y, _w, h) => recordWindowBottom(y + h, insets.bottom)); };
+  return <View ref={frame} collapsable={false} onLayout={record} style={styles.fill}>
     {/* The bar already clears the system navigation, so screens above it get no bottom inset. */}
     <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
       <View style={styles.fill}>{children}</View>
