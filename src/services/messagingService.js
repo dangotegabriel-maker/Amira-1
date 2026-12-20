@@ -143,12 +143,13 @@ export const messagingService = {
 
   createMessageId: () => doc(collection(db, 'messageRequests')).id,
 
-  sendText: async (receiverId, text, conversationAlreadyExists = false, messageId) => {
+  sendText: async (receiverId, text, conversationAlreadyExists = false, messageId, replyToId) => {
     if (!auth.currentUser?.uid) throw new Error('Sign in required.');
     const { invokeSocial } = require('./socialBackend');
     const result = await invokeSocial('sendTextMessage', {
       receiverId, text, type: 'text',
       messageId: messageId || messagingService.createMessageId(),
+      ...(replyToId ? { replyToId } : {}),
     });
     return result.conversationId;
   },

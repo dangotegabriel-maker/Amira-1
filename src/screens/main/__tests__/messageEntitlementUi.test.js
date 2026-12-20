@@ -14,7 +14,11 @@ jest.mock('@react-navigation/native',()=>({useIsFocused:()=>mockFocused}));
 jest.mock('../../../context/MessageActivityContext',()=>({useMessageActivity:()=>({setActiveConversation:()=>{}})}));
 jest.mock('../../../services/chatPassService',()=>({CHAT_PASS_COPY:'1 Chat Pass unlocks a conversation for 24 hours.',chatAccessLabel:()=>'',chatPassService:{getAccess:async()=>({balance:3})}}));
 jest.mock('../../../services/publicIdentityService',()=>({publicIdentityService:{message:async()=>({uid:'h',username:'Ken',role:mockTargetRole==='host'?'host':'consumer',hostStatus:{isApproved:mockTargetRole==='host'}})}}));
-jest.mock('../../../services/followService',()=>({followService:{subscribeRelationship:()=>()=>{}}}));
+let mockRelation=null;
+const mockFollow=jest.fn(async()=>true);
+jest.mock('../../../services/followService',()=>({followService:{subscribeRelationship:(id,cb)=>{if(mockRelation)cb(mockRelation);return()=>{};},follow:(...args)=>mockFollow(...args)}}));
+const mockChatLanguage={set:jest.fn(async()=>({ok:true})),catchUp:jest.fn(async()=>({translated:0}))};
+jest.mock('../../../services/chatLanguageService',()=>({chatLanguageService:mockChatLanguage}));
 jest.mock('../../../services/callNavigationService',()=>({startVideoCall:jest.fn()}));
 jest.mock('../../../services/sponsoredInviteService',()=>({sponsoredInviteService:{send:jest.fn()}}));
 jest.mock('../../../context/UserContext',()=>({useUser:()=>({authenticatedSession:mockAuthenticatedSession,user:{uid:'c',role:mockRole,hostStatus:{isApproved:mockRole==='host'}}})}));
@@ -30,7 +34,7 @@ jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModul
 const Chat=require('../ChatDetailScreen').default;
 const navigation={setOptions:jest.fn(),navigate:jest.fn()};
 const open=async()=>{const screen=render(<Chat route={{params:{userId:'h',name:'Ken'}}} navigation={navigation}/>);await act(async()=>{});return screen;};
-beforeEach(()=>{mockKeyboardVisible=false;mockFocused=true;mockNewSession();mockRole='consumer';mockTargetRole='host';AppState.currentState='active';jest.clearAllMocks();mockMessages=[];mockConversation=null;jest.spyOn(Alert,'alert').mockImplementation(()=>{});});
+beforeEach(()=>{mockRelation=null;mockKeyboardVisible=false;mockFocused=true;mockNewSession();mockRole='consumer';mockTargetRole='host';AppState.currentState='active';jest.clearAllMocks();mockMessages=[];mockConversation=null;jest.spyOn(Alert,'alert').mockImplementation(()=>{});});
 afterEach(()=>jest.restoreAllMocks());
 
 test('temporary blur keeps draft but invalidates old callbacks; recipient change clears draft',async()=>{
@@ -83,7 +87,7 @@ test('friendship event is distinguished, reading marks chat read, ordinary recei
  mockMessages=[{id:'system',type:'friendship_created',senderId:null,text:'You are now friends'},
  {id:'text',type:'text',senderId:'c',text:'Hello',createdAt:new Date(1000)}];
  mockConversation={lastReadAt:{h:new Date(2000)}};
- const screen=await open();expect(screen.getByText('You and Ken are now friends 🎉')).toBeTruthy();
+ const screen=await open();expect(screen.getByText('You have become friends')).toBeTruthy();
  expect(mockMessaging.markRead).toHaveBeenCalledWith('c__h');expect(screen.getByText(/\u2713\u2713/)).toBeTruthy();
  expect(mockMessaging.sendText).not.toHaveBeenCalled();screen.unmount();
 });
@@ -232,13 +236,57 @@ test('sender is asked before an off-app message goes out and can edit or send an
  expect(mockMessaging.sendText.mock.calls[0][1]).toBe("let's move off the app");
  screen.unmount();
 });
-test('incoming translated message shows the translation with a way back to the original',async()=>{
+test('translation shows under the original; the header icon turns it off and on',async()=>{
  mockMessaging.subscribeMessages.mockImplementation((id,cb)=>{cb(mockMessages);return()=>{};});
- mockMessages=[{id:'t1',senderId:'h',text:'Bonjour',translation:{lang:'en',from:'fr',text:'Hello'}}];
+ mockMessages=[{id:'t1',type:'text',senderId:'h',text:'Bonjour',translation:{lang:'en',from:'fr',text:'Hello'}}];
  const screen=await open();
- expect(screen.getByText('Hello')).toBeTruthy();
- expect(screen.getByText('Translated from French · Show original')).toBeTruthy();
- fireEvent.press(screen.getByLabelText('Show original message'));
- expect(screen.getByText('Bonjour')).toBeTruthy();
+ expect(screen.getByText('Bonjour')).toBeTruthy();expect(screen.getByText('Hello')).toBeTruthy();
+ let header=render(navigation.setOptions.mock.calls.at(-1)[0].headerRight());
+ await act(async()=>fireEvent.press(header.getByLabelText('Turn auto-translate off')));header.unmount();
+ expect(mockChatLanguage.set).toHaveBeenCalledWith({autoTranslate:false});
+ expect(screen.queryByText('Hello')).toBeNull();expect(screen.getByText('Bonjour')).toBeTruthy();
+ header=render(navigation.setOptions.mock.calls.at(-1)[0].headerRight());
+ expect(header.getByLabelText('Turn auto-translate on')).toBeTruthy();header.unmount();
+ screen.unmount();
+});
+test('turning translation on asks the server to fill in recent untranslated messages once',async()=>{
+ mockMessaging.subscribeMessages.mockImplementation((id,cb)=>{cb(mockMessages);return()=>{};});
+ mockMessages=[{id:'a',type:'text',senderId:'h',text:'Bonjour'},{id:'b',type:'text',senderId:'c',text:'Hi'},{id:'d',type:'text',senderId:'h',text:'Ça va',translation:{lang:'en',text:'How are you'}}];
+ const screen=await open();
+ expect(mockChatLanguage.catchUp).toHaveBeenCalledTimes(1);expect(mockChatLanguage.catchUp).toHaveBeenCalledWith('c__h',['a']);
+ screen.unmount();
+});
+test('only the first friends moment shows, and the top card follows the relationship',async()=>{
+ mockMessages=[{id:'f1',type:'friendship_created',senderId:null},{id:'m',type:'text',senderId:'h',text:'Hi'},{id:'f2',type:'friendship_created',senderId:null}];
+ mockRelation={following:true,followedBy:true,blocked:false,valid:true};
+ let screen=await open();
+ expect(screen.getAllByText('You have become friends')).toHaveLength(1);
+ expect(screen.getByLabelText('Relationship: Friends')).toBeTruthy();screen.unmount();
+ mockRelation={following:true,followedBy:false,blocked:false,valid:true};
+ screen=await open();expect(screen.getByLabelText('Relationship: Following')).toBeTruthy();screen.unmount();
+ mockRelation={following:false,followedBy:true,blocked:false,valid:true};
+ screen=await open();await act(async()=>fireEvent.press(screen.getByLabelText('Follow back')));
+ expect(mockFollow).toHaveBeenCalledWith('h',expect.any(Function));screen.unmount();
+});
+test('long press starts a reply that is sent with the message and then cleared',async()=>{
+ mockMessaging.subscribeMessages.mockImplementation((id,cb)=>{cb(mockMessages);return()=>{};});
+ mockMessages=[{id:'orig',type:'text',senderId:'h',text:'How is your day?'}];
+ mockMessaging.sendText.mockResolvedValueOnce('c__h');
+ const screen=await open();
+ fireEvent(screen.getByText('How is your day?'),'longPress');
+ expect(screen.getByText('Replying to Ken')).toBeTruthy();
+ fireEvent.changeText(screen.getByPlaceholderText('Type a message...'),'Great');
+ await act(async()=>fireEvent.press(screen.getByLabelText('Send message')));
+ expect(mockMessaging.sendText).toHaveBeenCalledWith('h','Great',true,'stable-id','orig');
+ expect(screen.queryByText('Replying to Ken')).toBeNull();
+ screen.unmount();
+});
+test('a reply shows its quote and the cancel button drops a pending reply',async()=>{
+ mockMessaging.subscribeMessages.mockImplementation((id,cb)=>{cb(mockMessages);return()=>{};});
+ mockMessages=[{id:'orig',type:'text',senderId:'h',text:'Original'},{id:'r',type:'text',senderId:'c',text:'Answer',replyTo:{id:'orig',senderId:'h',type:'text',text:'Original'}}];
+ const screen=await open();
+ expect(screen.getByLabelText('Replying to Ken: Original')).toBeTruthy();
+ fireEvent(screen.getByText(/Answer/),'longPress');expect(screen.getByText('Replying to You')).toBeTruthy();
+ fireEvent.press(screen.getByLabelText('Cancel reply'));expect(screen.queryByText('Replying to You')).toBeNull();
  screen.unmount();
 });

@@ -5,4 +5,6 @@ export const chatLanguageService = Object.freeze({
     ...(language !== undefined ? { language } : {}),
     ...(autoTranslate !== undefined ? { autoTranslate } : {}),
   }),
+  // Server fills in translations for recent messages that arrived while off.
+  catchUp: (conversationId, messageIds) => invokeSocial('translateChatMessages', { conversationId, messageIds }),
 });
