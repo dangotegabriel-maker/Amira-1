@@ -108,6 +108,7 @@ const LoginScreen = ({ navigation }) => {
           </Svg>
           <Text accessibilityRole="header" style={styles.headline}>Real people.{'\n'}Face to face.</Text>
           <Text style={styles.tagline}>Video chat with real, verified people.</Text>
+          <Text style={styles.illustrative}>Photos shown are illustrative.</Text>
         </FadeIn>
         <FadeIn index={1} style={{ marginTop: 18 }}>
           <TermsConsent checked={agreed} onChange={(value) => { setAgreed(value); if (value) setNeedsAgreement(false); }} navigation={navigation} highlight={needsAgreement} />
@@ -134,6 +135,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 22, justifyContent: 'flex-end' },
   headline: { fontSize: 30, fontWeight: '800', color: COLORS.text, letterSpacing: -0.6, lineHeight: 35, marginTop: 6 },
   tagline: { fontSize: 14, color: COLORS.textSecondary, marginTop: 8 },
+  illustrative: { fontSize: 11, color: 'rgba(152,145,156,0.75)', marginTop: 4 },
   googleText: { color: '#16131A' },
   glass: { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.16)' },
   savedLinkAccent: { color: '#FF8FAB', fontWeight: '700', textDecorationLine: 'none' },
