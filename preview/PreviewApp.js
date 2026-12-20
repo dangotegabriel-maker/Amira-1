@@ -137,6 +137,11 @@ const SCREENS = [
   ['HostVisitors', HostVisitorsScreen, { options: { headerShown: true, title: 'Profile visitors' } }],
 ];
 
+import GiftTray from '../src/components/GiftTray';
+import { View } from 'react-native';
+const GiftTrayPreview = () => <View style={{ flex: 1, backgroundColor: '#0B0A0D' }}><GiftTray visible hostUid="preview-host" onClose={() => {}} /></View>;
+SCREENS.push(['GiftTrayPreview', GiftTrayPreview]);
+
 export default function PreviewApp() {
   const fonts = useAppFonts();
   if (!fonts) return null;

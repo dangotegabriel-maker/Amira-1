@@ -15,7 +15,7 @@ export const HOSTS = [
   uid, username, countryCode, role: 'host', age: 22 + index,
   profilePic: photo(image),
   hostStatus: { isApproved: true, availability },
-  hostProfile: { bio: 'Love good music and long talks. Ask me about Accra food spots.', interests: ['Music', 'Food', 'Travel', 'Movies'], videoRateCredits: 25 + index * 5, gallery: [photo(image), photo('photo-1512316609839-ce289d3eba0a'), photo('photo-1529139574466-a303027c1d8b'), photo('photo-1508214751196-bcfd4ca60f91')], introVideoUrl: '', languages: ['English', 'Twi'] },
+  hostProfile: { bio: 'Love good music and long talks. Ask me about Accra food spots.', interests: ['Music', 'Food', 'Travel', 'Movies'], videoRateCredits: 2500 + index * 500, gallery: [photo(image), photo('photo-1512316609839-ce289d3eba0a'), photo('photo-1529139574466-a303027c1d8b'), photo('photo-1508214751196-bcfd4ca60f91')], introVideoUrl: '', languages: ['English', 'Twi'] },
   hasActiveStory: story, stories: story ? [{ id: `${uid}-s`, type: 'image', uri: photo(image), visibility: 'public', expiresAtMs: now + 3600000 }] : [], storyThumbnail: story ? photo(image) : '',
   moments: [{ id: `${uid}-m1`, type: 'image', uri: photo('photo-1534751516642-a1af1ef26a56'), visibility: 'public' }, { id: `${uid}-m2`, type: 'image', uri: photo('photo-1508214751196-bcfd4ca60f91'), visibility: 'public' }, { id: `${uid}-m3`, type: 'image', uri: photo('photo-1512316609839-ce289d3eba0a'), visibility: 'public' }],
   amiraId: `AMR-10${index}482`,

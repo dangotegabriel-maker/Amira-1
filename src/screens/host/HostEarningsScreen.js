@@ -45,7 +45,7 @@ const HostEarningsScreen = () => {
 
   const open = payouts.find((item) => item.status === 'requested');
   const amount = Number.parseInt(credits, 10);
-  const cash = terms && Number.isSafeInteger(amount) && amount > 0 ? formatPrice(amount * terms.pesewasPerCredit, terms.currency) : null;
+  const cash = terms && Number.isSafeInteger(amount) && amount > 0 ? formatPrice(Math.floor(amount / terms.creditsPerPesewa), terms.currency) : null;
   const submit = () => runAction('request', async () => {
     setBusy(true);
     try {
@@ -72,7 +72,7 @@ const HostEarningsScreen = () => {
         {error ? <><Text style={styles.noteLight}>Unable to load earnings.</Text><Pressy onPress={() => setRetry((value) => value + 1)}><Text style={styles.retry}>Try again</Text></Pressy></>
           : earnings ? <Text style={styles.value}>{earnings.pendingCreditsEquivalent.toLocaleString()} credit equivalent</Text>
             : <ActivityIndicator accessibilityLabel="Loading earnings" color="#FFFFFF" /> }
-        {terms && earnings ? <Text style={styles.noteLight}>About {formatPrice(Math.floor(earnings.pendingCreditsEquivalent) * terms.pesewasPerCredit, terms.currency)} at the current cash-out rate.</Text> : null}
+        {terms && earnings ? <Text style={styles.noteLight}>About {formatPrice(Math.floor(earnings.pendingCreditsEquivalent / terms.creditsPerPesewa), terms.currency)} at the current cash-out rate.</Text> : null}
       </FadeIn>
       {terms ? open ? <FadeIn index={1}><Card style={{ marginTop: 14 }}>
         <Text style={styles.section}>CASH-OUT IN PROGRESS</Text>

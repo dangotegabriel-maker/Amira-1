@@ -44,9 +44,9 @@ test('failed milestone claim releases its lock and can retry without invented su
 });
 
 test('progress to the next Level and the gifts each Level unlocks are shown',async()=>{
- mockService.getOwn.mockResolvedValue({level:3,thresholdsConfigured:true,milestones:[],qualifyingCredits:1120,nextLevel:4,nextAt:1500,creditsToNext:380});
+ mockService.getOwn.mockResolvedValue({level:3,thresholdsConfigured:true,milestones:[],qualifyingCredits:112000,nextLevel:4,nextAt:150000,creditsToNext:38000});
  const screen=render(<Screen navigation={{}}/>);await flush();
- expect(screen.getByText('380 Credits to Level 4')).toBeTruthy();
+ expect(screen.getByText('38,000 Credits to Level 4')).toBeTruthy();
  expect(screen.getByText('Gifts open to everyone')).toBeTruthy();
- expect(screen.getByText(/👜 Handbag/)).toBeTruthy();
+ expect(screen.getByText(/🛥️ Yacht/)).toBeTruthy();
 });

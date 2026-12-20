@@ -9,7 +9,7 @@
 // is checked on the server, so the app's countdown can never extend it.
 const { isConsumer } = require('./accountRole');
 
-const FIRST_RECHARGE_POLICY = Object.freeze({ bonusPercent: 30, maxBonusCredits: 300 }); // placeholders
+const FIRST_RECHARGE_POLICY = Object.freeze({ bonusPercent: 30, maxBonusCredits: 30000 }); // placeholders
 
 const bonusFor = (credits, policy = FIRST_RECHARGE_POLICY) =>
   Math.max(0, Math.min(policy.maxBonusCredits, Math.floor((Number(credits) || 0) * policy.bonusPercent / 100)));
