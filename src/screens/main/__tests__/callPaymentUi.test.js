@@ -35,6 +35,7 @@ jest.mock('../../../services/firebaseService', () => ({ dbService: {} }));
 jest.mock('../../../services/hapticService', () => ({ hapticService: { lightImpact: jest.fn() } }));
 jest.mock('../../../components/RtcVideoView', () => ({ LocalRtcVideoView: () => null, RemoteRtcVideoView: () => null }));
 jest.mock('../../../components/GiftTray',()=>({visible,hostUid,source,callId,onGiftSent})=>{if(!visible)return null;const React=require('react'),{Text,TouchableOpacity}=require('react-native');return <TouchableOpacity accessibilityLabel="Authoritative Gift Tray" onPress={()=>onGiftSent({giftId:'fixture',name:'Fixture Gift',asset:{kind:'emoji',key:'🎁'}},{transactionId:'t'})}><Text>{`${hostUid}:${source}:${callId}`}</Text></TouchableOpacity>;});
+jest.mock('../../../components/CallChatOverlay',()=>({visible,peerUid})=>{if(!visible)return null;const React=require('react'),{Text}=require('react-native');return <Text>{`call-chat:${peerUid}`}</Text>;});
 jest.mock('expo-image', () => ({ Image: () => null }));
 jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
 
@@ -127,7 +128,7 @@ test('connected Consumer opens the unified authoritative tray without remounting
  fireEvent.press(screen.getByLabelText('Authoritative Gift Tray'));expect(screen.getByText('Fixture Gift sent')).toBeTruthy();await act(async()=>jest.advanceTimersByTime(2500));expect(screen.queryByText('Fixture Gift sent')).toBeNull();expect(mockCalls.settleIncrement).not.toHaveBeenCalled();screen.unmount();
 });
 
-test('Gift control is absent while reconnecting and call Chat uses the existing conversation route',async()=>{const call={...pendingCall(),status:'reconnecting'},screen=await open(call);expect(screen.queryByLabelText('Send Gift')).toBeNull();expect(screen.getByLabelText('Open Call Chat')).toBeDisabled();await act(async()=>mockListener({...call,status:'connected'}));fireEvent.press(screen.getByLabelText('Open Call Chat'));expect(navigation.navigate).toHaveBeenCalledWith('ChatDetail',{userId:'host',name:'Host',activeCallId:'call-1'},{pop:true});screen.unmount();});
+test('Gift control is absent while reconnecting and call chat floats over the video and can be hidden',async()=>{const call={...pendingCall(),status:'reconnecting'},screen=await open(call);expect(screen.queryByLabelText('Send Gift')).toBeNull();expect(screen.getByLabelText('Hide Call Chat')).toBeDisabled();await act(async()=>mockListener({...call,status:'connected'}));expect(screen.getByText('call-chat:host')).toBeTruthy();fireEvent.press(screen.getByLabelText('Hide Call Chat'));expect(screen.queryByText('call-chat:host')).toBeNull();fireEvent.press(screen.getByLabelText('Open Call Chat'));expect(screen.getByText('call-chat:host')).toBeTruthy();expect(navigation.navigate).not.toHaveBeenCalledWith('ChatDetail',expect.anything(),expect.anything());screen.unmount();});
 
 test('automatic continuation screen has no manual spending control and still allows consumer to end', async () => {
   const screen = await open();

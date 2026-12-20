@@ -53,7 +53,7 @@ const MyStoriesScreen = ({ navigation }) => {
   const open = (items, index, moments) => navigation.navigate('StoryViewer', { stories: [...items.slice(index), ...items.slice(0, index)], userName: 'My story', ...(moments ? { moments: true } : {}) });
 
   const Tile = ({ item, items, index, moments }) => (
-    <FadeIn index={index} style={styles.tile}><Pressy style={{ flex: 1 }} onPress={() => open(items, index, moments)} onLongPress={() => remove(item)} accessibilityLabel={moments ? 'Open Moment' : `Open story, ${timeLeftLabel(item.expiresAtMs)}`} accessibilityHint="Long press to delete">
+    <FadeIn index={index} style={styles.tile}><Pressy outerStyle={{ flex: 1 }} style={{ flex: 1 }} onPress={() => open(items, index, moments)} onLongPress={() => remove(item)} accessibilityLabel={moments ? 'Open Moment' : `Open story, ${timeLeftLabel(item.expiresAtMs)}`} accessibilityHint="Long press to delete">
       {item.type === 'image' ? <Image source={{ uri: item.uri }} style={styles.tileImage} /> : <View style={[styles.tileImage, styles.video]}><Text style={styles.videoText}>Video</Text></View>}
       {!moments && <Text style={styles.left}>{timeLeftLabel(item.expiresAtMs)}</Text>}
     </Pressy></FadeIn>

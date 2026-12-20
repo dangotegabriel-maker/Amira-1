@@ -17,6 +17,7 @@ import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useUser } from '../../context/UserContext';
 import { LocalRtcVideoView, RemoteRtcVideoView } from '../../components/RtcVideoView';
 import GiftTray from '../../components/GiftTray';
+import CallChatOverlay from '../../components/CallChatOverlay';
 
 const { HEARTBEAT_INTERVAL_MS } = require('../../../shared/callRecoveryConfig');
 const formatTime = (seconds) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -36,6 +37,7 @@ const VideoCallScreen = ({ route, navigation }) => {
   const pulse = usePulse(!['connected', 'reconnecting'].includes(phase), 1.12, 1000);
   const [muted, setMuted] = useState(false);
   const [remoteUid, setRemoteUid] = useState(null);
+  const [chatOpen, setChatOpen] = useState(true);
   const [rtcReady, setRtcReady] = useState(false);
   const [clockReady, setClockReady] = useState(initialCall?.simulated === true);
   const [giftOpen,setGiftOpen]=useState(false),[giftNotice,setGiftNotice]=useState(null);
@@ -332,7 +334,7 @@ const VideoCallScreen = ({ route, navigation }) => {
     <View style={styles.remote}>
       {remoteUid ? <RemoteRtcVideoView uid={remoteUid} style={StyleSheet.absoluteFill} />
         : remoteProfile?.profilePic ? <Image source={{ uri: remoteProfile.profilePic }} style={styles.remoteImage} blurRadius={inCall ? 0 : 2} /> : null}
-      <Shade from="rgba(0,0,0,0.35)" to="rgba(0,0,0,0.85)" />
+      {remoteUid ? <Shade from="rgba(0,0,0,0)" to="rgba(0,0,0,0.45)" /> : <Shade from="rgba(0,0,0,0.35)" to="rgba(0,0,0,0.85)" />}
     </View>
     {inCall ? <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
       <View style={{ flex: 1 }}>
@@ -366,11 +368,12 @@ const VideoCallScreen = ({ route, navigation }) => {
     </View>}
     {giftNotice&&<FadeIn from={16} style={styles.giftNotice}><View accessibilityLiveRegion="polite" style={styles.giftRow}><Text style={styles.giftNoticeIcon}>{giftNotice.asset?.kind==='emoji'?giftNotice.asset.key:'🎁'}</Text><Text style={styles.giftNoticeText}>{giftNotice.name} sent</Text></View></FadeIn>}
     {isConsumer&&phase==='connected'&&<Pressy style={styles.giftFab} onPress={()=>setGiftOpen(true)} accessibilityLabel="Send Gift"><Gift color="#1A1200" size={26} /></Pressy>}
+    {phase==='connected'&&<CallChatOverlay visible={chatOpen} onHide={()=>setChatOpen(false)} myUid={user?.uid} peerUid={remoteProfile?.uid || (user?.uid === call?.callerId ? call?.receiverId : call?.callerId)} bottom={Math.max(insets.bottom, 14) + 100} />}
     <View style={[styles.controls, { paddingBottom: Math.max(insets.bottom, 14) + 16 }]}>
       {inCall ? <>
         {ctl(muted ? 'Unmute' : 'Mute', () => setMuted(!muted), muted || paymentPaused ? <MicOff color="white" size={24} /> : <Mic color="white" size={24} />)}
         {ctl('Switch camera', () => rtcService.switchCamera(), <RefreshCw color="white" size={24} />)}
-        {ctl('Open Call Chat', ()=>navigation.navigate('ChatDetail',{userId:remoteProfile?.uid || (user?.uid === call?.callerId ? call?.receiverId : call?.callerId),name:remoteProfile?.username,activeCallId:call?.callId || call?.id},{pop:true}), <MessageCircle color="white" size={24} />, { disabled: phase!=='connected' })}
+        {ctl(chatOpen ? 'Hide Call Chat' : 'Open Call Chat', ()=>setChatOpen((open) => !open), <MessageCircle color="white" size={24} />, { disabled: phase!=='connected' })}
         {ctl('Call safety', safety, <Flag color="white" size={24} />)}
         {ctl('End Call', () => finish(), <PhoneOff color="white" size={26} />, { style: styles.hangup })}
       </> : <View style={{ alignItems: 'center' }}>
