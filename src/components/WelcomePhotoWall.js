@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View } from 're
 import { Gradient } from './ui';
 import { COLORS } from '../theme/COLORS';
 
-// Illustrative portraits (not real members; the welcome screen says so).
+// Welcome-screen portraits chosen by the product owner.
 // Each tile also has a warm tone that shows while its photo loads.
 const PHOTOS = [
   require('../../assets/welcome/w1.jpg'), require('../../assets/welcome/w2.jpg'), require('../../assets/welcome/w3.jpg'),
