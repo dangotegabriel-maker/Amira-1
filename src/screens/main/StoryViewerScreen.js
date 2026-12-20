@@ -1,10 +1,9 @@
 import { COLORS } from '../../theme/COLORS';
 import { withRouteSafety, backOrMain } from '../../navigation/routeSafety';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, PanResponder, View, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import { Animated, AppState, Easing, Image, PanResponder, View, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
 import { Text } from '../../components/ThemedText';
 import { useIsFocused } from '@react-navigation/native';
-import { Image } from 'expo-image';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { Gift, Video, X } from 'lucide-react-native';
 import { Gradient, Pressy, useInsets } from '../../components/ui';
@@ -65,7 +64,7 @@ const StoryMedia = ({ story }) => {
     return <VideoStoryMedia uri={story?.uri} />;
   }
 
-  return <Image source={{ uri: story?.uri }} style={styles.media} contentFit="cover" />;
+  return <Image source={{ uri: story?.uri }} style={styles.media} resizeMode="cover" />;
 };
 
 // One entry per Host: either a queue from the For You strip, or the single

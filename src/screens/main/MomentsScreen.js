@@ -1,7 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Image } from 'expo-image';
 import { Images, PlayCircle } from 'lucide-react-native';
 import { Avatar, Button, EmptyState, Pressy, Screen, Segmented, Shade, UI } from '../../components/ui';
 import { discoveryService } from '../../services/discoveryService';
@@ -58,7 +57,7 @@ const MomentsScreen = ({ navigation }) => {
         <Pressy accessibilityLabel={`Moment from ${item.hostName}`} onPress={() => navigation.navigate('UserProfile', { userId: item.hostId, name: item.hostName })}
           style={[styles.tile, { width: tile, height: Math.round(tile * 1.4) }]}>
           {item.type === 'image'
-            ? <Image source={{ uri: item.uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+            ? <Image source={{ uri: item.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
             : <View style={[StyleSheet.absoluteFill, styles.video]}><PlayCircle color="#FFFFFF" size={38} /></View>}
           <Shade />
           <View style={styles.meta}>
