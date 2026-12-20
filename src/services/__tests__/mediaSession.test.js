@@ -1,7 +1,7 @@
 const mockAuth={currentUser:null},mockBytes=jest.fn(),mockUpload=jest.fn(),mockUrl=jest.fn(),mockDelete=jest.fn();
 jest.mock('../firebaseService',()=>({app:{},auth:mockAuth,firebaseConfig:{storageBucket:'fixture'}}));
-jest.mock('expo-file-system',()=>({File:jest.fn(()=>({bytes:mockBytes}))}));
-jest.mock('firebase/storage',()=>({getStorage:()=>({}),ref:(_store,path)=>path,uploadBytes:(...args)=>mockUpload(...args),getDownloadURL:mockUrl,deleteObject:(...args)=>mockDelete(...args)}));
+jest.mock('../nativeBlob',()=>({readNativeBlob:(...args)=>mockBytes(...args)}));
+jest.mock('firebase/storage',()=>({getStorage:()=>({}),ref:(_store,path)=>path,uploadBytesResumable:(...args)=>mockUpload(...args),getDownloadURL:mockUrl,deleteObject:(...args)=>mockDelete(...args)}));
 const {mediaService}=require('../mediaService');
 const priorFlag=process.env.EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS;
 const deferred=()=>{let resolve;const promise=new Promise(done=>{resolve=done;});return {promise,resolve};};
@@ -9,7 +9,7 @@ const input={asset:{uri:'file:///fixture.jpg',mimeType:'image/jpeg'},category:'p
 beforeEach(()=>{
  jest.clearAllMocks();process.env.EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS='true';
  mockAuth.currentUser={uid:'a',getIdToken:jest.fn(async()=>undefined)};
- mockBytes.mockResolvedValue(new Uint8Array([1,2,3]));mockUpload.mockResolvedValue({});mockUrl.mockResolvedValue('https://example.test/photo');
+ mockBytes.mockResolvedValue({size:3,close:jest.fn()});mockUpload.mockResolvedValue({});mockUrl.mockResolvedValue('https://example.test/photo');
 });
 afterAll(()=>{if(priorFlag===undefined)delete process.env.EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS;else process.env.EXPO_PUBLIC_ENABLE_MEDIA_UPLOADS=priorFlag;});
 test.each(['same UID','different UID','context replaced'])('%s during file reading cannot dispatch an old upload',async kind=>{
@@ -18,7 +18,7 @@ test.each(['same UID','different UID','context replaced'])('%s during file readi
  await Promise.resolve();expect(mockBytes).toHaveBeenCalledTimes(1);
  if(kind==='context replaced')current=false;else mockAuth.currentUser={uid:kind==='same UID'?'a':'b'};
  const rejected=expect(task).rejects.toMatchObject({code:'storage/canceled'});
- pending.resolve(new Uint8Array([1,2,3]));await rejected;
+ pending.resolve({size:3,close:jest.fn()});await rejected;
  expect(mockUpload).not.toHaveBeenCalled();expect(mockUrl).not.toHaveBeenCalled();
 });
 test('replacement during token loading stops before reading or uploading media',async()=>{
@@ -60,4 +60,14 @@ test('uncertain upload acknowledgement never triggers compensating deletion',asy
  mockUpload.mockRejectedValueOnce({code:'storage/retry-limit-exceeded'});
  await expect(mediaService.uploadUserMedia(input)).rejects.toMatchObject({code:'storage/retry-limit-exceeded'});
  expect(mockDelete).not.toHaveBeenCalled();expect(mockUrl).not.toHaveBeenCalled();
+});
+test('uploads a native Blob (React Native cannot upload raw bytes) and closes it',async()=>{
+ const blob={size:3,close:jest.fn()};mockBytes.mockResolvedValueOnce(blob);
+ await mediaService.uploadUserMedia(input);
+ expect(mockBytes).toHaveBeenCalledWith('file:///fixture.jpg');
+ expect(mockUpload.mock.calls[0][1]).toBe(blob);expect(blob.close).toHaveBeenCalled();
+});
+test('an unknown upload failure shows its code',async()=>{
+ mockUpload.mockRejectedValueOnce(Object.assign(new Error('x'),{code:'storage/unknown'}));
+ await expect(mediaService.uploadUserMedia(input)).rejects.toThrow('(storage/unknown)');
 });

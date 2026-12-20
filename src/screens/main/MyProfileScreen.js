@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, FadeIn, Gradient, IconTile, Pressy, Row, Screen } from '../../components/ui';
 import { Text } from '../../components/ThemedText';
-import { ChevronRight, Coins, Crown, Eye, Gift, Headphones, Images, ListChecks, LogOut, Pencil, Settings, ShieldCheck, Sparkles, Trophy, Users, Wallet } from 'lucide-react-native';
+import { ChevronRight, Coins, Crown, Eye, Gift, Headphones, ImagePlus, Images, ListChecks, LogOut, Pencil, Settings, ShieldCheck, Sparkles, Trophy, Users, Wallet } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
 import { getCountryByCode } from '../../data/countries';
@@ -74,6 +74,7 @@ const MyProfileScreen = ({ navigation }) => {
       <Row icon={Users} title="Contacts" sub="Fans, following and friends" onPress={() => navigation.navigate('Contacts')} />
       {!approvedHost && <Row icon={Eye} title="Who Viewed Me" sub={profileViewCount===null?'Profile views':`${profileViewCount} recent profile viewers`} onPress={() => navigation.navigate('WhoViewedMe')} />}
       <Row icon={Gift} title="Gift history" sub={approvedHost ? "Gifts you've received" : "Gifts you've sent"} onPress={() => navigation.navigate('GiftLedger')} />
+      {approvedHost && <Row icon={ImagePlus} title="My gallery" sub="Add, remove and reorder your photos" onPress={() => navigation.navigate('ManageGallery')} />}
       {approvedHost && <Row icon={Images} title="Stories and Moments" sub="Post a story that lasts 24 hours" onPress={() => navigation.navigate('MyStories')} />}
       {approvedHost && <Row icon={Trophy} title="Top supporters" sub="Who sends you the most gifts" onPress={() => navigation.navigate('Leaderboard')} />}
       <Row icon={Settings} title="Settings" sub="Account, privacy, help" onPress={() => navigation.navigate('Settings')} />

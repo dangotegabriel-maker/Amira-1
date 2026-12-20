@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/ThemedText';
 import { BigTitle, Button, FadeIn, Field, Lead, Screen } from '../../components/ui';
-import { Lock, Mail, Sparkles, UserPlus } from 'lucide-react-native';
+import { Lock, Mail, Sparkles } from 'lucide-react-native';
 import { authService } from '../../services/firebaseService';
 import { COLORS } from '../../theme/COLORS';
 import { googleSignInError, useGoogleIdToken } from '../../hooks/useGoogleIdToken';
@@ -17,6 +17,7 @@ const LoginScreen = ({ navigation }) => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState('');
   const [agreed, setAgreed] = useState(false);
+  const [showEmail, setShowEmail] = useState(false);
   const [needsAgreement, setNeedsAgreement] = useState(false);
   const requireAgreement = () => {
     if (agreed) return true;
@@ -90,7 +91,7 @@ const LoginScreen = ({ navigation }) => {
         <FadeIn>
           <Text style={styles.logo}>amira</Text>
           <BigTitle>Welcome</BigTitle>
-          <Lead>Continue with Google, jump in with Quick login, or log in with your email.</Lead>
+          <Lead>Continue with Google, or jump straight in with Quick login.</Lead>
         </FadeIn>
         <FadeIn index={1}>
           <TermsConsent checked={agreed} onChange={(value) => { setAgreed(value); if (value) setNeedsAgreement(false); }} navigation={navigation} highlight={needsAgreement} />
@@ -99,16 +100,14 @@ const LoginScreen = ({ navigation }) => {
           <View style={{ height: 10 }} />
           <Button variant="ghost" icon={Sparkles} title="Quick login" accessibilityLabel="Quick login" onPress={quickLogin} disabled={busy && loading !== 'quick'} loading={loading === 'quick'} />
           <Text style={styles.legal}>No email needed. You can save a login later, and you stay signed in on this phone.</Text>
-          <Text style={styles.or}>or log in with email</Text>
-          <Field label="Email" icon={Mail} value={accountId} onChangeText={(value) => setAccountId(value.replace(/\s/g, ''))} placeholder="Email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} editable={!busy} accessibilityLabel="Email" />
-          <Field label="Password" icon={Lock} value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry autoCapitalize="none" editable={!busy} accessibilityLabel="Password" />
-          <Text style={styles.forgot} accessibilityRole="link" onPress={() => navigation?.navigate?.('ForgotPassword')}>Forgot password?</Text>
-          <View style={{ height: 12 }} />
-          <Button variant="ghost" title="Log in to account" onPress={accountLogin} disabled={busy && loading !== 'account'} loading={loading === 'account'} />
-          <View style={styles.newHere}>
-            <Text style={styles.newHereText}>New to Amira?</Text>
-            <Button variant="ghost" icon={UserPlus} title="Create an account" onPress={() => navigation?.navigate?.('SignUp')} disabled={busy} />
-          </View>
+          {showEmail ? <>
+            <Text style={styles.or}>Log in with the email you saved</Text>
+            <Field label="Email" icon={Mail} value={accountId} onChangeText={(value) => setAccountId(value.replace(/\s/g, ''))} placeholder="Email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} editable={!busy} accessibilityLabel="Email" />
+            <Field label="Password" icon={Lock} value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry autoCapitalize="none" editable={!busy} accessibilityLabel="Password" />
+            <Text style={styles.forgot} accessibilityRole="link" onPress={() => navigation?.navigate?.('ForgotPassword')}>Forgot password?</Text>
+            <View style={{ height: 12 }} />
+            <Button variant="ghost" title="Log in to account" onPress={accountLogin} disabled={busy && loading !== 'account'} loading={loading === 'account'} />
+          </> : <Text style={styles.savedLink} accessibilityRole="link" onPress={() => setShowEmail(true)}>Saved an email login before? Log in with email</Text>}
         </FadeIn>
       </Screen>
     </KeyboardAvoidingView>
@@ -119,8 +118,7 @@ const styles = StyleSheet.create({
   logo: { fontSize: 44, fontWeight: '800', color: COLORS.primary, letterSpacing: -0.5 },
   or: { textAlign: 'center', color: COLORS.textSecondary, fontSize: 13, marginVertical: 18 },
   forgot: { alignSelf: 'flex-end', color: COLORS.primary, fontWeight: '700', fontSize: 13.5, marginTop: 10, paddingVertical: 4 },
-  newHere: { marginTop: 26, paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COLORS.border, gap: 10 },
-  newHereText: { textAlign: 'center', color: COLORS.text, fontWeight: '700', fontSize: 15 },
+  savedLink: { textAlign: 'center', color: COLORS.textSecondary, fontSize: 13, marginTop: 26, paddingVertical: 6, textDecorationLine: 'underline' },
   legal: { fontSize: 11.5, color: COLORS.textSecondary, textAlign: 'center', marginTop: 12, marginHorizontal: 10, lineHeight: 17 },
 });
 

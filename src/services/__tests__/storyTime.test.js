@@ -14,6 +14,6 @@ test('a failed post removes the uploaded file', async () => {
   mediaService.uploadUserMedia.mockResolvedValue({ path: 'users/h/stories/a.jpg', url: 'https://x' });
   invokeSocial.mockRejectedValue(new Error('nope'));
   await expect(storyService.post({ asset: { uri: 'file:///a.jpg' }, kind: 'image' })).rejects.toThrow('nope');
-  expect(invokeSocial).toHaveBeenCalledWith('postStory', { path: 'users/h/stories/a.jpg', uri: 'https://x', type: 'image' });
+  expect(invokeSocial).toHaveBeenCalledWith('postStory', { path: 'users/h/stories/a.jpg', uri: 'https://x', type: 'image', keepAsMoment: true });
   expect(mediaService.deleteOwnedMedia).toHaveBeenCalledWith('users/h/stories/a.jpg');
 });

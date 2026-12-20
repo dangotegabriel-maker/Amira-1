@@ -31,12 +31,17 @@ const MyStoriesScreen = ({ navigation }) => {
     if (!permission.granted) { Alert.alert('Photos access needed', 'Allow access to your photos to post a story.'); return; }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: kind === 'video' ? ImagePicker.MediaTypeOptions.Videos : ImagePicker.MediaTypeOptions.Images, quality: 0.85, videoMaxDuration: 30 });
     if (result.canceled || !result.assets?.[0] || !current()) return;
+    const keepAsMoment = await new Promise((resolve) => Alert.alert('Keep it in your Moments?', 'After 24 hours your story can stay on your profile as a Moment, or disappear.', [
+      { text: 'Just 24 hours', onPress: () => resolve(false) },
+      { text: 'Keep as Moment', onPress: () => resolve(true) },
+    ], { cancelable: true, onDismiss: () => resolve(null) }));
+    if (keepAsMoment === null || !current()) return;
     setBusy(true);
-    try { await storyService.post({ asset: result.assets[0], kind, isCurrent: current }); if (current()) await load(); }
+    try { await storyService.post({ asset: result.assets[0], kind, keepAsMoment, isCurrent: current }); if (current()) await load(); }
     catch (e) { if (current()) Alert.alert('Story not posted', e?.message || 'Please try again.'); }
     finally { if (current()) setBusy(false); }
   };
-  const add = () => Alert.alert('Post a story', 'Stories stay up for 24 hours, then move to your Moments.', [
+  const add = () => Alert.alert('Post a story', 'Stories stay up for 24 hours. You choose whether each one then stays as a Moment.', [
     { text: 'Photo', onPress: () => pick('image') },
     { text: 'Video (up to 30s)', onPress: () => pick('video') },
     { text: 'Cancel', style: 'cancel' },
@@ -56,14 +61,14 @@ const MyStoriesScreen = ({ navigation }) => {
 
   return <ScrollView style={styles.container} contentContainerStyle={styles.content}>
     <Button title="Post a story" icon={Camera} accessibilityLabel="Post a story" loading={busy} onPress={add} />
-    <Text style={styles.hint}>Stories show on Discover and your profile for 24 hours, then move to Moments. Long press to delete.</Text>
+    <Text style={styles.hint}>Stories show on Discover and your profile for 24 hours. Keep any you like as Moments. Long press to delete.</Text>
     {error ? <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text><Pressy onPress={load}><Text style={styles.retry}>Try again</Text></Pressy></View> : null}
     {!data && !error ? <ActivityIndicator style={{ marginTop: 40 }} color={COLORS.primary} /> : null}
     {data && <>
       <SectionLabel>Live now · 24h</SectionLabel>
       {data.live.length ? <View style={styles.grid}>{data.live.map((item, index) => <Tile key={item.id} item={item} items={data.live} index={index} />)}</View> : <Text style={styles.empty}>No live stories.</Text>}
       <SectionLabel>Moments</SectionLabel>
-      {data.moments.length ? <View style={styles.grid}>{data.moments.map((item, index) => <Tile key={item.id} item={item} items={data.moments} index={index} moments />)}</View> : <Text style={styles.empty}>Your stories will appear here after 24 hours.</Text>}
+      {data.moments.length ? <View style={styles.grid}>{data.moments.map((item, index) => <Tile key={item.id} item={item} items={data.moments} index={index} moments />)}</View> : <Text style={styles.empty}>Stories you keep as Moments appear here after 24 hours.</Text>}
     </>}
   </ScrollView>;
 };

@@ -1,6 +1,6 @@
 import { useActionLock } from '../../hooks/useActionLock';
 import { withRouteSafety, leaveCallRoute } from '../../navigation/routeSafety';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, AppState, Image, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/ThemedText';
 import { Coins, Flag, Gift, MessageCircle, Mic, MicOff, PhoneOff, RefreshCw } from 'lucide-react-native';
@@ -57,6 +57,20 @@ const VideoCallScreen = ({ route, navigation }) => {
   };
   const reconnectRef = useRef(), joinedRef = useRef(false), endedRef = useRef(false);
   const callRef = useRef(call), finishRef = useRef(), syncRef = useRef();
+  // Android's camera and microphone prompt briefly sends the app to the
+  // background. While it is open, that must not end the call. One prompt is
+  // shared: asking while ringing and again at connect reuse the same request.
+  const permissionPrompt = useRef(false), permissionRequest = useRef(null);
+  const askPermissions = useCallback(() => {
+    if (permissionRequest.current) return permissionRequest.current;
+    permissionPrompt.current = true;
+    const request = Promise.resolve().then(() => rtcService.requestPermissions());
+    permissionRequest.current = request;
+    request.then(() => { permissionPrompt.current = false; }, () => { permissionPrompt.current = false; permissionRequest.current = null; });
+    return request;
+  }, []);
+  // Ask while the call is still ringing, so the prompt never lands mid-connect.
+  useEffect(() => { if (AppState.currentState === 'active') askPermissions().catch(() => undefined); }, [askPermissions]);
   callRef.current = call;
   const mode = call?.billingMode;
   const isConsumer = call?.simulated ? user?.role === 'consumer' : user?.uid === call?.callerId;
@@ -173,7 +187,7 @@ const VideoCallScreen = ({ route, navigation }) => {
       simTimer = setTimeout(async () => {
         try {
           setPhase('connecting');
-          await rtcService.requestPermissions();
+          await askPermissions();
           if (!active || !sessionCurrent()) return;
           await rtcService.joinSession({ simulated: true }, sessionCurrent);
           joinedRef.current = true;
@@ -192,14 +206,14 @@ const VideoCallScreen = ({ route, navigation }) => {
         setCall(next);
         setPhase(next.status);
         if (['connecting', 'connected', 'reconnecting'].includes(next.status) && !joinedRef.current && !rtcDetached.current) {
-          if (AppState.currentState === 'background') {
+          if (AppState.currentState === 'background' && !permissionPrompt.current) {
             finishRef.current('app_backgrounded');
             return;
           }
           joinedRef.current = true;
           (async () => {
             try {
-              await rtcService.requestPermissions();
+              await askPermissions();
               if (!active || !sessionCurrent() || endedRef.current || rtcDetached.current) return;
               const credentials = await callService.getRtcCredentials(next.callId || next.id);
               if (!active || !sessionCurrent() || endedRef.current || rtcDetached.current) return;
@@ -281,6 +295,7 @@ const VideoCallScreen = ({ route, navigation }) => {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       // Permission prompts can briefly make a connecting app inactive.
+      if (permissionPrompt.current) return;
       if (sessionCurrent() && ((state === 'background' && phase === 'connecting')
           || (state !== 'active' && ['connected', 'reconnecting'].includes(phase)))) finishRef.current('app_backgrounded');
     });
