@@ -56,7 +56,8 @@ function Invoke-Firebase {
     try {
         $env:PATH = (Split-Path $script:node22 -Parent) + ';' + $env:PATH
         if ($Quiet) { $output = & $script:node22 $cli @Arguments 2>&1; return @{ Code = $LASTEXITCODE; Output = ($output | Out-String) } }
-        & $script:node22 $cli @Arguments
+        # Out-Host keeps the CLI's output out of this function's return value.
+        & $script:node22 $cli @Arguments | Out-Host
         return @{ Code = $LASTEXITCODE; Output = '' }
     } finally { $env:PATH = $saved }
 }
