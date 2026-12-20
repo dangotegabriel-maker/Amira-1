@@ -8,6 +8,7 @@ import RootNavigator from './src/navigation/RootNavigator';
 import { UserProvider, useUser } from './src/context/UserContext';
 import { presenceService } from './src/services/presenceService';
 import FreeNowBanner from './src/components/FreeNowBanner';
+import { DialogHost } from './src/components/AppDialog';
 import SplashScreen from './src/screens/onboarding/SplashScreen';
 import { useAppFonts } from './src/theme/fonts';
 import { applyUpdateOnLaunch } from './src/services/appUpdates';
@@ -41,6 +42,7 @@ export default function App() {
         <NavigationContainer theme={NAVIGATION_THEME}>
           <AppContent />
         </NavigationContainer>
+        <DialogHost />
       </UserProvider>
     </SafeAreaProvider>
   );

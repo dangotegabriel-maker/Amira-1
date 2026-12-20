@@ -14,7 +14,7 @@ import {COLORS} from '../../theme/COLORS';
 const {LEVELS}=require('../../../functions/src/levelDomain');
 const {STARTER_GIFTS}=require('../../../shared/giftCatalog');
 // Gifts that unlock exactly at this Level (bond Gifts are listed in chat).
-const giftsAt=(gifts,level)=>gifts.filter(g=>(g.minLevel||0)===level&&!g.minBond);
+const giftsAt=(gifts,level)=>gifts.filter(g=>(g.minLevel||0)===level&&!g.minBond&&!g.vipOnly);
 const rewardCopy=(reward)=>[reward.freeMessages&&`${reward.freeMessages} Chat Passes`,reward.freeVideoSeconds&&`${reward.freeVideoSeconds}s Free Video Time`,reward.quickMatchCount&&`${reward.quickMatchCount} Quick Matches`].filter(Boolean).join(' + ');
 const MyLevelScreen=({navigation})=>{
  const {user}=useUser(),consumer=isConsumer(user),focused=useIsFocused(),{width}=useWindowDimensions();

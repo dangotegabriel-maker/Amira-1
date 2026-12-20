@@ -1,66 +1,75 @@
 'use strict';
-// Starter Gift catalogue. Rows are [id, name, emoji, price, minLevel, minBond]:
-// minLevel is the Amira Level needed (gifts under 599 Credits are open to
-// everyone) and minBond is the bond with that host needed (bond Gifts).
+// Starter Gift catalogue. Rows are [id, name, emoji, price, minLevel, minBond, vipOnly]:
+// minLevel is the Amira Level needed (gifts under 40,000 Credits are open to
+// everyone), minBond is the bond with that host needed (bond Gifts) and
+// vipOnly Gifts need any active VIP plan instead of a Level.
 // Prices are in Credits and are placeholders until the
 // real money side is finalised; change them here (or in Firestore
 // giftConfig/current, which always wins) without touching any screen.
 // The local emulator falls back to this list when giftConfig/current has not
 // been written, so Gifting works during device testing. Production still
 // requires an explicit giftConfig/current document.
-const ECONOMICS_VERSION='gift-econ-starter-v1';
+const ECONOMICS_VERSION='gift-econ-starter-v2';
 const STARTER_GIFTS=Object.freeze([
- ['rose','Rose','🌹',10],
- ['lollipop','Lollipop','🍭',15],
- ['chocolate','Chocolate','🍫',20],
- ['donut','Donut','🍩',25],
- ['kiss','Kiss','💋',30],
- ['sunflower','Sunflower','🌻',35],
- ['lipstick','Lipstick','💄',40],
- ['cupcake','Cupcake','🧁',50],
- ['fan_heart','Fan Heart','💖',55,0,1],
- ['cocoa','Hot Cocoa','☕',66],
- ['heart','Heart','❤️',99],
- ['love_letter','Love Letter','💌',120],
- ['teddy','Teddy Bear','🧸',150],
- ['cake','Cake','🎂',180],
- ['kitten','Kitten','🐱',199],
- ['bouquet','Bouquet','💐',250],
- ['butterfly','Butterfly','🦋',299],
- ['love_lock','Love Lock','🔐',300,0,2],
- ['champagne','Champagne','🍾',399],
- ['heels','High Heels','👠',499],
- ['diamond','Diamond','💎',599,2],
- ['sweetheart','Sweetheart','💞',666,0,3],
- ['ring','Ring','💍',777,2],
- ['handbag','Handbag','👜',888,3],
- ['crown','Tiara','👑',999,3],
- ['serenade','Serenade','🎻',1111,0,4],
- ['masquerade','Masquerade','🎭',1299,4],
- ['unicorn','Unicorn','🦄',1500,4],
- ['fireworks','Fireworks','🎆',1999,5],
- ['forever','Forever','💫',2222,0,5],
- ['ferris_wheel','Ferris Wheel','🎡',2500,5],
- ['lion','Lion','🦁',2999,6],
- ['treasure','Treasure','💰',3999,6],
- ['sports_car','Sports Car','🏎️',4999,6],
- ['helicopter','Helicopter','🚁',6666,7],
- ['yacht','Yacht','🛥️',8888,7],
- ['private_jet','Private Jet','✈️',9999,8],
- ['moonlight','Moonlight','🌙',14999,8],
- ['castle','Castle','🏰',19999,9],
- ['rocket','Rocket','🚀',29999,9],
-].map(([giftId,name,emoji,priceCredits,minLevel=0,minBond=0],displayOrder)=>Object.freeze({giftId,name,priceCredits,asset:Object.freeze({kind:'emoji',key:emoji}),enabled:true,displayOrder,economicsVersion:ECONOMICS_VERSION,minLevel,minBond})));
+ ['rose','Rose','🌹',1000],
+ ['kiss','Kiss','💋',1000,0,0,true],
+ ['tulip','Tulip','🌷',1200],
+ ['lollipop','Lollipop','🍭',1500],
+ ['chocolate','Chocolate','🍫',2000],
+ ['cupcake','Cupcake','🧁',2000,0,0,true],
+ ['donut','Donut','🍩',2500],
+ ['sunflower','Sunflower','🌻',3000,0,0,true],
+ ['strawberry','Strawberry','🍓',3500],
+ ['lipstick','Lipstick','💄',4000],
+ ['butterfly','Butterfly','🦋',5000,0,0,true],
+ ['cocoa','Hot Cocoa','☕',5000],
+ ['fan_heart','Fan Heart','💖',5500,0,1],
+ ['bow','Silk Bow','🎀',6000],
+ ['heart','Heart','❤️',6900],
+ ['handbag','Handbag','👜',7900],
+ ['ring','Ring','💍',8800],
+ ['heels','High Heels','👠',9900],
+ ['love_letter','Love Letter','💌',10000,0,0,true],
+ ['teddy','Teddy Bear','🧸',12900],
+ ['rainbow','Rainbow','🌈',14900],
+ ['kitten','Kitten','🐱',16600],
+ ['cake','Cake','🎂',19900],
+ ['bouquet','Bouquet','💐',23300],
+ ['crystal_ball','Crystal Ball','🔮',26600],
+ ['love_lock','Love Lock','🔐',30000,0,2],
+ ['perfume','Perfume','🧴',30000,0,0,true],
+ ['champagne','Champagne','🍾',39900],
+ ['diamond','Diamond','💎',44400,2],
+ ['masquerade','Masquerade','🎭',49900,2],
+ ['crown','Tiara','👑',50000,0,0,true],
+ ['sweetheart','Sweetheart','💞',66600,0,3],
+ ['yacht','Yacht','🛥️',69900,3],
+ ['private_jet','Private Jet','✈️',88800,3],
+ ['sports_car','Sports Car','🏎️',99900,4],
+ ['serenade','Serenade','🎻',111100,0,4],
+ ['unicorn','Unicorn','🦄',129900,4],
+ ['ferris_wheel','Ferris Wheel','🎡',159900,5],
+ ['lion','Lion','🦁',199900,5],
+ ['forever','Forever','💫',222200,0,5],
+ ['fireworks','Fireworks','🎆',266600,6],
+ ['helicopter','Helicopter','🚁',299900,6],
+ ['hot_air_balloon','Hot Air Balloon','🎈',333300,7],
+ ['treasure','Treasure','💰',399900,7],
+ ['moonlight','Moonlight','🌙',444400,8],
+ ['rocket','Rocket','🚀',499900,8],
+ ['castle','Castle','🏰',599900,9],
+ ['grand_stage','Grand Stage','🎤',699900,10],
+].map(([giftId,name,emoji,priceCredits,minLevel=0,minBond=0,vipOnly=false],displayOrder)=>Object.freeze({giftId,name,priceCredits,asset:Object.freeze({kind:'emoji',key:emoji}),enabled:true,displayOrder,economicsVersion:ECONOMICS_VERSION,minLevel,minBond,vipOnly})));
 
 // Host share mirrors the 20% platform commission used for calls.
-const starterGiftConfig=()=>({enabled:true,version:'gift-catalog-starter-v2',economics:{version:ECONOMICS_VERSION,hostShareBasisPoints:8000},gifts:STARTER_GIFTS.map(g=>({...g,asset:{...g.asset}}))});
+const starterGiftConfig=()=>({enabled:true,version:'gift-catalog-starter-v3',economics:{version:ECONOMICS_VERSION,hostShareBasisPoints:8000},gifts:STARTER_GIFTS.map(g=>({...g,asset:{...g.asset}}))});
 
 // Display tiers by price. Higher tiers get richer tiles and send animations.
 const GIFT_TIERS=Object.freeze([
  Object.freeze({id:'sweet',label:'Sweet',min:0}),
- Object.freeze({id:'luxe',label:'Luxe',min:99}),
- Object.freeze({id:'royal',label:'Royal',min:599}),
- Object.freeze({id:'legendary',label:'Legendary',min:5000}),
+ Object.freeze({id:'luxe',label:'Luxe',min:5000}),
+ Object.freeze({id:'royal',label:'Royal',min:30000}),
+ Object.freeze({id:'legendary',label:'Legendary',min:200000}),
 ]);
 const giftTier=price=>{const value=Number(price)||0;let tier=GIFT_TIERS[0];for(const t of GIFT_TIERS)if(value>=t.min)tier=t;return tier.id;};
 

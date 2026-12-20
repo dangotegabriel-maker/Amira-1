@@ -8,8 +8,8 @@ const { isApprovedHost } = require('./accountRole');
 
 // Placeholders until the owner confirms payout terms.
 const PAYOUT_POLICY = Object.freeze({
-  pesewasPerCredit: 10, // 100 credit equivalents = GH₵10
-  minimumCredits: 500,
+  creditsPerPesewa: 10, // 1,000 credit equivalents = GH₵1
+  minimumCredits: 50000,
   currency: 'GHS',
   networks: Object.freeze(['MTN', 'Telecel', 'AirtelTigo']),
 });
@@ -23,7 +23,7 @@ const createHostPayouts = ({ db, FieldValue, HttpsError, policy = PAYOUT_POLICY,
     network: data.method?.network, numberLast4: cleanNumber(data.method?.number).slice(-4), createdAtMs: data.createdAt?.toMillis?.() || null,
     resolvedAtMs: data.resolvedAt?.toMillis?.() || null, note: data.note || null });
 
-  const terms = () => ({ pesewasPerCredit: policy.pesewasPerCredit, minimumCredits: policy.minimumCredits, currency: policy.currency, networks: [...policy.networks] });
+  const terms = () => ({ creditsPerPesewa: policy.creditsPerPesewa, minimumCredits: policy.minimumCredits, currency: policy.currency, networks: [...policy.networks] });
 
   const request = async (uid, input = {}) => {
     const credits = input.credits, method = input.method || {};
@@ -42,7 +42,7 @@ const createHostPayouts = ({ db, FieldValue, HttpsError, policy = PAYOUT_POLICY,
       const pending = earnings.data()?.pendingCreditsEquivalent || 0;
       if (credits > pending) fail('failed-precondition', 'That is more than your available earnings.');
       const now = FieldValue.serverTimestamp();
-      const payout = { hostUid: uid, credits, amountMinor: credits * policy.pesewasPerCredit, currency: policy.currency, status: 'requested',
+      const payout = { hostUid: uid, credits, amountMinor: Math.floor(credits / policy.creditsPerPesewa), currency: policy.currency, status: 'requested',
         method: { type: 'mobile_money', network: method.network, number: cleanNumber(method.number), accountName }, createdAt: now, updatedAt: now, version: 1 };
       tx.set(earningsRef, { pendingCreditsEquivalent: pending - credits, reservedForPayoutCreditsEquivalent: (earnings.data()?.reservedForPayoutCreditsEquivalent || 0) + credits, updatedAt: now }, { merge: true });
       tx.create(payoutRef, payout);

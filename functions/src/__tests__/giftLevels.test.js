@@ -11,48 +11,52 @@ const fund=(credits)=>{docs.get('users/c').wallet={creditBalance:credits};docs.s
 let n=0;const send=giftId=>gifts.send('c',{hostUid:'h',giftId,source:'messages',requestId:`r${++n}`});
 beforeEach(()=>{docs.clear();queue=Promise.resolve();docs.set('users/c',{role:'consumer',username:'Kofi'});docs.set('users/h',{role:'host',username:'Esi',hostStatus:{isApproved:true}});docs.set('users/c2',{role:'consumer'});});
 
-test('every starter gift under 599 Credits is open to all; bigger gifts need a Level; bond gifts need a bond',()=>{
- for(const g of STARTER_GIFTS){if(g.minBond)expect(g.minLevel).toBe(0);else if(g.priceCredits<599)expect(g.minLevel).toBe(0);else expect(g.minLevel).toBeGreaterThan(0);}
+test('every starter gift under 40,000 Credits is open to all; bigger gifts need a Level; bond and VIP gifts need neither',()=>{
+ for(const g of STARTER_GIFTS){if(g.minBond||g.vipOnly)expect(g.minLevel).toBe(0);else if(g.priceCredits<40000)expect(g.minLevel).toBe(0);else expect(g.minLevel).toBeGreaterThan(0);}
+ expect(STARTER_GIFTS.filter(g=>g.vipOnly).map(g=>g.giftId)).toEqual(['kiss','cupcake','sunflower','butterfly','love_letter','perfume','crown']);
+ expect(STARTER_GIFTS[0].priceCredits).toBe(1000);expect(STARTER_GIFTS.at(-1).priceCredits).toBe(699900);
  expect(STARTER_GIFTS.filter(g=>g.minBond).map(g=>g.giftId)).toEqual(['fan_heart','love_lock','sweetheart','serenade','forever']);
  expect(()=>G.config({...starterGiftConfig(),gifts:[{...starterGiftConfig().gifts[0],minLevel:11}]})).toThrow();
  expect(G.config({...starterGiftConfig(),gifts:[{...starterGiftConfig().gifts[0],minLevel:undefined,minBond:undefined}]}).gifts.rose).toMatchObject({minLevel:0,minBond:0});
 });
 
 test('starter Level thresholds apply when levelConfig is missing',()=>{
- expect(L.progress({lifetimeQualifyingPurchasedCredits:0})).toMatchObject({level:0,nextAt:100,creditsToNext:100});
- expect(L.progress({lifetimeQualifyingPurchasedCredits:1120})).toMatchObject({level:3,nextLevel:4,nextAt:1500,creditsToNext:380});
- expect(L.progress({lifetimeQualifyingPurchasedCredits:100000})).toMatchObject({level:10,nextLevel:null,creditsToNext:0});
+ expect(L.progress({lifetimeQualifyingPurchasedCredits:0})).toMatchObject({level:0,nextAt:10000,creditsToNext:10000});
+ expect(L.progress({lifetimeQualifyingPurchasedCredits:112000})).toMatchObject({level:3,nextLevel:4,nextAt:150000,creditsToNext:38000});
+ expect(L.progress({lifetimeQualifyingPurchasedCredits:10000000})).toMatchObject({level:10,nextLevel:null,creditsToNext:0});
  expect(L.progress({lifetimeQualifyingPurchasedCredits:150},{thresholds:Array.from({length:11},(_,i)=>i*100)}).level).toBe(1);
 });
 
 test('catalogue marks locks for this member and shows level and bond progress',async()=>{
- docs.set('consumerLevels/c',{lifetimeQualifyingPurchasedCredits:300});
+ docs.set('consumerLevels/c',{lifetimeQualifyingPurchasedCredits:30000});
  const result=await gifts.catalog('c',{hostUid:'h'});
- expect(result.level).toMatchObject({level:2,nextAt:700,creditsToNext:400});
+ expect(result.level).toMatchObject({level:2,nextAt:70000,creditsToNext:40000});expect(result.vip).toBe(false);
  expect(result.bond).toMatchObject({level:0,name:'New',nextAt:1});
  const byId=Object.fromEntries(result.gifts.map(g=>[g.giftId,g]));
  expect(byId.rose.locked).toBeNull();expect(byId.diamond.locked).toBeNull();
- expect(byId.handbag.locked).toEqual({reason:'level_required',requiredLevel:3});
+ expect(byId.yacht.locked).toEqual({reason:'level_required',requiredLevel:3});
+ expect(byId.kiss.locked).toEqual({reason:'vip_required'});
  expect(byId.love_lock.locked).toEqual({reason:'bond_required',requiredBond:2});
  await expect(gifts.catalog('c',{other:1})).rejects.toMatchObject({code:'invalid-argument'});
 });
 
 test('a locked gift is refused on the server and nothing is charged',async()=>{
- fund(5000);
+ fund(500000);
  await expect(send('diamond')).rejects.toMatchObject({code:'failed-precondition',details:{reason:'level_required',requiredLevel:2,level:0}});
  await expect(send('love_lock')).rejects.toMatchObject({details:{reason:'bond_required',requiredBond:2}});
- expect(docs.get('creditWallets/c').purchasedCredits).toBe(5000);
+ expect(docs.get('creditWallets/c').purchasedCredits).toBe(500000);
 });
 
 test('sending gifts grows the bond and unlocks bond gifts with that host only',async()=>{
- fund(5000);docs.set('consumerLevels/c',{lifetimeQualifyingPurchasedCredits:5000});
- const first=await send('butterfly');expect(first.bond).toMatchObject({level:1,name:'Fan',points:299});
- const roseId=`r${n+1}`;const second=await send('rose');expect(second.bond).toMatchObject({level:2,name:'Friend',points:309});
- expect(docs.get(`hostBonds/${B.pairId('c','h')}`)).toMatchObject({consumerUid:'c',hostUid:'h',points:309,level:2});
- await expect(send('love_lock')).resolves.toMatchObject({chargedCredits:300});
+ fund(500000);docs.set('consumerLevels/c',{lifetimeQualifyingPurchasedCredits:500000});
+ const first=await send('kitten');expect(first.bond).toMatchObject({level:1,name:'Fan',points:16600});
+ await send('teddy');
+ const roseId=`r${n+1}`;const second=await send('rose');expect(second.bond).toMatchObject({level:2,name:'Friend',points:30500});
+ expect(docs.get(`hostBonds/${B.pairId('c','h')}`)).toMatchObject({consumerUid:'c',hostUid:'h',points:30500,level:2});
+ await expect(send('love_lock')).resolves.toMatchObject({chargedCredits:30000});
  // Retrying the same request never adds points twice.
  await gifts.send('c',{hostUid:'h',giftId:'rose',source:'messages',requestId:roseId});
- expect(docs.get(`hostBonds/${B.pairId('c','h')}`).points).toBe(609);
+ expect(docs.get(`hostBonds/${B.pairId('c','h')}`).points).toBe(60500);
 });
 
 test('paid call charges add bond points once, and only paid video charges count',async()=>{
@@ -63,8 +67,8 @@ test('paid call charges add bond points once, and only paid video charges count'
 });
 
 test('member and host can read their bond; others and blocked pairs cannot',async()=>{
- docs.set(`hostBonds/${B.pairId('c','h')}`,{consumerUid:'c',hostUid:'h',points:1200});
- expect(await bonds.get('c',{otherUid:'h'})).toMatchObject({available:true,level:3,name:'Close friend',nextAt:3000});
+ docs.set(`hostBonds/${B.pairId('c','h')}`,{consumerUid:'c',hostUid:'h',points:120000});
+ expect(await bonds.get('c',{otherUid:'h'})).toMatchObject({available:true,level:3,name:'Close friend',nextAt:300000});
  expect(await bonds.get('h',{otherUid:'c'})).toMatchObject({available:true,level:3});
  expect(await bonds.get('c',{otherUid:'c2'})).toEqual({available:false});
  docs.set('users/h/blocked/c',{});expect(await bonds.get('c',{otherUid:'h'})).toEqual({available:false});
@@ -79,6 +83,19 @@ test('chatting grows the bond only on replies, with a daily cap, and resets the 
  for(let i=0;i<40;i++)say(i%2?'c':'h');
  expect(state.chatPointsToday).toBe(B.CHAT_DAILY_CAP);expect(state.points).toBe(B.CHAT_DAILY_CAP);
  expect(say(state.lastChatSenderUid==='c'?'h':'c',day2)).toBe(B.CHAT_POINTS);
- expect(B.chatMessage({consumerUid:'c',hostUid:'h',points:298,lastChatSenderUid:'h'},{...pair,senderUid:'c',nowMs:day1}).bond).toMatchObject({points:301,level:2});
+ expect(B.chatMessage({consumerUid:'c',hostUid:'h',points:29800,lastChatSenderUid:'h'},{...pair,senderUid:'c',nowMs:day1}).bond).toMatchObject({points:30100,level:2});
  expect(()=>B.chatMessage(null,{...pair,senderUid:'x',nowMs:day1})).toThrow();
+});
+
+test('VIP-only gifts need any active VIP plan instead of a Level; everyone else is refused without a charge',async()=>{
+ fund(500000);
+ await expect(send('kiss')).rejects.toMatchObject({code:'failed-precondition',details:{reason:'vip_required'}});
+ expect(docs.get('creditWallets/c').purchasedCredits).toBe(500000);
+ docs.set('vipMemberships/c',{status:'active',planId:'vip_7_day',startsAt:Date.now()-1000,expiresAt:Date.now()+86400000});
+ const view=await gifts.catalog('c',{hostUid:'h'});expect(view.vip).toBe(true);
+ expect(view.gifts.find(g=>g.giftId==='crown').locked).toBeNull();expect(view.gifts.find(g=>g.giftId==='diamond').locked).toEqual({reason:'level_required',requiredLevel:2});
+ await expect(send('crown')).resolves.toMatchObject({chargedCredits:50000});
+ docs.set('vipMemberships/c',{status:'active',planId:'vip_7_day',startsAt:Date.now()-2000,expiresAt:Date.now()-1000});
+ await expect(send('kiss')).rejects.toMatchObject({details:{reason:'vip_required'}});
+ expect(()=>G.config({...starterGiftConfig(),gifts:[{...starterGiftConfig().gifts[0],vipOnly:'yes'}]})).toThrow();
 });

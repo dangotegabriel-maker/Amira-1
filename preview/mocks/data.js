@@ -15,7 +15,7 @@ export const HOSTS = [
   uid, username, countryCode, role: 'host', age: 22 + index,
   profilePic: photo(image),
   hostStatus: { isApproved: true, availability },
-  hostProfile: { bio: 'Love good music and long talks. Ask me about Accra food spots.', interests: ['Music', 'Food', 'Travel', 'Movies'], videoRateCredits: 25 + index * 5, gallery: [photo(image), photo('photo-1512316609839-ce289d3eba0a'), photo('photo-1529139574466-a303027c1d8b'), photo('photo-1508214751196-bcfd4ca60f91')], introVideoUrl: '', languages: ['English', 'Twi'] },
+  hostProfile: { bio: 'Love good music and long talks. Ask me about Accra food spots.', interests: ['Music', 'Food', 'Travel', 'Movies'], videoRateCredits: 2500 + index * 500, gallery: [photo(image), photo('photo-1512316609839-ce289d3eba0a'), photo('photo-1529139574466-a303027c1d8b'), photo('photo-1508214751196-bcfd4ca60f91')], introVideoUrl: '', languages: ['English', 'Twi'] },
   hasActiveStory: story, stories: story ? [{ id: `${uid}-s`, type: 'image', uri: photo(image), visibility: 'public', expiresAtMs: now + 3600000 }] : [], storyThumbnail: story ? photo(image) : '',
   moments: [{ id: `${uid}-m1`, type: 'image', uri: photo('photo-1534751516642-a1af1ef26a56'), visibility: 'public' }, { id: `${uid}-m2`, type: 'image', uri: photo('photo-1508214751196-bcfd4ca60f91'), visibility: 'public' }, { id: `${uid}-m3`, type: 'image', uri: photo('photo-1512316609839-ce289d3eba0a'), visibility: 'public' }],
   amiraId: `AMR-10${index}482`,
@@ -39,8 +39,9 @@ export const MESSAGES = [
   { id: 'm1', senderId: 'h1', text: 'Hi! How was your day?', createdAt: ts(30), type: 'text' },
   { id: 'm2', senderId: 'me', text: 'Busy but good. Sent you a rose 🌹', createdAt: ts(28), type: 'text' },
   { id: 'm3', senderId: 'h1', text: 'Merci beaucoup ! Tu es adorable', translation: { lang: 'en', from: 'fr', text: 'Thank you so much! You are adorable' }, createdAt: ts(25), type: 'text' },
-  { id: 'm4', senderId: 'me', text: 'Video call later?', createdAt: ts(10), type: 'text' },
-  { id: 'm5', senderId: 'h1', text: 'Yes! I am online at 8', createdAt: ts(3), type: 'text' },
+  { id: 'f1', type: 'friendship_created', senderId: null, text: 'You have become friends', createdAt: ts(20) },
+  { id: 'm4', senderId: 'me', text: 'Video call later?', createdAt: ts(10), type: 'text', replyTo: { id: 'm3', senderId: 'h1', type: 'text', text: 'Merci beaucoup ! Tu es adorable' } },
+  { id: 'm5', senderId: 'h1', text: 'Oui ! Je suis en ligne à 20h', translation: { lang: 'en', from: 'fr', text: 'Yes! I am online at 8pm' }, createdAt: ts(3), type: 'text' },
 ];
 export const NOTICES = [
   { id: 'n1', title: 'New fan', body: 'Abena followed you.', isRead: false, actorUid: 'h2' },

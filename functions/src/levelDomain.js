@@ -1,9 +1,9 @@
 'use strict';
 const LEVELS=Object.freeze(Array.from({length:11},(_,level)=>level));
 const DEFAULT_LEVEL_CONFIG=Object.freeze({thresholds:null,milestones:{}});
-// Starter Level thresholds in lifetime purchased Credits (100 Credits is about
-// GHS 10). levelConfig/current.thresholds always wins when it is set.
-const STARTER_THRESHOLDS=Object.freeze([0,100,300,700,1500,3000,6000,12000,25000,50000,100000]);
+// Starter Level thresholds in lifetime purchased Credits (1,000 Credits is about
+// GHS 1). levelConfig/current.thresholds always wins when it is set.
+const STARTER_THRESHOLDS=Object.freeze([0,10000,30000,70000,150000,300000,600000,1200000,2500000,5000000,10000000]);
 const qualifyingTotal=(account={})=>Number.isSafeInteger(account?.lifetimeQualifyingPurchasedCredits)&&account?.lifetimeQualifyingPurchasedCredits>=0?account?.lifetimeQualifyingPurchasedCredits:0;
 const thresholdsConfigured=(config={})=>Array.isArray(config?.thresholds)&&config.thresholds.length===11&&config.thresholds[0]===0&&config.thresholds.every((value,index)=>Number.isSafeInteger(value)&&value>=0&&(index===0||value>config.thresholds[index-1]));
 const deriveLevel=(account={},config=DEFAULT_LEVEL_CONFIG)=>{

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, View } from 'react-native';
-import { Camera } from 'lucide-react-native';
+import { Camera, Clock, LayoutGrid } from 'lucide-react-native';
 import { Button, FadeIn, Pressy, SectionLabel } from '../../components/ui';
 import { Text } from '../../components/ThemedText';
 import { useIsFocused } from '@react-navigation/native';
@@ -31,10 +31,10 @@ const MyStoriesScreen = ({ navigation }) => {
     if (!permission.granted) { Alert.alert('Photos access needed', 'Allow access to your photos to post a story.'); return; }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: kind === 'video' ? ImagePicker.MediaTypeOptions.Videos : ImagePicker.MediaTypeOptions.Images, quality: 0.85, videoMaxDuration: 30 });
     if (result.canceled || !result.assets?.[0] || !current()) return;
-    const keepAsMoment = await new Promise((resolve) => Alert.alert('Keep it in your Moments?', 'After 24 hours your story can stay on your profile as a Moment, or disappear.', [
-      { text: 'Just 24 hours', onPress: () => resolve(false) },
-      { text: 'Keep as Moment', onPress: () => resolve(true) },
-    ], { cancelable: true, onDismiss: () => resolve(null) }));
+    const keepAsMoment = await new Promise((resolve) => Alert.alert('Where should this go?', 'Pick how long people can see it.', [
+      { text: 'Just 24 hours', sub: 'Shows in Stories, then disappears', icon: Clock, onPress: () => resolve(false) },
+      { text: 'Keep as Moment', sub: 'Stays on your profile after 24 hours', icon: LayoutGrid, onPress: () => resolve(true) },
+    ], { cancelable: true, onDismiss: () => resolve(null), badge: '📸', confirmText: 'Post' }));
     if (keepAsMoment === null || !current()) return;
     setBusy(true);
     try { await storyService.post({ asset: result.assets[0], kind, keepAsMoment, isCurrent: current }); if (current()) await load(); }

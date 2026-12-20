@@ -3,7 +3,7 @@ import { withRouteSafety } from '../../navigation/routeSafety';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Alert, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '../../components/ThemedText';
-import { MoreHorizontal, Send, Video, Gift, Sparkles } from 'lucide-react-native';
+import { MoreHorizontal, Send, Video, Gift, Sparkles, Languages, X, Reply } from 'lucide-react-native';
 import { FadeIn, Pressy } from '../../components/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,7 +29,11 @@ import {sponsoredInviteService} from '../../services/sponsoredInviteService';
 import ChatOptionsSheet from '../../components/ChatOptionsSheet';
 import { conversationPrefsService } from '../../services/conversationPrefsService';
 import { DEFAULT_PREFS, visibleAfterClear } from '../../utils/conversationPrefs';
-import { LANGUAGE_NAMES } from '../../utils/chatLanguages';
+import { LANGUAGE_NAMES, chatLanguageFor } from '../../utils/chatLanguages';
+import { chatLanguageService } from '../../services/chatLanguageService';
+import ChatRelationCard, { relationState } from '../../components/ChatRelationCard';
+import FriendsMoment from '../../components/FriendsMoment';
+import SwipeToReply from '../../components/SwipeToReply';
 import { rechargeHint } from '../../utils/paymentsConfig';
 import { hasIncomingOffPlatformRisk, offPlatformRisk, OFF_PLATFORM_SENDER_NOTE, OFF_PLATFORM_WARNING } from '../../utils/offPlatformSafety';
 
@@ -104,6 +108,14 @@ const ChatDetailScreen = ({ route, navigation }) => {
   const [prefsRecord,setPrefsRecord]=useState(null);
   const prefs = prefsRecord?.id === conversationId ? prefsRecord.value : DEFAULT_PREFS;
   const [safetyDismissed,setSafetyDismissed]=useState('');
+  const [relationRecord,setRelationRecord]=useState(null);
+  const relation = relationRecord?.target === receiverId ? relationRecord.value : null;
+  const [followBusy,setFollowBusy]=useState(false);
+  const [replyTo,setReplyTo]=useState(null);
+  const [highlightId,setHighlightId]=useState(null);
+  const [translateOn,setTranslateOn]=useState(user?.autoTranslate !== false);
+  const [translateNotice,setTranslateNotice]=useState('');
+  const myLanguage = chatLanguageFor(user);
 
   const list = useRef(null);
   const pendingSend = useRef(null);
@@ -113,7 +125,8 @@ const ChatDetailScreen = ({ route, navigation }) => {
     setBlocked({ blocked: true, blockedByMe: false }); setLoading(true);
     setUpdatesError(''); setConversationError('');
   }, [conversationId, current]);
-  useEffect(() => { setText(''); pendingSend.current = null; }, [conversationId, targetCurrent]);
+  useEffect(() => { setText(''); setReplyTo(null); pendingSend.current = null; }, [conversationId, targetCurrent]);
+  useEffect(() => { setTranslateOn(user?.autoTranslate !== false); }, [user?.autoTranslate]);
 
   useEffect(() => {
     setRecipient(null); setIdentityError(false);
@@ -121,7 +134,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
     let alive = true;
     publicIdentityService.message(receiverId).then((profile) => { if (alive && current()) setRecipient(profile); }).catch(() => {if(alive && current()) setIdentityError(true);});
     activity.setActiveConversation(conversationId);
-    const stop = followService.subscribeRelationship(receiverId, (value) => { if (!alive || !current()) return; setBlocked(value); setAccessVersion((n) => n + 1); }, () => { if (alive && current()) { setBlocked({blocked:true}); setAccess(null); } }, current);
+    const stop = followService.subscribeRelationship(receiverId, (value) => { if (!alive || !current()) return; setBlocked(value); setRelationRecord({ target: receiverId, value }); setAccessVersion((n) => n + 1); }, () => { if (alive && current()) { setBlocked({blocked:true}); setAccess(null); } }, current);
     return () => { alive = false; activity.setActiveConversation(null); stop(); };
   }, [focused, receiverId, conversationId, identityVersion, user?.hostStatus?.isApproved, blocked.blocked, current]);
   useEffect(() => {
@@ -153,8 +166,54 @@ const ChatDetailScreen = ({ route, navigation }) => {
   const shownMessages = visibleAfterClear(messages, prefs);
   const riskOf = (item) => offPlatformRisk(item?.text) || offPlatformRisk(item?.translation?.text);
   const riskKind = (() => { const hit = [...shownMessages].reverse().find((item) => item?.senderId && item.senderId !== user?.uid && riskOf(item)); return hit ? riskOf(hit) : null; })();
-  const [showOriginal, setShowOriginal] = useState(() => new Set());
-  const toggleOriginal = (id) => setShowOriginal((value) => { const next = new Set(value); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  // One "You have become friends" moment per chat, at the point it happened.
+  const friendsMomentId = shownMessages.find((item) => item.type === 'friendship_created')?.id;
+  const listMessages = shownMessages.filter((item) => item.type !== 'friendship_created' || item.id === friendsMomentId);
+  const lastIncomingTextId = [...listMessages].reverse().find((item) => item.type === 'text' && item.senderId && item.senderId !== user?.uid)?.id;
+
+  // Auto-translate, switched on and off from the chat header.
+  const toggleTranslate = () => runAction('translate', async () => {
+    if (!current()) return;
+    const next = !translateOn;
+    setTranslateOn(next);
+    setTranslateNotice(next ? `Auto-translate on. Messages appear in ${LANGUAGE_NAMES[myLanguage] || 'your language'}` : 'Auto-translate off. You see messages as they were written');
+    try { await chatLanguageService.set({ autoTranslate: next }); }
+    catch (_) { if (current()) { setTranslateOn(!next); setTranslateNotice(''); Alert.alert('Translation setting not saved', 'Please try again.'); } }
+  });
+  useEffect(() => { if (!translateNotice) return undefined; const timer = setTimeout(() => setTranslateNotice(''), 2600); return () => clearTimeout(timer); }, [translateNotice]);
+  // Messages that arrived while translation was off get translated on request.
+  const catchUpAsked = useRef(new Set());
+  const untranslated = translateOn ? listMessages.filter((item) => item.type === 'text' && item.senderId && item.senderId !== user?.uid && item.text?.trim() && item.translation?.lang !== myLanguage && !catchUpAsked.current.has(`${myLanguage}:${item.id}`)).slice(-20).map((item) => item.id) : [];
+  const untranslatedKey = untranslated.join(',');
+  useEffect(() => {
+    if (!untranslatedKey || !conversationId || !focused || !current()) return;
+    const ids = untranslatedKey.split(',');
+    ids.forEach((id) => catchUpAsked.current.add(`${myLanguage}:${id}`));
+    chatLanguageService.catchUp(conversationId, ids).catch(() => {});
+  }, [untranslatedKey, conversationId, focused, myLanguage]);
+
+  const relationKind = relationState(relation);
+  const followFromChat = () => runAction('follow', async () => {
+    if (!current() || followBusy) return;
+    setFollowBusy(true);
+    try { await followService.follow(receiverId, current); }
+    catch (error) { if (current()) Alert.alert('Unable to follow', error?.message || 'Please try again.'); }
+    finally { if (current()) setFollowBusy(false); }
+  });
+
+  const authorName = (senderId) => senderId === user?.uid ? 'You' : name;
+  const quoteText = (item) => item.type === 'gift' ? `🎁 ${item.giftSnapshot?.name || 'Gift'}` : String(item.text || '');
+  const startReply = (item) => {
+    if (!current() || blocked.blocked || !['text', 'gift'].includes(item?.type)) return;
+    setReplyTo({ id: item.id, senderId: item.senderId, text: quoteText(item).replace(/\s+/g, ' ').trim() });
+  };
+  const jumpTo = (id) => {
+    const index = listMessages.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.4 });
+    setHighlightId(id);
+    setTimeout(() => { if (current()) setHighlightId((value) => value === id ? null : value); }, 1400);
+  };
   const showSafety = Boolean(riskKind) && safetyDismissed !== conversationId && hasIncomingOffPlatformRisk(shownMessages, user?.uid);
   const hostActions = isConsumer(user) && recipient?.uid === receiverId && isApprovedHost(recipient) && !blocked.blocked;
   const sponsoredAction=isApprovedHost(user)&&recipient?.uid===receiverId&&isConsumer(recipient)&&!blocked.blocked;
@@ -200,6 +259,15 @@ const ChatDetailScreen = ({ route, navigation }) => {
         {hostActions && <TouchableOpacity accessibilityLabel="Video call" style={styles.headerCall} onPress={() => startVideoCall({ navigation, isCurrent: current, creator: recipient })}><Video color="#FFFFFF" fill="#FFFFFF" size={19} /></TouchableOpacity>}
         {sponsoredAction&&<TouchableOpacity accessibilityLabel="Video Call Invite" style={styles.headerCall} onPress={invite}><Video color="#FFFFFF" fill="#FFFFFF" size={19}/></TouchableOpacity>}
         <TouchableOpacity
+          accessibilityLabel={translateOn ? 'Turn auto-translate off' : 'Turn auto-translate on'}
+          accessibilityState={{ checked: translateOn }}
+          style={[styles.headerIcon, translateOn && styles.headerIconOn]}
+          onPress={toggleTranslate}
+        >
+          <Languages color={translateOn ? COLORS.primary : COLORS.textSecondary} size={20} />
+          {!translateOn && <View pointerEvents="none" style={styles.translateSlash} />}
+        </TouchableOpacity>
+        <TouchableOpacity
           accessibilityLabel="Chat options"
           style={styles.headerIcon}
           onPress={() => setOptionsOpen(true)}
@@ -208,7 +276,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
         </TouchableOpacity></View>
       ),
     });
-  }, [navigation, name, receiverId, route.params?.activeCallId, blocked, hostActions, sponsoredAction, recipient, identityError, current, headerStatus?.label, bondText]);
+  }, [navigation, name, receiverId, route.params?.activeCallId, blocked, hostActions, sponsoredAction, recipient, identityError, current, headerStatus?.label, bondText, translateOn]);
 
   useEffect(() => {
     if (!conversationId || !current()) return undefined;
@@ -293,8 +361,9 @@ const ChatDetailScreen = ({ route, navigation }) => {
     sendLock.current = true;
 
     setSending(true);
-    if (!pendingSend.current || pendingSend.current.text !== text || pendingSend.current.receiverId !== receiverId) {
-      pendingSend.current = { text, receiverId, id: messagingService.createMessageId() };
+    const replyToId = replyTo?.id || null;
+    if (!pendingSend.current || pendingSend.current.text !== text || pendingSend.current.receiverId !== receiverId || pendingSend.current.replyToId !== replyToId) {
+      pendingSend.current = { text, receiverId, replyToId, id: messagingService.createMessageId() };
     }
 
     try {
@@ -302,7 +371,8 @@ const ChatDetailScreen = ({ route, navigation }) => {
         receiverId,
         text,
         conversationExists,
-        pendingSend.current.id
+        pendingSend.current.id,
+        ...(replyToId ? [replyToId] : [])
       );
 
       if (!current()) return;
@@ -310,6 +380,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
       setConversationExists(true);
       pendingSend.current = null;
       setText(value => value === text ? '' : value);
+      setReplyTo(value => value?.id === replyToId ? null : value);
     } catch (error) {
       if (!current()) return;
       if (['insufficient_messages', 'insufficient_chat_passes'].includes(error.details?.reason)) {
@@ -409,6 +480,11 @@ const ChatDetailScreen = ({ route, navigation }) => {
           <Text>Retry updates</Text>
         </TouchableOpacity>
       </View> : null}
+      {!loading && recipient?.uid === receiverId ? (
+        <ChatRelationCard relation={relation} name={name} photo={recipient?.profilePic} busy={followBusy} onFollow={followFromChat}
+          onOpenProfile={() => navigation.navigate('UserProfile', { userId: receiverId, ...(route.params?.activeCallId ? { activeCallId: route.params.activeCallId } : {}) }, { pop: true })} />
+      ) : null}
+      {translateNotice ? <FadeIn from={-6} duration={200} style={styles.noticeWrap}><View accessibilityRole="alert" style={styles.notice}><Languages color={COLORS.primary} size={14} /><Text style={styles.noticeText}>{translateNotice}</Text></View></FadeIn> : null}
       {loading ? (
         <ActivityIndicator
           style={{ flex: 1 }}
@@ -418,11 +494,13 @@ const ChatDetailScreen = ({ route, navigation }) => {
         <FlatList
           style={{ flex: 1 }}
           ref={list}
-          data={shownMessages}
+          data={listMessages}
+          extraData={`${translateOn}|${highlightId}|${relationKind}`}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
+          onScrollToIndexFailed={({ index }) => setTimeout(() => list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.4 }), 250)}
           onContentSizeChange={() =>
             list.current?.scrollToEnd({
               animated: true,
@@ -434,31 +512,45 @@ const ChatDetailScreen = ({ route, navigation }) => {
             </Text>
           }
           renderItem={({ item }) => {
-            if (item.type === 'friendship_created') return (
-              <Text style={styles.systemMessage}>You and {name} are now friends 🎉</Text>
-            );
+            if (item.type === 'friendship_created') return <FriendsMoment name={name} />;
             const mine =
               item.senderId === user.uid;
+            const highlighted = highlightId === item.id;
+            const quote = item.replyTo?.id ? (
+              <TouchableOpacity accessibilityLabel={`Replying to ${authorName(item.replyTo.senderId)}: ${item.replyTo.text}`} onPress={() => jumpTo(item.replyTo.id)} style={[styles.quote, mine && styles.quoteMine]} hitSlop={6}>
+                <Text numberOfLines={2} style={styles.quoteText}><Text style={styles.quoteName}>{authorName(item.replyTo.senderId)}: </Text>{item.replyTo.text}</Text>
+              </TouchableOpacity>
+            ) : null;
             if (item.type === 'gift') return (
-              <FadeIn from={8} duration={240} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '75%' }}>
-                <View accessibilityLabel={item.text} style={styles.giftBubble}>
+              <SwipeToReply enabled={!blocked.blocked} onReply={() => startReply(item)} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '75%' }}>
+              <FadeIn from={8} duration={240}>
+                <TouchableOpacity activeOpacity={0.85} delayLongPress={280} onLongPress={() => startReply(item)} accessibilityHint="Swipe right or long press to reply" accessibilityLabel={item.text} style={[styles.giftBubble, highlighted && styles.highlight]}>
                   <GiftArt gift={{ ...item.giftSnapshot, priceCredits: item.priceCredits }} size={72} animated={false} />
                   <Text style={styles.giftText}>{mine ? item.text : `${name} ${String(item.text || 'Sent a gift').replace(/^Sent/, 'sent you')}`}</Text>
-                </View>
+                </TouchableOpacity>
               </FadeIn>
+              </SwipeToReply>
             );
 
             const read =
               mine && isMessageRead(item);
+            const translation = !mine && translateOn && item.translation?.text ? item.translation.text : '';
 
             return (
-              <FadeIn from={8} duration={240} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '75%' }}>
-              <View
+              <SwipeToReply enabled={!blocked.blocked} onReply={() => startReply(item)} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '78%' }}>
+              <FadeIn from={8} duration={240}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                delayLongPress={280}
+                onLongPress={() => startReply(item)}
+                accessibilityHint="Swipe right or long press to reply"
                 style={[
                   styles.bubble,
                   mine
                     ? styles.mine
                     : styles.theirs,
+                  quote && styles.bubbleWithQuote,
+                  highlighted && styles.highlight,
                 ]}
               >
                 <Text
@@ -474,15 +566,21 @@ const ChatDetailScreen = ({ route, navigation }) => {
                     </Text>
                   )}
 
-                  {!mine && item.translation?.text && !showOriginal.has(item.id) ? item.translation.text : item.text}
+                  {item.text}
                 </Text>
-                {!mine && item.translation?.text ? (
-                  <TouchableOpacity accessibilityLabel={showOriginal.has(item.id) ? 'Show translation' : 'Show original message'} onPress={() => toggleOriginal(item.id)} hitSlop={8}>
-                    <Text style={styles.translated}>{showOriginal.has(item.id) ? 'Show translation' : `Translated${languageName(item.translation.from) ? ` from ${languageName(item.translation.from)}` : ''} · Show original`}</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
+                {translation ? <>
+                  <View style={styles.translationRule} />
+                  <Text accessibilityLabel={`Translation${languageName(item.translation.from) ? ` from ${languageName(item.translation.from)}` : ''}: ${translation}`} style={styles.body}>{translation}</Text>
+                </> : null}
+              </TouchableOpacity>
+              {quote}
+              {item.id === lastIncomingTextId && translateOn ? (
+                <TouchableOpacity accessibilityLabel="Translation settings" onPress={() => navigation.navigate('ChatLanguage')} style={styles.translateChip} hitSlop={6}>
+                  <Text style={styles.translateChipText}>Translation settings</Text>
+                </TouchableOpacity>
+              ) : null}
               </FadeIn>
+              </SwipeToReply>
             );
           }}
         />
@@ -496,6 +594,16 @@ const ChatDetailScreen = ({ route, navigation }) => {
         </View>
       </View>}
       {isConsumer(user) && !blocked.blocked && <View style={styles.pass}><Sparkles color={COLORS.primary} size={15} /><Text style={styles.passText}>{chatAccessLabel(access)}</Text></View>}
+      {replyTo && !blocked.blocked ? (
+        <View style={styles.replyBar} accessibilityLabel={`Replying to ${authorName(replyTo.senderId)}`}>
+          <Reply color={COLORS.primary} size={16} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.replyBarName}>Replying to {authorName(replyTo.senderId)}</Text>
+            <Text numberOfLines={1} style={styles.replyBarText}>{replyTo.text}</Text>
+          </View>
+          <TouchableOpacity accessibilityLabel="Cancel reply" onPress={() => setReplyTo(null)} hitSlop={10} style={styles.replyBarClose}><X color={COLORS.textSecondary} size={16} /></TouchableOpacity>
+        </View>
+      ) : null}
       <View
         testID="chat-composer"
         ref={keyboard.composer}
@@ -600,7 +708,24 @@ const languageName = (code) => LANGUAGE_NAMES[code] || '';
 const styles = StyleSheet.create({
   giftBubble: { alignItems: 'center', paddingVertical: 12, paddingHorizontal: 18, borderRadius: 18, backgroundColor: 'rgba(255,181,71,0.14)', borderWidth: 1, borderColor: 'rgba(255,181,71,0.4)', marginVertical: 3 },
   giftText: { color: '#FFB547', fontWeight: '700', fontSize: 13, marginTop: 4, textAlign: 'center' },
-  translated: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', marginTop: 5 },
+  translationRule: { height: StyleSheet.hairlineWidth, backgroundColor: COLORS.border, marginVertical: 8 },
+  translateChip: { alignSelf: 'flex-start', marginTop: -2, marginBottom: 8, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: COLORS.surface },
+  translateChipText: { color: COLORS.textSecondary, fontSize: 11.5, fontWeight: '600' },
+  headerIconOn: { backgroundColor: COLORS.primarySoft, borderWidth: 1, borderColor: 'rgba(255,77,122,0.45)' },
+  translateSlash: { position: 'absolute', width: 24, height: 2, borderRadius: 1, backgroundColor: COLORS.textSecondary, transform: [{ rotate: '-45deg' }] },
+  noticeWrap: { position: 'absolute', top: 70, left: 0, right: 0, alignItems: 'center', zIndex: 5 },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 7, maxWidth: '88%', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: COLORS.surfaceAlt, borderWidth: 1, borderColor: COLORS.border },
+  noticeText: { color: COLORS.text, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
+  bubbleWithQuote: { marginBottom: 4 },
+  quote: { alignSelf: 'flex-start', marginBottom: 8, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: COLORS.surfaceAlt, borderLeftWidth: 3, borderLeftColor: COLORS.textSecondary },
+  quoteMine: { alignSelf: 'flex-end', borderLeftColor: COLORS.primary },
+  quoteText: { color: COLORS.textSecondary, fontSize: 12.5 },
+  quoteName: { color: COLORS.textSecondary, fontWeight: '800', fontSize: 12.5 },
+  highlight: { borderWidth: 2, borderColor: COLORS.secondary },
+  replyBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 6, paddingVertical: 8, paddingLeft: 12, paddingRight: 6, borderRadius: 14, backgroundColor: COLORS.surface, borderLeftWidth: 3, borderLeftColor: COLORS.primary },
+  replyBarName: { color: COLORS.primary, fontSize: 12, fontWeight: '800' },
+  replyBarText: { color: COLORS.textSecondary, fontSize: 13, marginTop: 1 },
+  replyBarClose: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.surfaceAlt },
   headerIdentity: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 220 },
   headerAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.primarySoft },
   headerAvatarEmpty: { alignItems: 'center', justifyContent: 'center' },
@@ -639,7 +764,6 @@ const styles = StyleSheet.create({
     marginTop: 90,
   },
 
-  systemMessage: { alignSelf: 'center', color: '#FFB547', backgroundColor: 'rgba(255,181,71,0.12)', overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, textAlign: 'center', marginVertical: 12, fontSize: 12.5, fontWeight: '600' },
 
   bubble: {
     paddingHorizontal: 14,

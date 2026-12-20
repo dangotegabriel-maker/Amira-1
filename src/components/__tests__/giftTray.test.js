@@ -55,12 +55,25 @@ test('locked gifts show what unlocks them, never call the server, and a gift gro
  const screen=render(<Tray visible hostUid="h" onClose={()=>{}}/>);await flush();
  expect(mockCatalog).toHaveBeenCalledWith('h');
  expect(screen.getByText('⭐ Your level 2')).toBeTruthy();expect(screen.getByText('Lv 3 in 200 Credits')).toBeTruthy();expect(screen.getByText('💗 Bond: Fan')).toBeTruthy();
- expect(screen.getByText('Lv 3')).toBeTruthy();expect(screen.getByText('Bond 2')).toBeTruthy();
+ expect(screen.getByText('Lv.3')).toBeTruthy();expect(screen.getByText('Bond 2')).toBeTruthy();
  await act(async()=>fireEvent.press(screen.getByText('Handbag')));
- expect(screen.getByText('🔒 Unlocks at Level 3')).toBeTruthy();
+ expect(screen.getByText('🔒 Handbag unlocks at Level 3')).toBeTruthy();
  await act(async()=>fireEvent.press(screen.getByLabelText('Send gift')));
  expect(mockSend).not.toHaveBeenCalled();expect(Alert.alert).toHaveBeenCalledWith('Handbag unlocks at Level 3',expect.stringContaining('200 Credits away'),expect.any(Array));
  mockSend.mockResolvedValue({transactionId:'t',bond:{level:2,name:'Friend',points:310,nextLevel:3,nextName:'Close friend',nextAt:1000}});
  await act(async()=>fireEvent.press(screen.getByText('Rose')));await act(async()=>fireEvent.press(screen.getByLabelText('Send gift')));await flush();
  expect(screen.getByText('💗 Bond: Friend')).toBeTruthy();expect(screen.queryByText('Bond 2')).toBeNull();
+});
+
+test('VIP-only gifts show a VIP badge and their price; non-VIP members are told to join VIP or pick a bigger gift',async()=>{
+ mockCatalog.mockResolvedValue({available:true,vip:false,level:{level:0,qualifyingCredits:0,nextLevel:1,nextAt:10000,creditsToNext:10000},gifts:[
+  {giftId:'kiss',name:'Kiss',priceCredits:1000,asset:{},vipOnly:true,locked:{reason:'vip_required'}},
+  {giftId:'rose',name:'Rose',priceCredits:1000,asset:{},locked:null}]});
+ const screen=render(<Tray visible hostUid="h" onClose={()=>{}}/>);await flush();
+ expect(screen.getByText('VIP')).toBeTruthy();expect(screen.getAllByText('1,000').length).toBe(2);
+ await act(async()=>fireEvent.press(screen.getByText('Kiss')));
+ expect(screen.getByText('🔒 Kiss is a VIP gift · or pick a bigger gift')).toBeTruthy();expect(screen.getByText('Unlock')).toBeTruthy();
+ await act(async()=>fireEvent.press(screen.getByLabelText('Send gift')));
+ expect(mockSend).not.toHaveBeenCalled();
+ const call=Alert.alert.mock.calls[0];expect(call[0]).toBe('Kiss is a VIP gift');call[2][0].onPress();expect(mockNavigate).toHaveBeenCalledWith('VipInfo');
 });

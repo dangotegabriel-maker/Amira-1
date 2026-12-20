@@ -19,7 +19,7 @@ test('the first recharge earns a capped one-time bonus',async()=>{
  expect(grantBonus).toHaveBeenCalledTimes(1);
 });
 test('the bonus is capped and Hosts are not offered it',async()=>{
- expect(bonusFor(2300)).toBe(300);expect(bonusFor(100)).toBe(30);
+ expect(bonusFor(230000)).toBe(30000);expect(bonusFor(10000)).toBe(3000);
  const {offers}=setup([],{hostStatus:{isApproved:true}});
  expect((await offers.status('h')).firstRecharge.eligible).toBe(false);
 });

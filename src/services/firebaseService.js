@@ -114,7 +114,7 @@ export const DEFAULT_USER_PROFILE = {
   earnings: { ...DEFAULT_EARNINGS },
   hostProfile: {
     bio: '', interests: [], gallery: [], introVideoUrl: '',
-    introVideoPath: '', rateTier: 'ENTRY', videoRateCredits: 25,
+    introVideoPath: '', rateTier: 'ENTRY', videoRateCredits: 2500,
   },
   settings: {
     doNotDisturb: false,

@@ -87,11 +87,11 @@ test('one-way follow is not friends; reciprocal creates event and consumer grant
  expect(docs.get(matching('/messages/')[0])).toMatchObject({type:'friendship_created',senderId:null});
  expect(docs.get(matching('/messageTransactions/')[0])).toMatchObject({source:'friendship',delta:5});
 });
-test('concurrent retries create one event; unfollow/refollow creates a new transition without regranting',async()=>{
+test('concurrent retries create one event; unfollow/refollow reactivates without a second chat moment or grant',async()=>{
  mutual(); await Promise.all([api.syncFriendship('c','h'),api.syncFriendship('h','c')]);
  docs.delete('users/h/following/c'); expect((await api.syncFriendship('c','h')).friends).toBe(false);
  jest.advanceTimersByTime(1); mutual(); await Promise.all([api.syncFriendship('c','h'),api.syncFriendship('h','c')]);
- expect(balance()).toBe(8); expect(matching('/messages/')).toHaveLength(2);
+ expect(balance()).toBe(8); expect(matching('/messages/')).toHaveLength(1);
  expect(docs.get(matching('friendships/')[0])).toMatchObject({active:true,transitionCount:2});
 });
 test('blocked or forged unsupported mutual relationship cannot create friendship',async()=>{
@@ -271,5 +271,20 @@ test('off-platform attempts are delivered but queued for moderator review once',
 test('a host reply to a member grows their bond; the member messaging alone does not',async()=>{
  docs.get('consumerRewards/c').freeMessages=3; await send('c','one'); await send('c','two');
  expect(docs.get('hostBonds/c__h')).toMatchObject({consumerUid:'c',hostUid:'h',points:0,lastChatSenderUid:'c'});
- await send('h','three'); expect(docs.get('hostBonds/c__h')).toMatchObject({points:3,lastChatSenderUid:'h'});
+ await send('h','three'); expect(docs.get('hostBonds/c__h')).toMatchObject({points:300,lastChatSenderUid:'h'});
+});
+
+test('a reply carries a short frozen quote of the original message',async()=>{
+ const first=await send('c','one','Bonjour, how was your day? '.repeat(10));
+ const reply=await api.sendText('h',{receiverId:'c',messageId:'two',text:'Great!',replyToId:first.messageId});
+ const quote=docs.get(`conversations/c__h/messages/${reply.messageId}`).replyTo;
+ expect(quote).toMatchObject({id:first.messageId,senderId:'c',type:'text'});
+ expect(quote.text.length).toBeLessThanOrEqual(140);expect(quote.text.endsWith('…')).toBe(true);
+});
+test('replies to missing, system or other-chat messages are refused and cost nothing',async()=>{
+ await expect(api.sendText('c',{receiverId:'h',messageId:'x',text:'Hi',replyToId:'nope'})).rejects.toMatchObject({code:'invalid-argument'});
+ mutual();await api.syncFriendship('c','h');const system=matching('/messages/')[0].split('/').at(-1);
+ await expect(api.sendText('h',{receiverId:'c',messageId:'y',text:'Hi',replyToId:system})).rejects.toMatchObject({code:'invalid-argument'});
+ await expect(api.sendText('c',{receiverId:'h',messageId:'z',text:'Hi',replyToId:'bad/path'})).rejects.toMatchObject({code:'invalid-argument'});
+ expect(balance()).toBe(8);
 });

@@ -5,10 +5,10 @@
 const BOND_LEVELS=Object.freeze([
  Object.freeze({level:0,name:'New',min:0}),
  Object.freeze({level:1,name:'Fan',min:1}),
- Object.freeze({level:2,name:'Friend',min:300}),
- Object.freeze({level:3,name:'Close friend',min:1000}),
- Object.freeze({level:4,name:'Best friend',min:3000}),
- Object.freeze({level:5,name:'Soulmate',min:8000}),
+ Object.freeze({level:2,name:'Friend',min:30000}),
+ Object.freeze({level:3,name:'Close friend',min:100000}),
+ Object.freeze({level:4,name:'Best friend',min:300000}),
+ Object.freeze({level:5,name:'Soulmate',min:800000}),
 ]);
 const MAX_BOND=BOND_LEVELS.length-1;
 const points=value=>Number.isSafeInteger(value)&&value>0?value:0;
@@ -28,7 +28,7 @@ const addPoints=(current,{consumerUid,hostUid,credits})=>{
 // Chatting grows the bond too, but only real back-and-forth counts: a message
 // earns points only when it answers the other person's last message, and at
 // most CHAT_DAILY_CAP points a day come from chat. Spamming alone earns nothing.
-const CHAT_POINTS=3,CHAT_DAILY_CAP=45;
+const CHAT_POINTS=300,CHAT_DAILY_CAP=4500;
 const dayKey=ms=>new Date(ms).toISOString().slice(0,10);
 const chatMessage=(current,{consumerUid,hostUid,senderUid,nowMs})=>{
  if(typeof consumerUid!=='string'||!consumerUid||typeof hostUid!=='string'||!hostUid||consumerUid===hostUid||![consumerUid,hostUid].includes(senderUid))throw new Error('Bond participants are invalid.');
