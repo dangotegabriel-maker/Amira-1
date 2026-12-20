@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, Image, StyleSheet, View } from 'react-native';
-import { Camera, PhoneOff, Video, VideoOff } from 'lucide-react-native';
+import { Camera, PhoneOff, Video } from 'lucide-react-native';
 import { Avatar, Pressy, Shade, useInsets, usePulse } from './ui';
 import { LocalRtcVideoView } from './RtcVideoView';
 import { rtcService } from '../services/rtcService';
@@ -109,7 +109,7 @@ const IncomingCallCard = ({ call, navigation, onDismiss, isSessionCurrent = alwa
     }
   };
 
-  const accept = async (cameraOff = false) => {
+  const accept = async () => {
     if (responseLock.current || !callId || !isSessionCurrent()) return;
     if (call?.expiresAtMs && call.expiresAtMs <= Date.now()) { onDismiss?.(); return; }
     responseLock.current = true;
@@ -136,7 +136,6 @@ const IncomingCallCard = ({ call, navigation, onDismiss, isSessionCurrent = alwa
           ...accepted,
         },
         creator: caller,
-        cameraOff,
       });
     } catch (error) {
       if (isSessionCurrent() && !handleExpiredCall(error)) {
@@ -186,11 +185,7 @@ const IncomingCallCard = ({ call, navigation, onDismiss, isSessionCurrent = alwa
           <View style={[styles.round, styles.decline]}><PhoneOff color="#FFFFFF" size={28} /></View>
           <Text style={styles.white}>Decline</Text>
         </Pressy>
-        <Pressy style={[styles.action, responding && styles.disabled]} onPress={() => accept(true)} disabled={responding} accessibilityRole="button" accessibilityLabel="Answer with camera off">
-          <View style={[styles.round, styles.small]}><VideoOff color="#FFFFFF" size={22} /></View>
-          <Text style={styles.white}>Camera off</Text>
-        </Pressy>
-        <Pressy style={[styles.action, responding && styles.disabled]} onPress={() => accept(false)} disabled={responding} accessibilityRole="button" accessibilityLabel="Accept">
+        <Pressy style={[styles.action, responding && styles.disabled]} onPress={accept} disabled={responding} accessibilityRole="button" accessibilityLabel="Accept">
           <View style={[styles.round, styles.accept]}>{responding ? <ActivityIndicator color="white" /> : <Video color="#FFFFFF" fill="#FFFFFF" size={28} />}</View>
           <Text style={styles.white}>Accept</Text>
         </Pressy>
@@ -213,10 +208,9 @@ const styles = StyleSheet.create({
   rate: { color: COLORS.warningText, fontWeight: '700', fontSize: 12.5 },
   previewTag: { position: 'absolute', alignSelf: 'center', top: '46%', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   previewText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
-  actions: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 30 },
+  actions: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 48 },
   action: { alignItems: 'center', gap: 8, minWidth: 80 },
   round: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
-  small: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.16)', marginBottom: 8 },
   decline: { backgroundColor: '#E5484D' },
   accept: { backgroundColor: '#22C55E' },
   disabled: { opacity: 0.6 },

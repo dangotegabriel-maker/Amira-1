@@ -3,7 +3,7 @@ import { withRouteSafety, leaveCallRoute } from '../../navigation/routeSafety';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, AppState, Image, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/ThemedText';
-import { Coins, Flag, Gift, MessageCircle, Mic, MicOff, PhoneOff, RefreshCw, VideoOff } from 'lucide-react-native';
+import { Coins, Flag, Gift, MessageCircle, Mic, MicOff, PhoneOff, RefreshCw } from 'lucide-react-native';
 import { Avatar, Button, FadeIn, IconTile, Pressy, Shade, useInsets, usePulse } from '../../components/ui';
 import { COLORS } from '../../theme/COLORS';
 import { BILLING_INCREMENT_SECONDS, DAILY_FREE_PREVIEW_SECONDS, RTC_RECONNECT_GRACE_SECONDS } from '../../config/callConfig';
@@ -36,8 +36,6 @@ const VideoCallScreen = ({ route, navigation }) => {
   const [phase, setPhase] = useState(initialCall?.status || 'ringing');
   const pulse = usePulse(!['connected', 'reconnecting'].includes(phase), 1.12, 1000);
   const [muted, setMuted] = useState(false);
-  // A Host can answer with the camera off and turn it on later.
-  const [cameraOff, setCameraOff] = useState(route.params?.cameraOff === true);
   const [remoteUid, setRemoteUid] = useState(null);
   const [chatOpen, setChatOpen] = useState(true);
   const [rtcReady, setRtcReady] = useState(false);
@@ -283,9 +281,9 @@ const VideoCallScreen = ({ route, navigation }) => {
     // Existing Agora mute methods preserve channel membership and camera choice.
     Promise.all([
       rtcService.setMicrophoneMuted(paymentPaused || muted),
-      rtcService.setCameraEnabled(!paymentPaused && !cameraOff),
+      rtcService.setCameraEnabled(!paymentPaused),
     ]).catch(() => {if(sessionCurrent())finishRef.current('media_pause_failed');});
-  }, [rtcReady, paymentPaused, muted, cameraOff, sessionCurrent]);
+  }, [rtcReady, paymentPaused, muted, sessionCurrent]);
 
   useEffect(() => {
     if (phase !== 'connected' || mode !== 'paid' || call?.simulated) return undefined;
@@ -356,7 +354,7 @@ const VideoCallScreen = ({ route, navigation }) => {
       <Text style={styles.status}>{endError ? "Call end not confirmed. Retry End Call." : status}</Text>
       <View style={styles.ringRate}><Text style={styles.rate}>{rate} credits/min</Text></View>
     </View>}
-    {rtcReady && !cameraOff && <LocalRtcVideoView style={[styles.preview, { top: insets.top + 74 }]} />}
+    {rtcReady && <LocalRtcVideoView style={[styles.preview, { top: insets.top + 74 }]} />}
     {paymentPaused && inCall && <View style={styles.decision}>
       <IconTile icon={Coins} size={56} radius={18} color="#FFB547" bg="rgba(255,181,71,0.14)" style={{ marginBottom: 12 }} />
       <Text style={styles.decisionTitle}>
@@ -374,7 +372,7 @@ const VideoCallScreen = ({ route, navigation }) => {
     <View style={[styles.controls, { paddingBottom: Math.max(insets.bottom, 14) + 16 }]}>
       {inCall ? <>
         {ctl(muted ? 'Unmute' : 'Mute', () => setMuted(!muted), muted || paymentPaused ? <MicOff color="white" size={24} /> : <Mic color="white" size={24} />)}
-        {cameraOff ? ctl('Turn camera on', () => setCameraOff(false), <VideoOff color="white" size={24} />) : ctl('Switch camera', () => rtcService.switchCamera(), <RefreshCw color="white" size={24} />)}
+        {ctl('Switch camera', () => rtcService.switchCamera(), <RefreshCw color="white" size={24} />)}
         {ctl(chatOpen ? 'Hide Call Chat' : 'Open Call Chat', ()=>setChatOpen((open) => !open), <MessageCircle color="white" size={24} />, { disabled: phase!=='connected' })}
         {ctl('Call safety', safety, <Flag color="white" size={24} />)}
         {ctl('End Call', () => finish(), <PhoneOff color="white" size={26} />, { style: styles.hangup })}
