@@ -1,5 +1,5 @@
 import { COLORS } from '../theme/COLORS';
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '../components/ThemedText';
 import { useNavigation } from '@react-navigation/native';
@@ -12,7 +12,7 @@ import { useSessionGuard } from '../hooks/useSessionGuard';
 import { useUser } from './UserContext';
 import { incomingBanner, totalUnread, visibleConversations } from '../utils/messageActivity';
 
-const Context = createContext({ unread: 0, setActiveConversation: () => {} });
+const Context = createContext({ unread: 0, setActiveConversation: () => {}, setInCall: () => {} });
 export const useMessageActivity = () => useContext(Context);
 
 export const MessageActivityProvider = ({ children }) => {
@@ -22,6 +22,9 @@ export const MessageActivityProvider = ({ children }) => {
   const navigation = useNavigation(), insets = useSafeAreaInsets();
   const [unread, setUnread] = useState(0), [banner, setBanner] = useState(null);
   const activeConversation = useRef(null), appState = useRef(AppState.currentState);
+  // No message pop-ups over a video call: they cover the other person's video.
+  const [inCall, setInCallState] = useState(false);
+  const setInCall = useCallback((value) => { setInCallState(!!value); if (value) setBanner(null); }, []);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => { appState.current = state; if (state !== 'active') setBanner(null); });
     return () => subscription.remove();
@@ -73,10 +76,10 @@ export const MessageActivityProvider = ({ children }) => {
     const target = banner; setBanner(null);
     if (current() && target && !(await blockService.getRelationship(target.userId)).blocked && current()) navigation.navigate('ChatDetail', { userId: target.userId, name: target.name });
   };
-  return <Context.Provider value={{ unread, setActiveConversation }}>
+  return <Context.Provider value={{ unread, setActiveConversation, setInCall }}>
     <View style={{ flex: 1 }}>{children}
       {error && <TouchableOpacity onPress={() => setRetry(value => value + 1)}><Text>Message updates unavailable. Tap to retry.</Text></TouchableOpacity>}
-      {banner && <TouchableOpacity accessibilityLabel="Open incoming message" style={[styles.banner, { top: insets.top + 8 }]} onPress={() => openBanner().catch(() => {})}>
+      {banner && !inCall && <TouchableOpacity accessibilityLabel="Open incoming message" style={[styles.banner, { top: insets.top + 8 }]} onPress={() => openBanner().catch(() => {})}>
         <Text style={styles.name}>{banner.name}</Text><Text numberOfLines={2}>{banner.text}</Text>
       </TouchableOpacity>}
     </View>

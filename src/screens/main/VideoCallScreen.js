@@ -15,6 +15,7 @@ import { blockService } from '../../services/blockService';
 import { reportService } from '../../services/reportService';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { useUser } from '../../context/UserContext';
+import { useMessageActivity } from '../../context/MessageActivityContext';
 import { LocalRtcVideoView, RemoteRtcVideoView } from '../../components/RtcVideoView';
 import GiftTray from '../../components/GiftTray';
 import CallChatOverlay from '../../components/CallChatOverlay';
@@ -38,6 +39,8 @@ const VideoCallScreen = ({ route, navigation }) => {
   const [muted, setMuted] = useState(false);
   const [remoteUid, setRemoteUid] = useState(null);
   const [chatOpen, setChatOpen] = useState(true);
+  const { setInCall } = useMessageActivity();
+  useEffect(() => { setInCall?.(true); return () => setInCall?.(false); }, [setInCall]);
   const [rtcReady, setRtcReady] = useState(false);
   const [clockReady, setClockReady] = useState(initialCall?.simulated === true);
   const [giftOpen,setGiftOpen]=useState(false),[giftNotice,setGiftNotice]=useState(null);
@@ -339,10 +342,7 @@ const VideoCallScreen = ({ route, navigation }) => {
     {inCall ? <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
       <View style={{ flex: 1 }}>
         <Text style={styles.topName} numberOfLines={1}>{name}</Text>
-        <Text style={styles.status}>{endError ? "Call end not confirmed. Retry End Call." : status}</Text>
-        {phase === 'connected' && mode === 'paid' && <Text style={styles.billing}>
-          {formatTime(duration)}{isConsumer ? ' · ' + coins + ' credits · next ' + quoteIncrement(rate) + ' credits/' + BILLING_INCREMENT_SECONDS + 's' : ''}
-        </Text>}
+        <Text style={styles.status}>{endError ? "Call end not confirmed. Retry End Call." : phase === 'connected' && mode === 'paid' ? formatTime(duration) : status}</Text>
       </View>
       <View style={styles.ratePill}><Coins color={COLORS.accent || '#FFB547'} size={15} /><Text style={styles.rate}>{rate} credits/min</Text></View>
     </View> : <View style={styles.ring}>

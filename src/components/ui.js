@@ -47,14 +47,24 @@ let gradientId = 0;
 const useGradientId = () => { const id = useRef(null); if (!id.current) { gradientId += 1; id.current = `g${gradientId}`; } return id.current; };
 
 // Fills its parent with a linear gradient (left-top to right-bottom by default).
+// Split "rgba(r,g,b,a)" into an opaque colour and an opacity. Android's SVG
+// renderer can drop the alpha of an rgba stop colour and draw it fully
+// opaque, which turned every photo fade into a black sheet.
+export const stopColorProps = (color) => {
+  const match = typeof color === 'string' && color.replace(/\s+/g, '').match(/^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/i);
+  if (!match) return { stopColor: color, stopOpacity: 1 };
+  const opacity = Math.max(0, Math.min(1, Number(match[4])));
+  return { stopColor: `rgb(${match[1]},${match[2]},${match[3]})`, stopOpacity: Number.isFinite(opacity) ? opacity : 1 };
+};
+
 export const Gradient = ({ colors = [UI.acc, UI.acc2], style, angle = 'diag', radial, children, radius = 0 }) => {
   const id = useGradientId();
   const [x2, y2] = angle === 'h' ? ['1', '0'] : angle === 'v' ? ['0', '1'] : ['1', '1'];
   return <View style={[{ overflow: 'hidden', borderRadius: radius, zIndex: 0 }, style]}>
     <Svg style={[StyleSheet.absoluteFill, { zIndex: -1 }]} width="100%" height="100%" preserveAspectRatio="none">
       <Defs>{radial
-        ? <RadialGradient id={id} cx="50%" cy="40%" r="70%">{colors.map((c, i) => <Stop key={i} offset={i / (colors.length - 1)} stopColor={c} />)}</RadialGradient>
-        : <LinearGradient id={id} x1="0" y1="0" x2={x2} y2={y2}>{colors.map((c, i) => <Stop key={i} offset={i / (colors.length - 1)} stopColor={c} />)}</LinearGradient>}</Defs>
+        ? <RadialGradient id={id} cx="50%" cy="40%" r="70%">{colors.map((c, i) => <Stop key={i} offset={i / (colors.length - 1)} {...stopColorProps(c)} />)}</RadialGradient>
+        : <LinearGradient id={id} x1="0" y1="0" x2={x2} y2={y2}>{colors.map((c, i) => <Stop key={i} offset={i / (colors.length - 1)} {...stopColorProps(c)} />)}</LinearGradient>}</Defs>
       <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
     </Svg>
     {children}

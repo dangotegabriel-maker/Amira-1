@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { Text } from './ThemedText';
+import { stopColorProps } from './ui';
 const { giftTier } = require('../../shared/giftCatalog');
 
 // Amira's gift artwork: each gift sits in its own lit "display case": a
@@ -55,13 +56,13 @@ const GiftArt = ({ gift, size = 64, animated = true }) => {
     <Svg style={StyleSheet.absoluteFill} width={size} height={size}>
       <Defs>
         <RadialGradient id={`${id}g`} cx="50%" cy="45%" r="50%">
-          <Stop offset="0" stopColor={look.glow[0]} />
-          <Stop offset="0.55" stopColor={look.glow[1]} />
-          <Stop offset="1" stopColor={look.glow[2]} />
+          <Stop offset="0" {...stopColorProps(look.glow[0])} />
+          <Stop offset="0.55" {...stopColorProps(look.glow[1])} />
+          <Stop offset="1" {...stopColorProps(look.glow[2])} />
         </RadialGradient>
         <RadialGradient id={`${id}s`} cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor="rgba(0,0,0,0.55)" />
-          <Stop offset="1" stopColor="rgba(0,0,0,0)" />
+          <Stop offset="0" stopColor="rgb(0,0,0)" stopOpacity={0.55} />
+          <Stop offset="1" stopColor="rgb(0,0,0)" stopOpacity={0} />
         </RadialGradient>
       </Defs>
       <Ellipse cx={size / 2} cy={size * 0.46} rx={size * 0.5} ry={size * 0.46} fill={`url(#${id}g)`} />
