@@ -191,6 +191,7 @@ exports.translateChatMessage=onDocumentCreated({region,document:'conversations/{
   try{await chatTranslator.translateNewMessage(event.params.conversationId,event.params.messageId,event.data?.data());}
   catch(error){console.warn('Chat translation skipped',error?.message||error);}
 });
+exports.translateChatMessages=onCall(callable,async(request)=>{const uid=requireAuth(request);try{return await chatTranslator.translateForReader(uid,request.data);}catch(error){if(error?.message==='invalid')throw new HttpsError('invalid-argument','Choose messages from your own chat.');throw new HttpsError('unavailable','Translation is unavailable right now.');}});
 exports.setChatLanguage=onCall(callable,async(request)=>{const uid=requireAuth(request);try{return await chatTranslator.setChatLanguage(uid,request.data);}catch(_){throw new HttpsError('invalid-argument','Choose a supported language.');}});
 exports.listContacts=onCall(callable,(request)=>socialHub.listContacts(requireAuth(request),request.data));
 exports.listGiftHistory=onCall(callable,(request)=>socialHub.giftHistory(requireAuth(request),request.data));

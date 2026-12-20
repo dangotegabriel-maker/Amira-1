@@ -11,6 +11,16 @@ const validFollow = (a, b, data, aUid, bUid) => Boolean(data && (
   || (M.approvedHost(a) && isConsumer(b) && data.sourceId === aUid && data.targetId === bUid && data.sourceRole === 'host' && data.targetRole === 'consumer')
 ));
 const summary = (uid, profile) => ({ uid, username: profile.username || '', profilePic: profile.profilePic || '', role: accountRole(profile) });
+// A short, frozen copy of the message being replied to, so the quote survives
+// even if the original later scrolls out of the loaded window.
+const REPLYABLE = new Set(['text', 'gift']);
+const quoteOf = (snapshot) => {
+  const data = snapshot?.exists ? snapshot.data() : null;
+  if (!data || !REPLYABLE.has(data.type) || typeof data.senderId !== 'string') return null;
+  const raw = data.type === 'gift' ? (data.giftSnapshot?.name ? `🎁 ${data.giftSnapshot.name}` : '🎁 Gift') : String(data.text || '');
+  const text = raw.replace(/\s+/g, ' ').trim();
+  return { id: snapshot.id, senderId: data.senderId, type: data.type, text: text.length > 140 ? `${text.slice(0, 139)}…` : text };
+};
 const followIncarnation = (snapshot) => {
   const value = snapshot?.data()?.createdAt;
   if (value && Number.isInteger(value.seconds) && Number.isInteger(value.nanoseconds)) return `${value.seconds}.${value.nanoseconds}`;
@@ -70,6 +80,7 @@ const createSocialMessaging = ({ db, FieldValue, HttpsError, now: clock = () => 
     const receiverId = id(data.receiverId), requestId = id(data.messageId), participants = pair(uid, receiverId);
     if (data.type !== undefined && data.type !== 'text') throw new HttpsError('invalid-argument', 'Only text messages are supported.');
     const text = typeof data.text === 'string' ? data.text.trim() : '';
+    const replyToId = data.replyToId === undefined || data.replyToId === null ? null : id(data.replyToId);
     if (!text || text.length > 2000) throw new HttpsError('invalid-argument', 'Messages must contain 1–2,000 characters.');
     const conversationId = participants.join('__'), messageId = M.eventId('text', uid, requestId);
     const [actorPre,targetPre]=await Promise.all([db.doc(`users/${uid}`).get(),db.doc(`users/${receiverId}`).get()]);
@@ -85,15 +96,19 @@ const createSocialMessaging = ({ db, FieldValue, HttpsError, now: clock = () => 
       const senderConsumer=isConsumer(sender),consumerUid=senderConsumer?uid:receiverId,hostUid=senderConsumer?receiverId:uid;
       const rewardRef = db.doc(`consumerRewards/${consumerUid}`),windowRef = db.doc(`consumerRewards/${consumerUid}/chatWindows/${conversationId}`);
       const bondRef = db.doc(`hostBonds/${B.pairId(consumerUid,hostUid)}`);
-      const [conversation, existing, rewards, config, window, outgoing, incoming, walletSnap, bondSnap] = await Promise.all([
+      const replyRef = replyToId ? db.doc(`conversations/${conversationId}/messages/${replyToId}`) : null;
+      const [conversation, existing, rewards, config, window, outgoing, incoming, walletSnap, bondSnap, replySnap] = await Promise.all([
         tx.get(conversationRef), tx.get(messageRef), tx.get(rewardRef), tx.get(db.doc('economyConfig/current')),
         tx.get(windowRef), tx.get(db.doc(`users/${uid}/following/${receiverId}`)), tx.get(db.doc(`users/${receiverId}/following/${uid}`)),tx.get(db.doc(`creditWallets/${consumerUid}`)),tx.get(bondRef),
+        replyRef ? tx.get(replyRef) : Promise.resolve(null),
       ]);
       validateConversation(conversation.data(), participants);
       if (existing.exists) {
         if (existing.data().text !== text || existing.data().senderId !== uid) throw new HttpsError('already-exists', 'This send identifier was already used.');
         return { conversationId, messageId, idempotent: true };
       }
+      const replyTo = replyRef ? quoteOf(replySnap) : null;
+      if (replyRef && !replyTo) throw new HttpsError('invalid-argument', 'That message can no longer be replied to.');
       const serverNowMs = clock();
       const friends = validFollow(sender, receiver, outgoing.data(), uid, receiverId)
         && validFollow(receiver, sender, incoming.data(), receiverId, uid);
@@ -135,7 +150,7 @@ const createSocialMessaging = ({ db, FieldValue, HttpsError, now: clock = () => 
       const chatBond = B.chatMessage(bondSnap.exists ? bondSnap.data() : null, { consumerUid, hostUid, senderUid: uid, nowMs: serverNowMs });
       tx.set(bondRef, { ...chatBond.bond, updatedAt: now }, { merge: true });
       const message = { text, senderId: uid, type: 'text', createdAt: now };
-      tx.create(messageRef, { ...message, id: messageId, conversationId, receiverId, status: 'sent' });
+      tx.create(messageRef, { ...message, id: messageId, conversationId, receiverId, status: 'sent', ...(replyTo ? { replyTo } : {}) });
       // Off-platform attempts are delivered but queued for moderator review.
       const risk = offPlatformRisk(text);
       if (risk) tx.set(db.doc(`safetyFlags/${messageId}`), { kind: risk, reason: 'off_platform', conversationId, messageId, senderId: uid, receiverId, status: 'open', createdAt: now });
@@ -194,12 +209,17 @@ const createSocialMessaging = ({ db, FieldValue, HttpsError, now: clock = () => 
       const grants = event.exists ? [] : await Promise.all(participants.map((uid) => M.prepareMessageGrant({ tx, db, FieldValue, uid,
         amount: policy.friendshipMessages, source: 'friendship', sourceId: friendshipId, policyVersion: policy.version })));
       const transitionCount = event.exists ? (Number.isSafeInteger(state.transitionCount) ? state.transitionCount : 1) + 1 : 1;
-      const now = FieldValue.serverTimestamp(), messageId = `friendship_${friendshipId}_${transitionCount}`;
-      const message = { type: 'friendship_created', text: "You're now Friends 🤝", createdAt: now, senderId: null };
+      const now = FieldValue.serverTimestamp();
       grants.forEach((grant) => grant());
-      const friendship = { participantIds: participants, conversationId, messageId, active: true, activationKey, transitionCount, activatedAt: now, updatedAt: now, policyVersion: policy.version };
-      if (event.exists) tx.set(db.doc(`friendships/${friendshipId}`), friendship, { merge: true });
-      else tx.create(db.doc(`friendships/${friendshipId}`), { ...friendship, createdAt: now });
+      // Re-friending after an unfollow only flips the state back: the chat keeps
+      // its single "You have become friends" moment and the top card shows Friends.
+      if (event.exists) {
+        tx.set(db.doc(`friendships/${friendshipId}`), { active: true, activationKey, transitionCount, activatedAt: now, updatedAt: now, policyVersion: policy.version }, { merge: true });
+        return { friends: true, created: false, reactivated: true };
+      }
+      const messageId = `friendship_${friendshipId}_1`;
+      const message = { type: 'friendship_created', text: 'You have become friends', createdAt: now, senderId: null };
+      tx.create(db.doc(`friendships/${friendshipId}`), { participantIds: participants, conversationId, messageId, active: true, activationKey, transitionCount, activatedAt: now, updatedAt: now, policyVersion: policy.version, createdAt: now });
       tx.create(db.doc(`conversations/${conversationId}/messages/${messageId}`), { ...message, id: messageId, conversationId, participantIds: participants, status: 'sent' });
       tx.set(db.doc(`conversations/${conversationId}`), conversationPatch(conversation.data(), participants, profiles, message, now));
       return { friends: true, created: true };

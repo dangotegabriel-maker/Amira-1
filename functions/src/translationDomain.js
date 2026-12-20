@@ -37,7 +37,10 @@ const createChatTranslator=({db,FieldValue,translate})=>{
     if(typeof receiverId!=='string')return {translated:false,reason:'no-receiver'};
     const receiver=await db.doc(`users/${receiverId}`).get();
     if(!receiver.exists||receiver.data().autoTranslate===false)return {translated:false,reason:'off'};
-    const target=languageFor(receiver.data());
+    return translateInto(conversationId,messageId,message,languageFor(receiver.data()));
+  };
+  const translateInto=async(conversationId,messageId,message,target)=>{
+    const receiverId=message.receiverId;
     const result=await translate(message.text,target);
     const from=baseCode(result?.from);
     const ref=db.doc(`conversations/${conversationId}/messages/${messageId}`);
@@ -51,6 +54,27 @@ const createChatTranslator=({db,FieldValue,translate})=>{
     if(risk&&!offPlatformRisk(message.text))await db.doc(`safetyFlags/${messageId}`).set({kind:risk,reason:'off_platform',conversationId,messageId,senderId:message.senderId||'',receiverId,status:'open',viaTranslation:true,createdAt:FieldValue.serverTimestamp()},{merge:true});
     return {translated:true,lang:target};
   };
+  // Turning auto-translate back on in a chat fills in the recent messages that
+  // arrived while it was off. Only the reader of a message can ask, and only
+  // messages without a translation for their current language are sent out.
+  const MAX_BATCH=20;
+  const translateForReader=async(uid,input={})=>{
+    const conversationId=input?.conversationId,ids=input?.messageIds;
+    if(typeof uid!=='string'||typeof conversationId!=='string'||!/^[A-Za-z0-9_-]{1,128}__[A-Za-z0-9_-]{1,128}$/.test(conversationId)||!conversationId.split('__').includes(uid))throw new Error('invalid');
+    if(!Array.isArray(ids)||!ids.length||ids.length>MAX_BATCH||ids.some(id=>typeof id!=='string'||!/^[A-Za-z0-9_-]{1,200}$/.test(id)))throw new Error('invalid');
+    const reader=await db.doc(`users/${uid}`).get();
+    const target=languageFor(reader.exists?reader.data():null);
+    let translated=0;
+    for(const messageId of [...new Set(ids)]){
+      const snap=await db.doc(`conversations/${conversationId}/messages/${messageId}`).get();
+      const message=snap.exists?snap.data():null;
+      if(!message||message.receiverId!==uid||message.type!=='text'||typeof message.text!=='string'||!message.text.trim())continue;
+      if(message.translation?.lang===target)continue;
+      try{if((await translateInto(conversationId,messageId,message,target)).translated)translated+=1;}
+      catch(_){/* one failed message never stops the rest */}
+    }
+    return {translated,lang:target};
+  };
   const setChatLanguage=async(uid,input={})=>{
     if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(key=>!['language','autoTranslate'].includes(key)))throw new Error('invalid');
     const patch={};
@@ -60,7 +84,7 @@ const createChatTranslator=({db,FieldValue,translate})=>{
     await db.doc(`users/${uid}`).set(patch,{merge:true});
     return {ok:true};
   };
-  return {translateNewMessage,setChatLanguage};
+  return {translateNewMessage,translateForReader,setChatLanguage};
 };
 
 // Google Cloud Translation v3 using the Functions service account.

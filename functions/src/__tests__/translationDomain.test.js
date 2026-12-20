@@ -42,3 +42,15 @@ test('Google client sends the text and reads the detected language',async()=>{
  expect(JSON.parse(options.body)).toEqual({contents:['Bonjour'],targetLanguageCode:'en',mimeType:'text/plain'});
  expect(options.headers.Authorization).toBe('Bearer tok');
 });
+
+test('turning translation back on fills in recent incoming messages for the reader only',async()=>{
+ docs.set('conversations/c1__h1/messages/a',{text:'Bonjour',type:'text',senderId:'c1',receiverId:'h1'});
+ docs.set('conversations/c1__h1/messages/b',{text:'Bonjour',type:'text',senderId:'h1',receiverId:'c1'});
+ docs.set('conversations/c1__h1/messages/c',{text:'Hello',type:'text',senderId:'c1',receiverId:'h1',translation:{lang:'en',same:true}});
+ expect(await t.translateForReader('h1',{conversationId:'c1__h1',messageIds:['a','b','c','missing']})).toEqual({translated:1,lang:'en'});
+ expect(docs.get('conversations/c1__h1/messages/a').translation).toEqual({lang:'en',from:'fr',text:'Hello'});
+ expect(docs.get('conversations/c1__h1/messages/b').translation).toBeUndefined();
+ expect(fake).toHaveBeenCalledTimes(1);
+ await expect(t.translateForReader('x9',{conversationId:'c1__h1',messageIds:['a']})).rejects.toThrow('invalid');
+ await expect(t.translateForReader('h1',{conversationId:'c1__h1',messageIds:Array.from({length:21},(_,i)=>`m${i}`)})).rejects.toThrow('invalid');
+});
