@@ -46,6 +46,7 @@ import StoryViewerScreen from '../screens/main/StoryViewerScreen';
 import MomentsScreen from '../screens/main/MomentsScreen';
 import SaveLoginScreen from '../screens/main/SaveLoginScreen';
 import ManageGalleryScreen from '../screens/host/ManageGalleryScreen';
+import HostCallRateScreen from '../screens/host/HostCallRateScreen';
 import MyStoriesScreen from '../screens/main/MyStoriesScreen';
 import ChatLanguageScreen from '../screens/main/ChatLanguageScreen';
 import ChangePasswordScreen from '../screens/main/ChangePasswordScreen';
@@ -125,6 +126,7 @@ const RootNavigator = () => {
           <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ headerShown: true, title: 'Password' }} />
           <Stack.Screen name="ChatLanguage" component={ChatLanguageScreen} options={{ headerShown: true, title: 'Chat language' }} />
           {isApprovedHost(user) && <Stack.Screen name="ManageGallery" component={ManageGalleryScreen} options={{ headerShown: true, title: 'My gallery' }} />}
+          {isApprovedHost(user) && <Stack.Screen name="HostCallRate" component={HostCallRateScreen} options={{ headerShown: true, title: 'Call rate' }} />}
           {isApprovedHost(user) && <Stack.Screen name="MyStories" component={MyStoriesScreen} options={{ headerShown: true, title: 'Stories and Moments' }} />}
           <Stack.Screen name="Leaderboard" component={LeaderboardScreen} options={{ headerShown: true, title: approvedHost ? 'Top supporters' : 'Supporters' }} />
           <Stack.Screen name="Contacts" component={ContactsScreen} options={{ headerShown: true, title: 'Contacts' }} />

@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, FadeIn, Gradient, IconTile, Pressy, Row, Screen } from '../../components/ui';
 import { Text } from '../../components/ThemedText';
-import { ChevronRight, Coins, Crown, Eye, Gift, Headphones, ImagePlus, Images, ListChecks, LogOut, Pencil, Settings, ShieldCheck, Sparkles, Trophy, Users, Wallet } from 'lucide-react-native';
+import { ChevronRight, Coins, Crown, Eye, Gift, Headphones, ImagePlus, Images, ListChecks, LogOut, Pencil, Settings, ShieldCheck, Sparkles, Trophy, Users, Video, Wallet } from 'lucide-react-native';
 import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
 import { getCountryByCode } from '../../data/countries';
@@ -65,6 +65,7 @@ const MyProfileScreen = ({ navigation }) => {
     </Pressy>)}</FadeIn> : null}
 
     {approvedHost && <Row icon={Coins} title="Earnings" sub="Earnings and cash-out" onPress={() => navigation.navigate('HostEarnings')} />}
+    {approvedHost && <Row icon={Video} title="Call rate" sub={Number.isSafeInteger(user?.hostProfile?.videoRateCredits) ? `${user.hostProfile.videoRateCredits.toLocaleString()} Credits per minute` : 'Set what members pay per minute'} onPress={() => navigation.navigate('HostCallRate')} />}
 
     {!approvedHost && <FadeIn index={3}><Pressy accessibilityLabel="View Invite and Earn availability" style={styles.invite} onPress={()=>navigation.navigate('InviteEarn')}>
       <Gift color={COLORS.primary} size={20}/><View style={{ flex: 1 }}><Text style={styles.inviteTitle}>Invite & Earn</Text><Text style={styles.inviteText}>Invite friends and earn bonus Credits.</Text></View><ChevronRight color={COLORS.primary} size={18} />
