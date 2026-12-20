@@ -1,6 +1,10 @@
 // Design preview: renders real screens with sample data so they can be
 // screenshotted on the web. Start with: AMIRA_PREVIEW=1 npx expo start --web
-import React from 'react';
+import React, { useEffect } from 'react';
+import { Alert } from 'react-native';
+import { Clock, LayoutGrid } from 'lucide-react-native';
+import { DialogHost } from '../src/components/AppDialog';
+import IncomingCallCard from '../src/components/IncomingCallCard';
 import { NavigationContainer } from '@react-navigation/native';
 import { NAVIGATION_THEME } from '../src/theme/navigationTheme';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -13,12 +17,9 @@ import InterestsScreen from '../src/screens/onboarding/InterestsScreen';
 import LocationPermissionScreen from '../src/screens/onboarding/LocationPermissionScreen';
 import LoginScreen from '../src/screens/onboarding/LoginScreen';
 import NameSetupScreen from '../src/screens/onboarding/NameSetupScreen';
-import OTPScreen from '../src/screens/onboarding/OTPScreen';
-import PhoneLoginScreen from '../src/screens/onboarding/PhoneLoginScreen';
 import PhotoUploadScreen from '../src/screens/onboarding/PhotoUploadScreen';
 import RoleSelectionScreen from '../src/screens/onboarding/RoleSelectionScreen';
 import SplashScreen from '../src/screens/onboarding/SplashScreen';
-import WelcomeScreen from '../src/screens/onboarding/WelcomeScreen';
 import BlockedUsersScreen from '../src/screens/main/BlockedUsersScreen';
 import CallSummaryScreen from '../src/screens/main/CallSummaryScreen';
 import ChangePasswordScreen from '../src/screens/main/ChangePasswordScreen';
@@ -90,12 +91,9 @@ const SCREENS = [
   ['LocationPermission', LocationPermissionScreen],
   ['Login', LoginScreen],
   ['NameSetup', NameSetupScreen],
-  ['OTP', OTPScreen],
-  ['PhoneLogin', PhoneLoginScreen],
   ['PhotoUpload', PhotoUploadScreen],
   ['RoleSelection', RoleSelectionScreen],
   ['Splash', SplashScreen],
-  ['Welcome', WelcomeScreen],
   ['BlockedUsers', BlockedUsersScreen, { options: { headerShown: true, title: 'Blocked people' } }],
   ['CallSummary', CallSummaryScreen],
   ['ChangePassword', ChangePasswordScreen, { options: { headerShown: true, title: 'Password' } }],
@@ -137,13 +135,24 @@ const SCREENS = [
   ['HostVisitors', HostVisitorsScreen, { options: { headerShown: true, title: 'Profile visitors' } }],
 ];
 
+// ?dialog=story or ?dialog=confirm opens a sample pop-up over the screen.
+const SAMPLE_DIALOGS = {
+  story: () => Alert.alert('Where should this go?', 'Pick how long people can see it.', [
+    { text: 'Just 24 hours', sub: 'Shows in Stories, then disappears', icon: Clock },
+    { text: 'Keep as Moment', sub: 'Stays on your profile after 24 hours', icon: LayoutGrid },
+  ], { cancelable: true, badge: '📸', confirmText: 'Post' }),
+  confirm: () => Alert.alert('Delete this story?', 'It will be removed from your profile and Moments.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive' }]),
+  info: () => Alert.alert('Story posted', 'Your story is live for 24 hours.'),
+};
+
 export default function PreviewApp() {
   const fonts = useAppFonts();
+  useEffect(() => { if (fonts) { const t = setTimeout(() => SAMPLE_DIALOGS[params.get('dialog')]?.(), 600); return () => clearTimeout(t); } return undefined; }, [fonts]);
   if (!fonts) return null;
   return <SafeAreaProvider><UserProvider><NavigationContainer theme={NAVIGATION_THEME}>
     <Stack.Navigator initialRouteName={screen} screenOptions={STACK_SCREEN_OPTIONS}>
       <Stack.Screen name="MainTabs" component={MainTabNavigator} initialParams={tab ? { screen: tab } : undefined} />
       {SCREENS.map(([name, component, extra]) => <Stack.Screen key={name} name={name} component={component} initialParams={INITIAL[name]} {...(extra || {})} />)}
     </Stack.Navigator>
-  </NavigationContainer></UserProvider></SafeAreaProvider>;
+  </NavigationContainer>{params.get('incoming') ? <IncomingCallCard call={{ callId: 'c1', callerId: 'c1', ratePerMinute: 25 }} navigation={{ navigate: () => {} }} /> : null}<DialogHost /></UserProvider></SafeAreaProvider>;
 }
