@@ -1,5 +1,5 @@
-import { File } from 'expo-file-system';
-import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, getDownloadURL, getStorage, ref, uploadBytesResumable } from 'firebase/storage';
+import { readNativeBlob } from './nativeBlob';
 import { app, auth, firebaseConfig } from './firebaseService';
 import { mediaUploadsEnabled } from '../config/mediaUploads';
 
@@ -30,7 +30,7 @@ const validateCategory = (category) => {
 };
 
 const friendlyUploadError = (error) => {
-  if (error?.message?.startsWith('Unsupported') || error?.message?.includes('too large') || error?.message?.includes('required') || error?.message?.includes('not permitted')) return error;
+  if (error?.message?.startsWith('Unsupported') || error?.message?.includes('too large') || error?.message?.includes('required') || error?.message?.includes('not permitted') || error?.message?.includes('could not be read')) return error;
   const messages = {
     'storage/unauthenticated': 'Your session has expired. Please sign in again.',
     'storage/unauthorized': 'Firebase Storage denied this upload. Check that the project Storage rules have been deployed.',
@@ -73,21 +73,25 @@ export const mediaService = {
     const objectPath = `users/${currentUser.uid}/${safeCategory}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
     const isPrivateEvidence = safeCategory.startsWith('verification/');
     diagnostic('prepared', { authenticated: true, uid: currentUser.uid, uri: isPrivateEvidence ? '[private verification URI omitted]' : asset.uri, uriScheme: String(asset.uri).split(':')[0], mimeType: contentType, pickerFileSize: asset.fileSize || null, path: objectPath, bucket: firebaseConfig.storageBucket });
+    let uploadedSize = 0;
     try {
       await currentUser.getIdToken();
       checkSession();
-      const file = new File(asset.uri);
-      const bytes = await file.bytes();
-      checkSession();
-      if (!bytes?.byteLength) throw new Error('The selected media file could not be read. Please select it again.');
-      if (bytes.byteLength > limitBytes) throw new Error(`${kind === 'video' ? 'Video' : 'Image'} is too large. Maximum size is ${kind === 'video' ? '40 MB' : '8 MB'}.`);
-      diagnostic('payload-ready', { byteLength: bytes.byteLength, path: objectPath });
+      const blob = await readNativeBlob(asset.uri);
+      try {
+        checkSession();
+        const size = Number(blob?.size) || 0;
+        if (!size) throw new Error('The selected media file could not be read. Please select it again.');
+        if (size > limitBytes) throw new Error(`${kind === 'video' ? 'Video' : 'Image'} is too large. Maximum size is ${kind === 'video' ? '40 MB' : '8 MB'}.`);
+        diagnostic('payload-ready', { byteLength: size, path: objectPath });
+        await uploadBytesResumable(ref(storage, objectPath), blob, { contentType, customMetadata: { ownerUid: currentUser.uid, mediaCategory: safeCategory } });
+        uploadedSize = size;
+      } finally { blob?.close?.(); }
       const objectRef = ref(storage, objectPath);
-      await uploadBytes(objectRef, bytes, { contentType, customMetadata: { ownerUid: currentUser.uid, mediaCategory: safeCategory } });
       checkSession();
-      const result = { ...(includeDownloadUrl ? { url: await getDownloadURL(objectRef) } : {}), path: objectPath, contentType, size: bytes.byteLength };
+      const result = { ...(includeDownloadUrl ? { url: await getDownloadURL(objectRef) } : {}), path: objectPath, contentType, size: uploadedSize };
       checkSession();
-      diagnostic('complete', { path: objectPath, contentType, size: bytes.byteLength, hasDownloadUrl: Boolean(result.url) });
+      diagnostic('complete', { path: objectPath, contentType, size: uploadedSize, hasDownloadUrl: Boolean(result.url) });
       return result;
     } catch (error) {
       diagnostic('failed', { code: error?.code || null, message: error?.message || null, serverResponse: error?.customData?.serverResponse || error?.serverResponse || null, path: objectPath });

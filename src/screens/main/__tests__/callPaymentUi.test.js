@@ -339,7 +339,7 @@ test('accounting v3 rejects an older subscription revision without restoring pai
  screen.unmount();
 });
 
-test.each(['permission','credentials'])('backgrounding during RTC %s detaches even when End acknowledgement fails',async stage=>{
+test.each(['credentials'])('backgrounding during RTC %s detaches even when End acknowledgement fails',async stage=>{
  const callbacks=new Set();
  jest.spyOn(AppState,'addEventListener').mockImplementation((_event,callback)=>{callbacks.add(callback);return {remove:()=>callbacks.delete(callback)};});
  let resolve;const pending=new Promise(done=>{resolve=done;});
@@ -353,6 +353,19 @@ test.each(['permission','credentials'])('backgrounding during RTC %s detaches ev
  expect(mockRtc.joinSession).not.toHaveBeenCalled();
  expect(navigation.replace).not.toHaveBeenCalled();
  expect(screen.getByText('Call end not confirmed. Retry End Call.')).toBeTruthy();
+ screen.unmount();
+});
+
+test('the Android permission prompt sending the app to the background does not end a connecting call',async()=>{
+ const callbacks=new Set();
+ jest.spyOn(AppState,'addEventListener').mockImplementation((_event,callback)=>{callbacks.add(callback);return {remove:()=>callbacks.delete(callback)};});
+ let resolve;mockRtc.requestPermissions.mockReturnValueOnce(new Promise(done=>{resolve=done;}));
+ const screen=await open({...pendingCall(),status:'connecting'});
+ await act(async()=>{AppState.currentState='background';callbacks.forEach(callback=>callback('background'));});await flush();
+ expect(mockCalls.end).not.toHaveBeenCalled();
+ await act(async()=>{AppState.currentState='active';callbacks.forEach(callback=>callback('active'));resolve();});await flush();
+ expect(mockRtc.requestPermissions).toHaveBeenCalledTimes(1);
+ expect(mockRtc.joinSession).toHaveBeenCalledTimes(1);
  screen.unmount();
 });
 
