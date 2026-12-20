@@ -21,13 +21,14 @@ const validStoryUpload=(uid,{path,uri,type}={})=>{
 const splitStories=(stories,now)=>{
   const items=(Array.isArray(stories)?stories:[]).filter(item=>item&&item.visibility==='public'&&Number.isFinite(millis(item.expiresAt)));
   const sorted=[...items].sort((a,b)=>millis(b.createdAt)-millis(a.createdAt));
-  return {live:sorted.filter(item=>millis(item.expiresAt)>now),expired:sorted.filter(item=>millis(item.expiresAt)<=now)};
+  // Stories posted without keeping them as Moments disappear after 24 hours.
+  return {live:sorted.filter(item=>millis(item.expiresAt)>now),expired:sorted.filter(item=>millis(item.expiresAt)<=now&&item.keepAsMoment!==false)};
 };
 
 const createStoryService=({db,HttpsError,now:clock=()=>Date.now()})=>{
   const fail=(code,message)=>{throw new HttpsError(code,message);};
   const postStory=async(uid,input={})=>{
-    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(key=>!['path','uri','type'].includes(key)))fail('invalid-argument','Invalid story.');
+    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(key=>!['path','uri','type','keepAsMoment'].includes(key))||('keepAsMoment' in input&&typeof input.keepAsMoment!=='boolean'))fail('invalid-argument','Invalid story.');
     if(!validStoryUpload(uid,input))fail('invalid-argument','Upload the photo or video again, then post it.');
     const ref=db.doc(`users/${uid}`);
     return db.runTransaction(async tx=>{
@@ -37,7 +38,8 @@ const createStoryService=({db,HttpsError,now:clock=()=>Date.now()})=>{
       if(stories.some(item=>item?.path===input.path))return {posted:false,duplicate:true};
       if(splitStories(stories,nowMs).live.length>=ACTIVE_LIMIT)fail('resource-exhausted',`You can have up to ${ACTIVE_LIMIT} live stories at once.`);
       const id=`s_${nowMs}_${Math.random().toString(36).slice(2,8)}`;
-      const story={id,uri:input.uri,path:input.path,type:input.type,visibility:'public',createdAt:new Date(nowMs),expiresAt:new Date(nowMs+STORY_TTL_MS)};
+      // keepAsMoment: the Host chooses whether the story stays as a Moment after 24 hours.
+      const story={id,uri:input.uri,path:input.path,type:input.type,visibility:'public',keepAsMoment:input.keepAsMoment!==false,createdAt:new Date(nowMs),expiresAt:new Date(nowMs+STORY_TTL_MS)};
       const kept=[story,...[...stories].sort((a,b)=>millis(b?.createdAt)-millis(a?.createdAt))].slice(0,KEEP_LIMIT);
       tx.update(ref,{stories:kept});
       return {posted:true,id,expiresAtMs:nowMs+STORY_TTL_MS};

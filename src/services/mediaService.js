@@ -40,7 +40,9 @@ const friendlyUploadError = (error) => {
     'storage/project-not-found': 'Firebase Storage is not configured for this project.',
     'storage/quota-exceeded': 'Media uploads are temporarily unavailable.',
   };
-  const wrapped = new Error(messages[error?.code] || 'The media upload failed. Check your connection and try again.');
+  // Unknown failures show their code so a screenshot is enough to diagnose them.
+  const code = typeof error?.code === 'string' ? error.code : '';
+  const wrapped = new Error(messages[error?.code] || `The media upload failed. Check your connection and try again.${code ? ` (${code})` : error?.message ? ` (${String(error.message).slice(0, 80)})` : ''}`);
   wrapped.code = error?.code || 'media/upload-failed';
   return wrapped;
 };

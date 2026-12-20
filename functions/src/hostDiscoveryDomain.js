@@ -19,7 +19,7 @@ const projectHost = (uid, profile, application, now=Date.now()) => {
  const approvalMs=application?.status==='approved' ? millis(application.approvedAt) : NaN;
  // Live stories show for 24 hours; once expired they become Moments.
  const stories=publicMedia(profile.stories,now,true);
- const expiredStories=(Array.isArray(profile.stories)?profile.stories:[]).filter(item=>Number.isFinite(millis(item?.expiresAt))&&millis(item.expiresAt)<=now).sort((a,b)=>(millis(b.createdAt)||0)-(millis(a.createdAt)||0));
+ const expiredStories=(Array.isArray(profile.stories)?profile.stories:[]).filter(item=>Number.isFinite(millis(item?.expiresAt))&&millis(item.expiresAt)<=now&&item.keepAsMoment!==false).sort((a,b)=>(millis(b.createdAt)||0)-(millis(a.createdAt)||0));
  return {uid,username:typeof (profile.username||profile.name)==='string'?(profile.username||profile.name):'',role:'host',profilePic:photos[0]||'',
  countryCode:typeof (profile.countryCode||profile.country_code)==='string'?(profile.countryCode||profile.country_code):'',age:ageFromDob(profile.dob,now),
  languages:(Array.isArray(profile.hostProfile?.languages)?profile.hostProfile.languages:Array.isArray(profile.languages)?profile.languages:[]).filter(value=>typeof value==='string' && value.length<=60).slice(0,10),

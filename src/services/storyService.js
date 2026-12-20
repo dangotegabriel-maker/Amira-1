@@ -5,11 +5,11 @@ import { mediaService } from './mediaService';
 // server shows it as a Moment on their profile.
 export const storyService = Object.freeze({
   mine: () => invokeSocial('getMyStories', {}),
-  post: async ({ asset, kind, isCurrent = () => true }) => {
+  post: async ({ asset, kind, keepAsMoment = true, isCurrent = () => true }) => {
     const type = kind === 'video' ? 'video' : 'image';
     const media = await mediaService.uploadUserMedia({ asset, category: 'stories', kind: type, isCurrent });
     try {
-      return await invokeSocial('postStory', { path: media.path, uri: media.url, type });
+      return await invokeSocial('postStory', { path: media.path, uri: media.url, type, keepAsMoment: keepAsMoment !== false });
     } catch (error) {
       mediaService.deleteOwnedMedia(media.path).catch(() => {});
       throw error;
