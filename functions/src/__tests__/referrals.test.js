@@ -18,13 +18,13 @@ const setup=()=>{
 };
 test('a new member links a friend, and the friend is rewarded once on first purchase',async()=>{
  const {data,grantBonus,service}=setup();
- expect(await service.apply('new',{code:'amr-111111'})).toMatchObject({status:'pending',rewardCredits:50});
+ expect(await service.apply('new',{code:'amr-111111'})).toMatchObject({status:'pending',rewardCredits:5000});
  await expect(service.apply('new',{code:'AMR-111111'})).rejects.toMatchObject({code:'already-exists'});
  await service.onPurchase('new');await service.onPurchase('new');
  expect(grantBonus).toHaveBeenCalledTimes(1);
- expect(grantBonus).toHaveBeenCalledWith('friend',{eventId:'referral_new',credits:50,source:'referral'});
+ expect(grantBonus).toHaveBeenCalledWith('friend',{eventId:'referral_new',credits:5000,source:'referral'});
  expect(data.get('referrals/new').status).toBe('rewarded');
- expect(await service.summary('friend')).toMatchObject({code:'AMR-111111',invited:1,rewarded:1,earnedCredits:50,canEnterCode:false});
+ expect(await service.summary('friend')).toMatchObject({code:'AMR-111111',invited:1,rewarded:1,earnedCredits:5000,canEnterCode:false});
 });
 test('codes are refused after the first week, for your own ID, or unknown IDs',async()=>{
  const {service}=setup();

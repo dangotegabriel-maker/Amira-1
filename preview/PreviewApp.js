@@ -75,7 +75,7 @@ const INITIAL = {
   ChatDetail: params.get('role') === 'host' ? { userId: 'c1', name: 'Kwame' } : { userId: 'h1', name: 'Esi' },
   Contacts: { tab: params.get('ctab') || 'close' },
   StoryViewer: { queue: HOSTS.filter((host) => host.hasActiveStory).map((host, i) => (i === 0 ? { ...host, stories: STORIES_PREVIEW } : host)), startIndex: 0 },
-  VideoCall: { creator: HOSTS[0], call: { callId: 'c1', status: params.get('call') || 'connected', ratePerMinute: 25, billingMode: 'paid', connectedAtMs: now - 95000, callerId: 'me', receiverId: 'h1', participantIds: ['me', 'h1'] } },
+  VideoCall: { creator: HOSTS[0], call: { callId: 'c1', status: params.get('call') || 'connected', ratePerMinute: 2500, billingMode: 'paid', connectedAtMs: now - 95000, callerId: 'me', receiverId: 'h1', participantIds: ['me', 'h1'] } },
   CallSummary: { callId: 'c1', duration: 754, coinsSpent: 300, targetUserId: 'h1', targetUserName: 'Esi', targetUserPhoto: HOSTS[0].profilePic, isConsumer: true },
   QuickMatchHistory: { history: [
     { requestId: 'q3', status: 'completed', createdAtMs: now - 3600000, host: { uid: 'h1', username: 'Esi', profilePic: 'https://preview.amira.local/img/p1.png' } },
@@ -135,6 +135,10 @@ const SCREENS = [
   ['HostVisitors', HostVisitorsScreen, { options: { headerShown: true, title: 'Profile visitors' } }],
 ];
 
+import GiftTray from '../src/components/GiftTray';
+import { View } from 'react-native';
+const GiftTrayPreview = () => <View style={{ flex: 1, backgroundColor: '#0B0A0D' }}><GiftTray visible hostUid="preview-host" onClose={() => {}} /></View>;
+SCREENS.push(['GiftTrayPreview', GiftTrayPreview]);
 // ?dialog=story or ?dialog=confirm opens a sample pop-up over the screen.
 const SAMPLE_DIALOGS = {
   story: () => Alert.alert('Where should this go?', 'Pick how long people can see it.', [
@@ -154,5 +158,5 @@ export default function PreviewApp() {
       <Stack.Screen name="MainTabs" component={MainTabNavigator} initialParams={tab ? { screen: tab } : undefined} />
       {SCREENS.map(([name, component, extra]) => <Stack.Screen key={name} name={name} component={component} initialParams={INITIAL[name]} {...(extra || {})} />)}
     </Stack.Navigator>
-  </NavigationContainer>{params.get('incoming') ? <IncomingCallCard call={{ callId: 'c1', callerId: 'c1', ratePerMinute: 25 }} navigation={{ navigate: () => {} }} /> : null}<DialogHost /></UserProvider></SafeAreaProvider>;
+  </NavigationContainer>{params.get('incoming') ? <IncomingCallCard call={{ callId: 'c1', callerId: 'c1', ratePerMinute: 2500 }} navigation={{ navigate: () => {} }} /> : null}<DialogHost /></UserProvider></SafeAreaProvider>;
 }

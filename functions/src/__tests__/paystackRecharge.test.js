@@ -20,7 +20,7 @@ const paystackWith=(handler)=>{const calls=[];const fetchImpl=async(url,init)=>{
 
 test('lists packages cheapest first without internal fields',()=>{
  const {service}=setup();const list=service.list();
- expect(list[0]).toEqual({id:'ghs_10',credits:100,amountMinor:1000,currency:'GHS',label:'100 Credits'});
+ expect(list[0]).toEqual({id:'ghs_10',credits:10000,amountMinor:1000,currency:'GHS',label:'10,000 Credits'});
  expect(list.map(p=>p.amountMinor)).toEqual([...list.map(p=>p.amountMinor)].sort((a,b)=>a-b));
 });
 
@@ -36,10 +36,10 @@ test('checkout, verify and webhook settle credit exactly once',async()=>{
  await service.attachCheckout('c',attempt.reference,{provider:'paystack',...checkout});
  expect(data.get(`paymentAttempts/${attempt.reference}`)).toMatchObject({status:'pending',checkoutUrl:'https://checkout.paystack.com/x'});
  const result=await service.verify('c',{reference:attempt.reference},paystack.verify);
- expect(result).toMatchObject({status:'succeeded',creditedCredits:260,totalCredits:280,idempotent:false});
- expect(data.get('users/c').wallet.creditBalance).toBe(280);
- expect(await service.verifyByReference(attempt.reference,paystack.verify)).toMatchObject({idempotent:true,creditedCredits:260});
- expect(data.get('users/c').wallet.creditBalance).toBe(280);
+ expect(result).toMatchObject({status:'succeeded',creditedCredits:26000,totalCredits:26020,idempotent:false});
+ expect(data.get('users/c').wallet.creditBalance).toBe(26020);
+ expect(await service.verifyByReference(attempt.reference,paystack.verify)).toMatchObject({idempotent:true,creditedCredits:26000});
+ expect(data.get('users/c').wallet.creditBalance).toBe(26020);
 });
 
 test('a paid amount that does not match the package is rejected and not credited',async()=>{

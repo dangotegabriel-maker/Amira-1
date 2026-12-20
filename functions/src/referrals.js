@@ -5,7 +5,7 @@
 const { validAmiraId } = require('./amiraIdDomain');
 const { isConsumer } = require('./accountRole');
 
-const REFERRAL_POLICY = Object.freeze({ rewardCredits: 50, joinWindowDays: 7 }); // placeholders
+const REFERRAL_POLICY = Object.freeze({ rewardCredits: 5000, joinWindowDays: 7 }); // placeholders
 const DAY_MS = 24 * 60 * 60 * 1000;
 const millis = (value) => value?.toMillis?.() ?? (value instanceof Date ? value.getTime() : null);
 

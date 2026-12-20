@@ -30,7 +30,7 @@ export const DEFAULT_EARNINGS = Object.freeze({
 
 export const DEFAULT_HOST_PROFILE = Object.freeze({
   bio: '', interests: [], gallery: [], introVideoUrl: '',
-  introVideoPath: '', rateTier: 'ENTRY', videoRateCredits: 25,
+  introVideoPath: '', rateTier: 'ENTRY', videoRateCredits: 2500,
 });
 
 const finiteNumber = (value, fallback = 0) => {

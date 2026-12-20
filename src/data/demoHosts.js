@@ -17,7 +17,7 @@ export const DEMO_HOSTS = [
   uid, username, age, countryCode, countryName, role: 'host', isDemo: true, demoFollowing,
   profilePic: photo(imageId), hostApprovedAt: daysAgo(approvedDaysAgo),
   hostStatus: { isApproved: true, availability },
-  hostProfile: { bio, interests, rateTier: 'ENTRY', videoRateCredits: 25, gallery: [photo(imageId), photo(index % 2 ? '1512316609839-ce289d3eba0a' : '1529139574466-a303027c1d8b')], introVideoUrl: '' },
+  hostProfile: { bio, interests, rateTier: 'ENTRY', videoRateCredits: 2500, gallery: [photo(imageId), photo(index % 2 ? '1512316609839-ce289d3eba0a' : '1529139574466-a303027c1d8b')], introVideoUrl: '' },
   hasActiveStory,
   stories: hasActiveStory ? [{ id: `${uid}-story`, type: 'image', uri: photo(imageId) }] : [],
   storyThumbnail: hasActiveStory ? photo(imageId) : '', ratingsPlaceholder: index % 3 ? 4.8 : null,

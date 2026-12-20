@@ -5,12 +5,12 @@ const GiftArt = require('../GiftArt').default;
 const GiftBurst = require('../GiftBurst').default;
 const { STARTER_GIFTS, giftTier } = require('../../../shared/giftCatalog');
 
-test('catalogue has paged tiers from 10 up to about 30,000 Credits', () => {
+test('catalogue has paged tiers from 1,000 up to about 700,000 Credits', () => {
   expect(STARTER_GIFTS.length % 8).toBe(0);
   const prices = STARTER_GIFTS.map((g) => g.priceCredits);
   expect(prices).toEqual([...prices].sort((a, b) => a - b));
-  expect(prices[0]).toBe(10);
-  expect(prices[prices.length - 1]).toBe(29999);
+  expect(prices[0]).toBe(1000);
+  expect(prices[prices.length - 1]).toBe(699900);
   expect(new Set(prices.map(giftTier))).toEqual(new Set(['sweet', 'luxe', 'royal', 'legendary']));
 });
 
