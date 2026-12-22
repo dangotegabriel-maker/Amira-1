@@ -180,7 +180,7 @@ exports.onFollowFriendship=onDocumentWritten({region,document:'users/{uid}/follo
   if(event.data?.after?.exists) await socialHub.notifyFollow(event.params.uid,event.params.targetUid);
 });
 const storyService=require('./storyDomain').createStoryService({db,HttpsError});
-exports.postStory=onCall(callable,(request)=>storyService.postStory(requireAuth(request),request.data));
+exports.postStory=onCall(callable,async(request)=>{const uid=requireAuth(request),result=await storyService.postStory(uid,request.data);if(result?.posted)try{await hostJourney.fromStory(uid,result.id);}catch(error){console.error('host journey story failed',uid,error.message);}return result;});
 exports.deleteStory=onCall(callable,(request)=>storyService.deleteStory(requireAuth(request),request.data));
 exports.getMyStories=onCall(callable,(request)=>storyService.myStories(requireAuth(request)));
 const {onDocumentCreated}=require('firebase-functions/v2/firestore');
@@ -260,6 +260,8 @@ exports.getHostAvailability=onCall(callable,async request=>hostConnect.availabil
 exports.setHostAvailability=onCall(callable,async request=>hostConnect.setAvailability(requireAuth(request),request.data));
 exports.getHostConnectConsumers=onCall(callable,async request=>hostConnect.discover(requireAuth(request),request.data));
 exports.getHostConnectToday=onCall(callable,async request=>hostConnect.today(requireAuth(request),request.data));
+exports.getHostCallRate=onCall(callable,async request=>hostConnect.callRate(requireAuth(request),request.data));
+exports.setHostCallRate=onCall(callable,async request=>hostConnect.setCallRate(requireAuth(request),request.data));
 
 const amiraIdentity=require('./amiraIdentity').createAmiraIdentity({db,FieldValue,HttpsError});
 exports.ensureAmiraId=onCall(callable,async request=>{const uid=requireAuth(request);if(request.data!==undefined&&(!request.data||typeof request.data!=='object'||Array.isArray(request.data)||Object.keys(request.data).length))throw new HttpsError('invalid-argument','Invalid identity request.');return amiraIdentity.ensure(uid);});
@@ -288,3 +290,18 @@ exports.getHostBond=onCall(callable,(request)=>bondService.get(requireAuth(reque
 exports.bondFromCallCharge=onDocumentCreated({region,document:'creditTransactions/{chargeId}',retry:true},async(event)=>{
   await bondService.applyCallCharge(event.params.chargeId,event.data?.data());
 });
+
+// Host Journey: Host Points, levels, daily tasks, streak, weekly medals and the
+// first-week quest. Triggers are best effort and safe to retry; a failure never
+// touches the call, gift or message that caused it.
+const {onDocumentWritten:onJourneyUserWritten}=require('firebase-functions/v2/firestore');
+const hostJourney=require('./hostJourney').createHostJourney({db,FieldValue,HttpsError});
+const journeySafely=(label,run)=>async(event)=>{try{await run(event);}catch(error){console.error('host journey '+label+' failed',error.message);throw error;}};
+exports.getHostJourney=onCall(callable,(request)=>hostJourney.dashboard(requireAuth(request)));
+exports.acknowledgeHostLevelUp=onCall(callable,(request)=>hostJourney.acknowledgeLevelUp(requireAuth(request)));
+exports.hostJourneyFromCallCharge=onDocumentCreated({region,document:'creditTransactions/{chargeId}',retry:true},journeySafely('call charge',(event)=>hostJourney.fromCallCharge(event.params.chargeId,event.data?.data())));
+exports.hostJourneyFromGift=onDocumentCreated({region,document:'giftTransactions/{giftId}',retry:true},journeySafely('gift',(event)=>hostJourney.fromGift(event.params.giftId,event.data?.data())));
+exports.hostJourneyFromCall=onDocumentCreated({region,document:'callHistory/{callId}',retry:true},journeySafely('call',(event)=>hostJourney.fromCallHistory(event.params.callId,event.data?.data())));
+exports.hostJourneyFromReview=onDocumentCreated({region,document:'callReviews/{reviewId}',retry:true},journeySafely('review',(event)=>hostJourney.fromReview(event.params.reviewId,event.data?.data())));
+exports.hostJourneyFromMessage=onDocumentCreated({region,document:'conversations/{conversationId}/messages/{messageId}',retry:true},journeySafely('message',(event)=>hostJourney.fromMessage(event.params.conversationId,event.params.messageId,event.data?.data())));
+exports.hostJourneyFromUser=onJourneyUserWritten({region,document:'users/{uid}'},journeySafely('availability',(event)=>hostJourney.onUserWritten(event.params.uid,event.data?.before?.data(),event.data?.after?.data())));

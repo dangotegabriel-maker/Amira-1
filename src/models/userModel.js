@@ -120,7 +120,7 @@ export const normalizeUser = (uid, data = {}, authUser = null) => {
       interests: data?.hostProfile?.interests || data.interests || [],
       gallery: data?.hostProfile?.gallery || data.photos || [],
       introVideoUrl: data?.hostProfile?.introVideoUrl || data.introVideoUrl || '',
-      videoRateCredits: finiteNumber(data?.hostProfile?.videoRateCredits ?? data.call_price, 25),
+      videoRateCredits: finiteNumber(data?.hostProfile?.videoRateCredits ?? data.call_price, 2500),
     },
     settings: {
       doNotDisturb: false,
