@@ -14,6 +14,8 @@ jest.mock('../../../services/callService',()=>({callService:{subscribeIncoming:(
 jest.mock('../../../components/IncomingCallCard',()=>()=>null);
 jest.mock('../../../services/quickMatchService',()=>({quickMatchService:{offer:async()=>({offer:null}),respond:jest.fn()}}));
 jest.mock('../../../components/QuickMatchOfferCard',()=>()=>null);
+const mockJourney={get:jest.fn(()=>Promise.reject(new Error('offline'))),acknowledgeLevelUp:jest.fn(()=>Promise.resolve()),setCallRate:jest.fn()};
+jest.mock('../../../services/hostJourneyService',()=>({hostJourneyService:mockJourney}));
 const Connect=require('../HostDashboardScreen').default;
 const flush=async()=>act(async()=>{for(let i=0;i<12;i++)await Promise.resolve();});
 

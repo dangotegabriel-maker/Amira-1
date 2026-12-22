@@ -19,6 +19,7 @@ jest.mock('../../screens/host/HostApplicationScreen',()=>()=>null);
 jest.mock('../../screens/host/HostDashboardScreen',()=>()=>null);
 jest.mock('../../screens/host/HostEarningsScreen',()=>()=>null);
 jest.mock('../../screens/host/HostVisitorsScreen',()=>()=>null);
+jest.mock('../../screens/host/HostJourneyScreen',()=>()=>null);
 jest.mock('../../screens/main/BlockedUsersScreen',()=>()=>null);
 jest.mock('../../screens/main/CallSummaryScreen',()=>()=>null);
 jest.mock('../../screens/main/ChatDetailScreen',()=>()=>null);

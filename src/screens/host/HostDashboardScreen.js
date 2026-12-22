@@ -14,6 +14,9 @@ import { isApprovedHost } from '../../models/userModel';
 import { discoveryService } from '../../services/discoveryService';
 import { getCountryByCode } from '../../data/countries';
 import { mediaUploadsEnabled } from '../../config/mediaUploads';
+import HostGoalsRings from '../../components/HostGoalsRings';
+import { LevelUpCard } from './HostJourneyScreen';
+import { hostJourneyService } from '../../services/hostJourneyService';
 
 // One full-screen page per person, like the Member feed.
 const ConsumerPage=({consumer,navigation,height})=>{
@@ -50,6 +53,7 @@ const HostDashboardScreen = ({ navigation }) => {
   const [discoveryTab, setDiscoveryTab] = useState('For You');
   const [height, setHeight] = useState(Dimensions.get('window').height);
   const [status,setStatus]=useState(null),[statusError,setStatusError]=useState(false),[today,setToday]=useState(null),[todayError,setTodayError]=useState(false);
+  const [journey,setJourney]=useState(null),[journeyError,setJourneyError]=useState(false);
   const toggleLock=useRef(false), statusVersion=useRef(0);
   const uploadsEnabled=mediaUploadsEnabled();
   const isFocused = useIsFocused();
@@ -85,6 +89,13 @@ const HostDashboardScreen = ({ navigation }) => {
     hostConnectService.today().then(value=>{if(active && current())setToday(value);}).catch(()=>{if(active && current())setTodayError(true);});
     return()=>{active=false;statusVersion.current++;};
   }, [user?.uid,approvedHost,isFocused,refreshVersion,user?.hostStatus?.availability, current]);
+  // Today's goals: rings for online time, calls and replies, plus streak, week and level.
+  useEffect(()=>{
+    if(!approvedHost||!isFocused)return undefined;let active=true;setJourneyError(false);
+    hostJourneyService.get().then(value=>{if(active&&current())setJourney(value);}).catch(()=>{if(active&&current())setJourneyError(true);});
+    return()=>{active=false;};
+  },[user?.uid,approvedHost,isFocused,refreshVersion,user?.hostStatus?.availability,current]);
+  const closeLevelUp=()=>{setJourney(j=>j?{...j,levelUp:null}:j);hostJourneyService.acknowledgeLevelUp().catch(()=>{});};
   const availability=user?.hostStatus?.availability==='busy'?'busy':status?.availability;
 
   const updateOnlineStatus=async online=>{
@@ -121,8 +132,10 @@ const HostDashboardScreen = ({ navigation }) => {
         <Pressy style={[styles.story, !uploadsEnabled && { opacity: 0.6 }]} disabled={!uploadsEnabled} accessibilityState={{disabled:!uploadsEnabled}} accessibilityLabel={uploadsEnabled?'Add Story':'Add Story, uploads unavailable'} onPress={()=>uploadsEnabled&&current()&&navigation.navigate('MyStories')}><Camera color="#FFFFFF" size={18}/><Text style={styles.storyText}>{uploadsEnabled?'Story':'Stories off'}</Text></Pressy>
       </View>
       <View style={styles.statusCard}><View style={[styles.statusDot,{backgroundColor:availability==='online'?COLORS.online:availability==='busy'?'#F59E0B':'#8A8290'}]}/><View style={{flex:1}}><Text style={styles.sectionLabel}>CALL AVAILABILITY</Text><Text style={styles.statusTitle}>{statusText}</Text></View><Switch accessibilityLabel="Host availability" disabled={updating||!status?.canToggle||availability==='busy'} value={availability==='online'} onValueChange={updateOnlineStatus} trackColor={{true:COLORS.primary,false:'#3A3540'}} thumbColor="#FFFFFF" ios_backgroundColor="#3A3540"/>{updating&&<ActivityIndicator color={COLORS.primary}/>}</View>
+      <HostGoalsRings journey={journey} error={journeyError} onRetry={refresh} onPress={()=>current()&&navigation.navigate('HostJourney')}/>
       {(statusError||todayError)&&<Pressy onPress={refresh}><Text style={styles.retry}>{statusError?'Retry availability':'Retry summary'}</Text></Pressy>}
     </View>
+    {journey?.levelUp&&<LevelUpCard levelUp={journey.levelUp} rank={journey.rank.name} onClose={closeLevelUp} onRate={()=>{closeLevelUp();navigation.navigate('HostJourney');}}/>}
   </View>;
 };
 
