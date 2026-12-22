@@ -19,3 +19,10 @@ test('a Host sees their current rate and saves a new one from the listed options
   expect(mockSet).toHaveBeenCalledWith(5000);
   expect(Alert.alert.mock.calls[0][0]).toBe('Call rate saved');
 });
+test('rates above the rank show the level that unlocks them', async () => {
+  mockGet.mockResolvedValue({ ratePerMinute: 2500, options: [1000, 1500, 2000, 2500], locked: [{ rate: 5000, level: 4 }, { rate: 10000, level: 10 }], range: { min: 1000, max: 2500 }, rank: 'Rising', level: 2 });
+  const screen = render(<Screen />); await flush();
+  expect(screen.getByText(/Level 2 · Rising rank/)).toBeTruthy();
+  expect(screen.getByLabelText('10000 Credits per minute, unlocks at Level 10')).toBeTruthy();
+  expect(screen.getByText('🔒 Level 4')).toBeTruthy();
+});

@@ -1,10 +1,9 @@
 const mockAuthenticatedSession = { isCurrent: () => true };
 import React from 'react';
-import { Alert } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 jest.setTimeout(30000);
 let mockUser;
-const mockJourney = { get: jest.fn(), acknowledgeLevelUp: jest.fn(() => Promise.resolve()), setCallRate: jest.fn() };
+const mockJourney = { get: jest.fn(), acknowledgeLevelUp: jest.fn(() => Promise.resolve()) };
 jest.mock('../../../context/UserContext', () => ({ useUser: () => ({ authenticatedSession: mockAuthenticatedSession, user: mockUser }) }));
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 jest.mock('../../../services/hostJourneyService', () => ({ hostJourneyService: mockJourney }));
@@ -25,19 +24,17 @@ test('Journey shows the road, today, the week, the rate and every level', async 
   expect(screen.getByText('Today 0 / 5')).toBeTruthy();
   expect(screen.getByText('Be online 2 hours')).toBeTruthy();
   expect(screen.getByText('This week · paid call minutes')).toBeTruthy();
-  expect(screen.getByText(/from 1,500 to 5,000 Credits a minute/)).toBeTruthy();
+  expect(screen.getByText(/charge 1,500 to 5,000/)).toBeTruthy();
   expect(screen.getByText('All levels')).toBeTruthy();
   expect(screen.queryByText('Your first week')).toBeNull();
 });
 
-test('rate setter saves a rate inside the range', async () => {
+test('rate card opens the call rate screen', async () => {
   mockJourney.get.mockResolvedValue(view({ hp: 2000, levelSeen: 4, startedAtMs: T0 - 30 * J.DAY_MS }));
-  mockJourney.setCallRate.mockResolvedValue({ rate: 3000 });
-  const screen = render(<Journey navigation={{ goBack: jest.fn() }} />); await flush();
-  fireEvent.press(screen.getByLabelText('Raise rate'));
-  await act(async () => { fireEvent.press(screen.getByText('Save rate')); });
-  await flush();
-  expect(mockJourney.setCallRate).toHaveBeenCalledWith(3000);
+  const navigation = { goBack: jest.fn(), navigate: jest.fn() };
+  const screen = render(<Journey navigation={navigation} />); await flush();
+  fireEvent.press(screen.getByLabelText('Change call rate'));
+  expect(navigation.navigate).toHaveBeenCalledWith('HostCallRate');
 });
 
 test('a level-up shows once and is acknowledged on close', async () => {

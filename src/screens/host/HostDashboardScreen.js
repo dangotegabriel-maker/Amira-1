@@ -135,7 +135,7 @@ const HostDashboardScreen = ({ navigation }) => {
       <HostGoalsRings journey={journey} error={journeyError} onRetry={refresh} onPress={()=>current()&&navigation.navigate('HostJourney')}/>
       {(statusError||todayError)&&<Pressy onPress={refresh}><Text style={styles.retry}>{statusError?'Retry availability':'Retry summary'}</Text></Pressy>}
     </View>
-    {journey?.levelUp&&<LevelUpCard levelUp={journey.levelUp} rank={journey.rank.name} onClose={closeLevelUp} onRate={()=>{closeLevelUp();navigation.navigate('HostJourney');}}/>}
+    {journey?.levelUp&&<LevelUpCard levelUp={journey.levelUp} rank={journey.rank.name} onClose={closeLevelUp} onRate={()=>{closeLevelUp();navigation.navigate('HostCallRate');}}/>}
   </View>;
 };
 

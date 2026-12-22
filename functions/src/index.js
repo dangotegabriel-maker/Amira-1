@@ -299,7 +299,6 @@ const hostJourney=require('./hostJourney').createHostJourney({db,FieldValue,Http
 const journeySafely=(label,run)=>async(event)=>{try{await run(event);}catch(error){console.error('host journey '+label+' failed',error.message);throw error;}};
 exports.getHostJourney=onCall(callable,(request)=>hostJourney.dashboard(requireAuth(request)));
 exports.acknowledgeHostLevelUp=onCall(callable,(request)=>hostJourney.acknowledgeLevelUp(requireAuth(request)));
-exports.setHostCallRate=onCall(callable,(request)=>hostJourney.setCallRate(requireAuth(request),request.data||{}));
 exports.hostJourneyFromCallCharge=onDocumentCreated({region,document:'creditTransactions/{chargeId}',retry:true},journeySafely('call charge',(event)=>hostJourney.fromCallCharge(event.params.chargeId,event.data?.data())));
 exports.hostJourneyFromGift=onDocumentCreated({region,document:'giftTransactions/{giftId}',retry:true},journeySafely('gift',(event)=>hostJourney.fromGift(event.params.giftId,event.data?.data())));
 exports.hostJourneyFromCall=onDocumentCreated({region,document:'callHistory/{callId}',retry:true},journeySafely('call',(event)=>hostJourney.fromCallHistory(event.params.callId,event.data?.data())));

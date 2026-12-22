@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useIsFocused } from '@react-navigation/native';
 import { Button, PopCard, Pressy, ProgressBar, useInsets } from '../../components/ui';
@@ -8,7 +8,6 @@ import { COLORS } from '../../theme/COLORS';
 import { useUser } from '../../context/UserContext';
 import { isApprovedHost } from '../../models/userModel';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
-import { useActionLock } from '../../hooks/useActionLock';
 import { hostJourneyService } from '../../services/hostJourneyService';
 
 const MEDAL = { bronze: '🥉', silver: '🥈', gold: '🥇' };
@@ -91,29 +90,16 @@ export const LevelUpCard = ({ levelUp, rank, onClose, onRate }) => <PopCard visi
   <Button variant="ghost" title="Nice!" onPress={onClose} style={{ alignSelf: 'stretch', marginTop: 6 }} />
 </PopCard>;
 
-const RateSetter = ({ rate, onSave, busy }) => {
-  const [value, setValue] = useState(rate.current ?? rate.min);
-  useEffect(() => setValue(rate.current ?? rate.min), [rate.current]);
-  const outside = value < rate.min || value > rate.max;
-  const step = (delta) => setValue((v) => Math.min(rate.max, Math.max(rate.min, (outside ? rate.min : v) + delta)));
-  return <View style={styles.card}>
-    <Text style={styles.cardTitle}>Your call rate</Text>
-    <Text style={styles.muted}>Your rank lets you charge from {fmt(rate.min)} to {fmt(rate.max)} Credits a minute. Higher levels raise the top.</Text>
-    <View style={styles.rateRow}>
-      <Pressy accessibilityLabel="Lower rate" disabled={value <= rate.min} onPress={() => step(-rate.step * 5)} style={styles.rateButton}><Text style={styles.rateButtonText}>−</Text></Pressy>
-      <View style={{ alignItems: 'center', flex: 1 }}><Text style={styles.rateValue}>{fmt(value)}</Text><Text style={styles.muted}>Credits a minute</Text></View>
-      <Pressy accessibilityLabel="Raise rate" disabled={value >= rate.max} onPress={() => step(rate.step * 5)} style={styles.rateButton}><Text style={styles.rateButtonText}>+</Text></Pressy>
-    </View>
-    {outside && <Text style={[styles.muted, { color: COLORS.warningText }]}>Your current rate was set before levels. Pick one inside your range to change it.</Text>}
-    <Button title={value === rate.current ? 'Saved' : 'Save rate'} disabled={busy || value === rate.current || outside} loading={busy} onPress={() => onSave(value)} style={{ marginTop: 10 }} />
-  </View>;
-};
+const RateCard = ({ rate, onOpen }) => <Pressy accessibilityRole="button" accessibilityLabel="Change call rate" onPress={onOpen} style={styles.card}>
+  <View style={styles.between}><Text style={styles.cardTitle}>Your call rate</Text><Text style={styles.gold}>Change ›</Text></View>
+  <Text style={styles.rateValue}>{rate.current ? `${fmt(rate.current)}` : '—'} <Text style={styles.muted}>Credits a minute</Text></Text>
+  <Text style={styles.muted}>Your rank lets you charge {fmt(rate.min)} to {fmt(rate.max)}. Higher levels raise the top.</Text>
+</Pressy>;
 
 const HostJourneyScreen = ({ navigation }) => {
-  const { user } = useUser(), focused = useIsFocused(), current = useSessionGuard('', focused), runAction = useActionLock(current);
+  const { user } = useUser(), focused = useIsFocused(), current = useSessionGuard('', focused);
   const insets = useInsets(), { width } = useWindowDimensions();
-  const [journey, setJourney] = useState(null), [error, setError] = useState(false), [retry, setRetry] = useState(0), [saving, setSaving] = useState(false);
-  const [scroll, setScroll] = useState(null), [rateY, setRateY] = useState(0);
+  const [journey, setJourney] = useState(null), [error, setError] = useState(false), [retry, setRetry] = useState(0);
   const host = isApprovedHost(user);
   useEffect(() => {
     if (!host || !focused) return undefined;
@@ -123,12 +109,7 @@ const HostJourneyScreen = ({ navigation }) => {
   }, [host, focused, retry, current]);
   if (!host) return null;
   const closeLevelUp = () => { setJourney((j) => (j ? { ...j, levelUp: null } : j)); hostJourneyService.acknowledgeLevelUp().catch(() => {}); };
-  const saveRate = (rate) => runAction('rate', async () => {
-    setSaving(true);
-    try { await hostJourneyService.setCallRate(rate); if (current()) setJourney((j) => ({ ...j, rate: { ...j.rate, current: rate } })); }
-    catch (e) { if (current()) Alert.alert('Rate not saved', e?.message || 'Please try again.'); }
-    finally { if (current()) setSaving(false); }
-  });
+  const openRate = () => current() && navigation.navigate('HostCallRate');
   const header = <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
     <Pressy accessibilityLabel="Back" onPress={() => navigation.goBack()}><Text style={styles.headerTitle}>‹ Journey</Text></Pressy>
     {journey && <Text style={styles.flamePill}>🔥 {journey.streak.count} {journey.streak.count === 1 ? 'day' : 'days'}</Text>}
@@ -139,7 +120,7 @@ const HostJourneyScreen = ({ navigation }) => {
   const roadWidth = width - 32;
   return <View style={styles.screen}>
     {header}
-    <ScrollView ref={setScroll} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
       <View style={styles.card}>
         <View style={styles.between}><Text style={styles.cardTitle}>Streak this week</Text>
           <Text style={styles.muted}>{journey.streak.next ? `Day ${journey.streak.next.day} → +${journey.streak.next.hp} HP` : `Best ${journey.streak.best} days`}</Text></View>
@@ -189,7 +170,7 @@ const HostJourneyScreen = ({ navigation }) => {
         </View>)}
       </View>}
 
-      <View onLayout={(e) => setRateY(e.nativeEvent.layout.y)}><RateSetter rate={journey.rate} busy={saving} onSave={saveRate} /></View>
+      <RateCard rate={journey.rate} onOpen={openRate} />
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>All levels</Text>
@@ -200,7 +181,7 @@ const HostJourneyScreen = ({ navigation }) => {
         </View>)}
       </View>
     </ScrollView>
-    <LevelUpCard levelUp={journey.levelUp} rank={journey.rank.name} onClose={closeLevelUp} onRate={() => { closeLevelUp(); scroll?.scrollTo({ y: rateY, animated: true }); }} />
+    <LevelUpCard levelUp={journey.levelUp} rank={journey.rank.name} onClose={closeLevelUp} onRate={() => { closeLevelUp(); openRate(); }} />
   </View>;
 };
 
@@ -232,9 +213,6 @@ const styles = StyleSheet.create({
   taskTitle: { color: COLORS.text, fontSize: 13.5, flex: 1 },
   chip: { color: COLORS.textSecondary, backgroundColor: COLORS.surfaceAlt, fontSize: 11, fontWeight: '800', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
   levelNumber: { color: COLORS.text, fontWeight: '900', width: 22, textAlign: 'center' },
-  rateRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
-  rateButton: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
-  rateButtonText: { color: COLORS.text, fontSize: 24, fontWeight: '800' },
   rateValue: { color: COLORS.text, fontSize: 28, fontWeight: '900' },
   levelUp: { alignItems: 'center', backgroundColor: COLORS.surface, padding: 22, borderRadius: 24 },
   levelUpKicker: { color: COLORS.secondary, letterSpacing: 3, fontWeight: '800', fontSize: 13 },

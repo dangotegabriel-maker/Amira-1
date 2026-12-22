@@ -62,18 +62,6 @@ const createHostJourney = ({ db, FieldValue, HttpsError, now = () => Date.now() 
     return { levelSeen: level };
   });
 
-  // Hosts pick their own call rate inside the range of their rank.
-  const setCallRate = async (uid, input = {}) => {
-    if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some((k) => k !== 'rate')) fail('invalid-argument', 'Invalid rate request.');
-    return db.runTransaction(async (tx) => {
-      await host(tx, uid);
-      const journey = await tx.get(journeyRef(uid)), level = J.levelFor(journey.data()?.hp), range = J.rateRange(level);
-      if (!J.validRate(level, input.rate)) fail('invalid-argument', `Choose a rate from ${range.min.toLocaleString('en-US')} to ${range.max.toLocaleString('en-US')} Credits a minute, in steps of ${range.step}.`);
-      tx.update(db.doc(`users/${uid}`), { 'hostProfile.videoRateCredits': input.rate });
-      return { rate: input.rate, ...range };
-    });
-  };
-
   // Availability changes start and stop the online clock. Profile edits can finish
   // the first-week profile step.
   const onUserWritten = async (uid, before, after) => {
@@ -104,7 +92,7 @@ const createHostJourney = ({ db, FieldValue, HttpsError, now = () => Date.now() 
     ? record(message.senderId, { type: 'reply' }, `message_${conversationId}_${id}`) : { applied: false });
   const fromStory = (uid, storyId) => record(uid, { type: 'story' }, storyId ? `story_${storyId}` : null);
 
-  return { record, dashboard, acknowledgeLevelUp, setCallRate, onUserWritten, fromCallCharge, fromGift, fromCallHistory, fromReview, fromMessage, fromStory };
+  return { record, dashboard, acknowledgeLevelUp, onUserWritten, fromCallCharge, fromGift, fromCallHistory, fromReview, fromMessage, fromStory };
 };
 
 module.exports = { createHostJourney, profileComplete };

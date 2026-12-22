@@ -149,15 +149,6 @@ describe('service', () => {
     expect(j.onlineSinceMs).toBeNull();
     expect(j.today.done).toContain('online2h');
   });
-  test('hosts set a rate inside their rank only; members cannot', async () => {
-    const { data, service } = setup();
-    await expect(service.setCallRate('h', { rate: 5000 })).rejects.toMatchObject({ code: 'invalid-argument' });
-    await expect(service.setCallRate('h', { rate: 1200 })).resolves.toMatchObject({ rate: 1200, max: 2500 });
-    expect(data.get('users/h')['hostProfile.videoRateCredits']).toBe(1200);
-    await expect(service.setCallRate('c', { rate: 1200 })).rejects.toMatchObject({ code: 'permission-denied' });
-    data.set('hostJourney/h', { hp: 1600 });
-    await expect(service.setCallRate('h', { rate: 5000 })).resolves.toMatchObject({ rate: 5000 });
-  });
   test('dashboard and level-up acknowledgement', async () => {
     const { data, service } = setup();
     data.set('hostJourney/h', { hp: 3000, levelSeen: 4, startedAtMs: T0 - 30 * D });
