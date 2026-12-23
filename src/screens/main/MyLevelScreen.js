@@ -40,7 +40,7 @@ const MyLevelScreen=({navigation})=>{
  });
 
  return <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-  <FadeIn style={styles.hero}><Gradient colors={['#2B1720','#1A181D']} radius={16} style={StyleSheet.absoluteFill}/><Text style={styles.title}>My Level</Text>{state?<><AmiraLevelBadge level={state.level}/><Text style={styles.big}>Level {state.level}</Text>{state.nextLevel?<><View style={styles.bar}><View style={[styles.barFill,{width:`${state.nextAt?Math.min(100,Math.round(100*(state.qualifyingCredits||0)/state.nextAt)):0}%`}]}/></View><Text style={styles.heroText}>{`${(state.creditsToNext||0).toLocaleString()} Credits to Level ${state.nextLevel}`}</Text></>:state.nextLevel===null?<Text style={styles.heroText}>You reached the top Level.</Text>:null}</>:null}<Text style={styles.heroText}>Your Amira Level grows with qualifying Credit purchases.</Text></FadeIn>
+  <FadeIn style={styles.hero}><Gradient colors={['#2B1720','#1A181D']} radius={16} style={StyleSheet.absoluteFill}/><Text style={styles.title}>My Level</Text>{state?<><AmiraLevelBadge level={state.level}/><Text style={styles.big}>Level {state.level}</Text>{state.nextLevel?<><View style={styles.bar}><View style={[styles.barFill,{width:`${state.nextAt?Math.min(100,Math.round(100*(state.qualifyingCredits||0)/state.nextAt)):0}%`}]}/></View><Text style={styles.heroText}>{`${(state.creditsToNext||0).toLocaleString()} XP to Level ${state.nextLevel}`}</Text></>:state.nextLevel===null?<Text style={styles.heroText}>You reached the top Level.</Text>:null}</>:null}<Text style={styles.heroText}>Your Amira Level grows with XP from your goals and with Credits you buy, 1 XP each.</Text></FadeIn>
   {error?<View style={styles.card}><Text style={styles.body}>Unable to load your Amira Level.</Text><Pressy onPress={()=>setRetry(value=>value+1)}><Text style={styles.link}>Try again</Text></Pressy></View>:!state?<ActivityIndicator accessibilityLabel="Loading Amira Level" color={COLORS.primary}/>:<>
    <Text style={styles.sec}>YOUR AMIRA LEVEL</Text>
    <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} ref={strip} onContentSizeChange={()=>strip.current?.scrollTo({x:state.level*pageWidth,animated:false})} accessibilityLabel="Amira Levels 0 to 10" contentOffset={{x:state.level*pageWidth,y:0}}>
@@ -52,9 +52,10 @@ const MyLevelScreen=({navigation})=>{
       {state.milestones.filter(item=>item.level===level).length?state.milestones.filter(item=>item.level===level).map(item=><View key={item.level}><Text style={styles.body}>{rewardCopy(item.reward)}</Text>{item.claimed?<Text style={styles.body}>Milestone claimed</Text>:item.eligible&&<Button title="Claim milestone" disabled={claiming!==null} loading={claiming===item.level} onPress={()=>claim(item.level)} style={{marginTop:10}}/>}</View>):<Text style={styles.body}>Level benefits and milestone rewards are being prepared.</Text>}
     </View>)}
    </ScrollView>
-   {!state.thresholdsConfigured&&<Text style={styles.body}>Level progression details are being prepared. Your current Credits do not determine your Amira Level.</Text>}
+   {!state.thresholdsConfigured&&<Text style={styles.body}>Level progression details are being prepared. Your Credit balance does not determine your Amira Level.</Text>}
    <Text style={styles.body}>Spending Credits or taking a break does not lower your Level.</Text>
-   <Button title="Recharge" onPress={()=>navigation.navigate('RechargeHub')} style={{marginTop:14}}/>
+   <Button title="See today's goals" onPress={()=>navigation.navigate('MemberJourney')} style={{marginTop:14}}/>
+   <Button variant="ghost" title="Recharge" onPress={()=>navigation.navigate('RechargeHub')} style={{marginTop:14}}/>
   </>}
  </ScrollView>;
 };

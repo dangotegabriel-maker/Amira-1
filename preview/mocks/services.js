@@ -21,7 +21,20 @@ const EVENTS = [
 ];
 
 const PACKAGES = require('../../functions/src/creditPackages').DEFAULT_CREDIT_PACKAGES;
+// A member on day 6 of a streak, partway through today's goals. ?journey=new shows a first week.
+const memberJourney = () => {
+  const J = require('../../functions/src/memberJourneyDomain'), L = require('../../functions/src/levelDomain');
+  const mode = new URLSearchParams(window.location.search).get('journey'), now = Date.now(), day = J.DAY_MS, fresh = mode === 'new';
+  let state = { startedAtMs: now - (fresh ? 1 : 40) * day };
+  const add = (n, event, at) => { for (let i = 0; i < n; i += 1) state = J.applyEvent(state, event, at).state; };
+  (fresh ? [1] : [12, 11, 10, 9, 8, 7, 6, 4, 3, 2, 1]).forEach((back) => { add(1, { type: 'checkIn' }, now - back * day); add(5, { type: 'visit' }, now - back * day); add(10, { type: 'message' }, now - back * day); });
+  state.gifts = []; add(1, { type: 'checkIn' }, now); add(5, { type: 'visit' }, now); add(fresh ? 3 : 10, { type: 'message' }, now); add(1, { type: 'talk', seconds: 130 }, now);
+  const account = { activityPoints: fresh ? 1300 : 16400, lifetimeQualifyingPurchasedCredits: fresh ? 0 : 20000 }, level = L.progress(account);
+  state.levelSeen = mode === 'levelup' ? level.level - 1 : level.level;
+  return J.describe(state, now, { level, thresholds: L.STARTER_THRESHOLDS, milestones: Object.entries(L.STARTER_MILESTONES).map(([n, reward]) => ({ level: Number(n), reward, claimed: Number(n) < level.level, eligible: Number(n) === level.level })) });
+};
 const services = {
+  memberJourneyService: { get: () => later(memberJourney()), claimGift: () => later({ reward: { freeMessages: 1 } }), acknowledgeLevelUp: () => later({}) },
   hostEarningsService: { subscribe: (onValue) => { setTimeout(() => onValue({ pendingCreditsEquivalent: 2480 }), 0); return () => {}; } },
   hostPayoutService: { terms: () => later({ creditsPerPesewa: 10, minimumCredits: 50000, currency: 'GHS', networks: ['MTN', 'Telecel', 'AirtelTigo'] }), list: () => later({ payouts: [{ id: 'p0', status: 'paid', amountMinor: 8000, currency: 'GHS', network: 'MTN', numberLast4: '4567' }] }) },
   referralService: { summary: () => later({ code: 'AMR-204816', rewardCredits: 50, invited: 3, rewarded: 1, earnedCredits: 50, canEnterCode: true, enteredCode: null }) },
@@ -39,6 +52,7 @@ const services = {
   discoveryService: { getConsumersForHosts: () => later(FANS), getFollowingConsumers: () => later(FANS.slice(0, 1)), getBestMatch: (hosts, _user, skipped = []) => (hosts || []).find((item) => !skipped.includes(item.uid)) || null, getApprovedHosts: () => later(HOSTS), getNewHosts: () => later(HOSTS.slice(2)), getFollowingHosts: () => later(HOSTS.slice(0, 3)), isNewHost: () => false },
   hostProfileService: { get: (uid) => later({ ...host(uid), social: { liked: false, following: false, followers: 1240, followingCount: 12, likes: 3200 } }), setLiked: (uid, liked) => later({ liked }), hide: () => later({}) },
   hostActivityService: { getConsumer: () => later(CONSUMER), list: () => later({ events: EVENTS }) },
+  hostJourneyService: { get: () => later({ today: { done: 2, total: 5, tasks: [] }, streak: { count: 6 }, week: { medals: [], paidMinutes: 84 }, level: 7, rank: { name: 'Rising' } }), acknowledgeLevelUp: () => later({}) },
   hostConnectService: { availability: () => later({ availability: 'online', canToggle: true }), today: () => later({ visitors: 14 }), setAvailability: (availability) => later({ availability, canToggle: true }) },
   quickMatchService: { summary: () => later({ available: 1, dailyAllowance: 1, vipActive: false, history: [] }), state: () => later({ status: 'idle' }), requestId: () => 'q1' },
   callService: { subscribe: (id, cb) => { const status = new URLSearchParams(window.location.search).get('call') || 'connected'; setTimeout(() => cb({ callId: 'c1', status, ratePerMinute: 2500, callerId: 'me', receiverId: 'h1', participantIds: ['me', 'h1'], billingMode: status === 'connected' ? 'paid' : 'preview', connectedAtMs: Date.now() - 95000, paidStartedAtMs: Date.now() - 35000, serverNowMs: Date.now() }), 0); return () => {}; }, getRtcCredentials: () => later({}), acknowledgeConnected: () => later({}), syncPaymentState: () => later({}), reportConnection: () => later({}), settleIncrement: () => later({}), end: () => later({}) },

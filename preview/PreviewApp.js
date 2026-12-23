@@ -36,6 +36,7 @@ import HomeScreen from '../src/screens/main/HomeScreen';
 import InviteEarnScreen from '../src/screens/main/InviteEarnScreen';
 import LeaderboardScreen from '../src/screens/main/LeaderboardScreen';
 import MatchScreen from '../src/screens/main/MatchScreen';
+import MemberJourneyScreen from '../src/screens/main/MemberJourneyScreen';
 import MessageHomeScreen from '../src/screens/main/MessageHomeScreen';
 import MomentsScreen from '../src/screens/main/MomentsScreen';
 import MyLevelScreen from '../src/screens/main/MyLevelScreen';
@@ -110,6 +111,7 @@ const SCREENS = [
   ['InviteEarn', InviteEarnScreen, { options: { headerShown: true, title: 'Invite and earn' } }],
   ['Leaderboard', LeaderboardScreen, { options: { headerShown: true, title: 'Top supporters' } }],
   ['Match', MatchScreen],
+  ['MemberJourney', MemberJourneyScreen],
   ['MessageHome', MessageHomeScreen],
   ['Moments', MomentsScreen, { options: { headerShown: true, title: 'Moments' } }],
   ['MyLevel', MyLevelScreen, { options: { headerShown: true, title: 'My Level' } }],

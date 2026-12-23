@@ -5,7 +5,7 @@ import { isConsumer } from '../../models/userModel';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { Check, Gift, ListChecks } from 'lucide-react-native';
-import { Button, Card, FadeIn, IconTile, Pill, Pressy, ProgressBar, Screen, Stats } from '../../components/ui';
+import { Button, Card, FadeIn, IconTile, Pill, Pressy, ProgressBar, Row, Screen, Stats } from '../../components/ui';
 import { Text } from '../../components/ThemedText';
 import { useIsFocused } from '@react-navigation/native';
 import { useUser } from '../../context/UserContext';
@@ -15,7 +15,7 @@ import { COLORS } from '../../theme/COLORS';
 
 const videoTime = (seconds) => `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 
-const RewardsScreen = () => {
+const RewardsScreen = ({ navigation }) => {
   const { user } = useUser();
   const focused = useIsFocused();
   const current = useSessionGuard('', focused);
@@ -106,7 +106,7 @@ const RewardsScreen = () => {
       <Text style={styles.note}>1 Chat Pass unlocks a conversation for 24 hours. Friends message freely. Earn Chat Passes from Daily Check-In and friendships. Quick Matches are saved for future features.</Text>
       {!dashboard.earnedVideoEnabled && <Text style={styles.note}>Earned Free Video Time is saved for later activation. The current daily call preview remains available under its existing rules.</Text>}
       <Text style={styles.heading}>Daily Check-In</Text>
-      <Text style={styles.body}>Claim once per UTC day. Consecutive claims advance through seven days. Missing a UTC day resets your next claim to Day 1.</Text>
+      <Text style={styles.body}>Claim once per UTC day. Consecutive claims advance through seven days. Missing a UTC day resets your next claim to Day 1, unless a streak shield covers it.</Text>
       {dashboard.developmentDefaults && <Text style={styles.note}>Development reward schedule. Values are configurable.</Text>}
       <View style={styles.days}>
         {dashboard.schedule.map((reward, index) => { const now = !claimed && nextDay === index + 1; const done = nextDay ? index + 1 < nextDay || (claimed && index + 1 === nextDay) : false; return <FadeIn key={index} index={index} style={[styles.dayCell, index === 6 && styles.dayWide]}><View style={[styles.day, now && styles.selectedDay, done && styles.doneDay]}>
@@ -118,6 +118,7 @@ const RewardsScreen = () => {
       </View>
       <Text style={styles.body}>{claimed ? 'Today’s reward has been claimed.' : `Day ${nextDay} is ready to claim.`}</Text>
       {!claimed && <Button title="Claim daily reward" onPress={claim} loading={claiming} disabled={!!error} style={{ marginTop: 12 }} />}
+      <Row icon={ListChecks} title="Today's goals" sub="Earn XP, chests and weekly medals" onPress={() => navigation?.navigate('MemberJourney')} style={{ marginTop: 18 }} />
       {taskSection('Getting Started',tasks?.gettingStarted,tasks?.configAvailable?'No Getting Started tasks are active.':'Getting Started rewards are unavailable right now.')}
       {taskSection('Daily Tasks',tasks?.daily,tasks?.configAvailable?'No Daily Tasks are active today.':'Daily Task rewards are unavailable right now.')}
     </>}
