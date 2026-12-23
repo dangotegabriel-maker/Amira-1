@@ -68,7 +68,7 @@ const StoryMedia = ({ story }) => {
 };
 
 // One entry per Host: either a queue from the For You strip, or the single
-// Host the older routes (profile, Explore) pass in.
+// Host the older routes (profile) pass in.
 const entryFromHost = (host) => ({ host, stories: host.stories || [], userName: host.username || 'Story', userId: host.uid || null, avatar: host.profilePic || null });
 
 const StoryViewerScreen = ({ route = {}, navigation }) => {

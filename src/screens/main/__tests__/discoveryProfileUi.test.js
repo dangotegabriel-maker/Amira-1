@@ -30,7 +30,7 @@ jest.mock('../../../components/ReportUserModal',()=>()=>null);
 jest.mock('../../../components/GiftTray',()=>()=>null);
 jest.mock('../../../services/giftService',()=>({giftService:{publicHostGifts:async()=>({gifts:[]})}}));
 jest.mock('expo-video',()=>({VideoView:()=>null,useVideoPlayer:()=>({})}));
-const Home=require('../ExploreScreen').default,Match=require('../MatchScreen').default,Profile=require('../UserProfileScreen').default;
+const Banner=require('../../../components/SponsoredCallInviteBanner').default,Match=require('../MatchScreen').default,Profile=require('../UserProfileScreen').default;
 const {setSessionDiscoveryFilters,EMPTY_DISCOVERY_FILTERS}=require('../../../hooks/useDiscoveryFilters');
 const host=(uid,availability='online')=>({uid,username:uid,role:'host',age:25,countryCode:'GH',languages:['English'],hostStatus:{isApproved:true,availability},hostProfile:{videoRateCredits:37,interests:[],gallery:[]},social:{liked:false,following:false,followers:2,followingCount:1,likes:0}});
 const flush=async()=>act(async()=>{for(let i=0;i<20;i++)await Promise.resolve();});
@@ -59,9 +59,33 @@ test('late social response cannot restore counts after a block',async()=>{
  await act(async()=>resolve({...host('h'),social:{liked:true,followers:999,followingCount:7,likes:1}}));
  expect(screen.queryByText('999')).toBeNull();screen.unmount();
 });
-test('Explore has no name Search or fake Stories; filters survive Match and clear',async()=>{const nav={navigate:jest.fn()},screen=render(<Home navigation={nav}/>);await flush();expect(screen.queryByText(/Search/i)).toBeNull();expect(screen.queryByText('Stories')).toBeNull();fireEvent.press(screen.getByLabelText('Find by Amira ID'));expect(nav.navigate).toHaveBeenCalledWith('FindById');act(()=>setSessionDiscoveryFilters('consumer',{...EMPTY_DISCOVERY_FILTERS,country:{cca2:'US'}}));expect(screen.queryByText('online')).toBeNull();expect(screen.getByText('No Hosts match your filters right now.')).toBeTruthy();screen.unmount();const match=render(<Match navigation={nav}/>);await flush();expect(match.getByText('No eligible Hosts right now')).toBeTruthy();match.unmount();const home=render(<Home navigation={nav}/>);await flush();fireEvent.press(home.getByText('Clear filters'));expect(home.getByText('online')).toBeTruthy();home.unmount();});
-test('normal Match Next is unlimited without repeats before exhaustion; Message and Video use existing paths',async()=>{const nav={navigate:jest.fn()},screen=render(<Match navigation={nav}/>);await flush();expect(screen.getByText('online')).toBeTruthy();fireEvent.press(screen.getByText('Message'));expect(nav.navigate).toHaveBeenCalledWith('ChatDetail',{userId:'online',name:'online'});fireEvent.press(screen.getByText('Video'));expect(mockCall).toHaveBeenCalledWith({navigation:nav,isCurrent:expect.any(Function),creator:expect.objectContaining({uid:'online'})});fireEvent.press(screen.getByText('Next Match'));expect(screen.getByText('offline')).toBeTruthy();fireEvent.press(screen.getByText('Next Match'));expect(screen.getByText('online')).toBeTruthy();for(let i=0;i<12;i++)fireEvent.press(screen.getByText('Next Match'));expect(mockDiscovery.getApprovedHosts).toHaveBeenCalledTimes(1);screen.unmount();});
-test('Match error has retry; no successful fake match',async()=>{mockDiscovery.getApprovedHosts.mockRejectedValue(new Error('offline'));const screen=render(<Match navigation={{}}/>);await flush();expect(screen.getByText('Matches could not be loaded. Try again.')).toBeTruthy();expect(screen.queryByText('No eligible Hosts right now')).toBeNull();expect(screen.getByText('Matches unavailable')).toBeTruthy();expect(screen.getByText('Try Again')).toBeTruthy();expect(screen.queryByText('Next Match')).toBeNull();screen.unmount();});
+test('Match opens on one Start button with Amira ID search and no Host cards or close button',async()=>{
+ mockDiscovery.getApprovedHosts.mockResolvedValue([{...host('online'),profilePic:'on.png'},{...host('offline','offline'),profilePic:'off.png'}]);
+ const nav={navigate:jest.fn()},screen=render(<Match navigation={nav}/>);await flush();
+ expect(screen.getByText('Meet someone in seconds')).toBeTruthy();expect(screen.getByText('Start Quick Match')).toBeTruthy();
+ for(const text of ['OR PICK SOMEONE YOURSELF','Next Match','online'])expect(screen.queryByText(text)).toBeNull();expect(screen.queryByLabelText('Close')).toBeNull();
+ const photos=screen.UNSAFE_getAllByType(require('react-native').Image).map(node=>node.props.source.uri);expect(photos).toContain('on.png');expect(photos).not.toContain('off.png');
+ fireEvent.press(screen.getByLabelText('Find by Amira ID'));expect(nav.navigate).toHaveBeenCalledWith('FindById');screen.unmount();
+});
+test('a match shows both people first, then opens the video once',async()=>{
+ jest.useFakeTimers();const service=require('../../../services/quickMatchService').quickMatchService;
+ const value={requestId:'q',status:'connecting',callId:'call',host:{uid:'h',username:'Abena',countryName:'Ghana',profilePic:'h.png'}};
+ service.start.mockResolvedValueOnce(value);service.state.mockResolvedValue(value);
+ const nav={navigate:jest.fn()},screen=render(<Match navigation={nav}/>);await flush();
+ await act(async()=>fireEvent.press(screen.getByText('Start Quick Match')));
+ expect(screen.getByText('You matched with Abena')).toBeTruthy();expect(screen.getByText('Ghana · Connecting your video…')).toBeTruthy();expect(nav.navigate).not.toHaveBeenCalled();
+ await act(async()=>jest.advanceTimersByTime(1200));expect(nav.navigate).toHaveBeenCalledWith('VideoCall',{call:value,creator:value.host});
+ await act(async()=>jest.advanceTimersByTime(9000));expect(nav.navigate).toHaveBeenCalledTimes(1);screen.unmount();jest.useRealTimers();
+});
+test('a matched video does not open after the session changes',async()=>{
+ jest.useFakeTimers();const service=require('../../../services/quickMatchService').quickMatchService;
+ service.start.mockResolvedValueOnce({requestId:'q',status:'connecting',callId:'call',host:{uid:'h',username:'Abena'}});
+ const nav={navigate:jest.fn()},screen=render(<Match navigation={nav}/>);await flush();
+ await act(async()=>fireEvent.press(screen.getByText('Start Quick Match')));
+ mockNewSession();screen.rerender(<Match navigation={nav}/>);await act(async()=>jest.advanceTimersByTime(5000));
+ expect(nav.navigate).not.toHaveBeenCalled();screen.unmount();jest.useRealTimers();
+});
+test('Match still starts when the Host photos cannot load',async()=>{mockDiscovery.getApprovedHosts.mockRejectedValue(new Error('offline'));const screen=render(<Match navigation={{}}/>);await flush();expect(screen.getByText('Start Quick Match')).toBeTruthy();screen.unmount();});
 test('full Host profile has real counts, mutual Friends, sticky actions, safe Gift and More without Share; Like/unlike refresh real counts',async()=>{const nav={navigate:jest.fn(),goBack:jest.fn()},screen=render(<Profile route={{params:{userId:'h'}}} navigation={nav}/>);await flush();expect(screen.getByText('Friends')).toBeTruthy();expect(screen.getByText('Followers')).toBeTruthy();expect(screen.getByText('Likes')).toBeTruthy();for(const text of ['Interests','Moments','Gifts','Share'])expect(screen.queryByText(text)).toBeNull();expect(screen.getByText('37 Credits/min')).toBeTruthy();expect(screen.getByLabelText('Send a gift')).toBeTruthy();mockProfile.setLiked.mockResolvedValue({liked:true});mockProfile.get.mockResolvedValue({...host('h'),social:{...host('h').social,liked:true,likes:1}});fireEvent.press(screen.getByLabelText('Like Host'));await flush();expect(mockProfile.setLiked).toHaveBeenCalledWith('h',true);expect(screen.getByLabelText('Unlike Host')).toBeTruthy();mockProfile.setLiked.mockResolvedValue({liked:false});mockProfile.get.mockResolvedValue(host('h'));fireEvent.press(screen.getByLabelText('Unlike Host'));await flush();expect(mockProfile.setLiked).toHaveBeenCalledWith('h',false);fireEvent.press(screen.getByLabelText('More'));for(const text of ['Report','Block','Not Interested'])expect(screen.getByText(text)).toBeTruthy();expect(screen.queryByText('Share')).toBeNull();fireEvent.press(screen.getByText('Not Interested'));await flush();expect(mockProfile.hide).toHaveBeenCalledWith('h');expect(nav.goBack).toHaveBeenCalled();screen.unmount();});
 
 test('failed social refresh displays unavailable rather than fabricated zero; counters are non-tappable',async()=>{const screen=render(<Profile route={{params:{userId:'h'}}} navigation={{}}/>);await flush();expect(screen.getByText('Followers').parent.props.onPress).toBeUndefined();mockProfile.setLiked.mockResolvedValue({liked:true});mockProfile.get.mockRejectedValue(new Error('network'));fireEvent.press(screen.getByLabelText('Like Host'));await flush();expect(screen.getAllByText('Unavailable')).toHaveLength(3);expect(screen.getByLabelText('Unlike Host')).toBeTruthy();screen.unmount();});
@@ -82,8 +106,8 @@ test('Consumer request poll survives leaving Match, serializes slow polls and na
 test('Consumer Quick Match start completion from obsolete same-UID session cannot navigate',async()=>{
  const service=require('../../../services/quickMatchService').quickMatchService;let resolve;service.start.mockReturnValueOnce(new Promise(done=>{resolve=done;}));const nav={navigate:jest.fn()},screen=render(<Match navigation={nav}/>);await flush();act(()=>{fireEvent.press(screen.getByText('Start Quick Match'));});mockNewSession();await act(async()=>resolve({status:'connecting',callId:'old',host:{uid:'old-host'}}));expect(nav.navigate).not.toHaveBeenCalled();screen.unmount();
 });
-test('Sponsored invite response cannot navigate after Home unmount',async()=>{
- const service=require('../../../services/sponsoredInviteService').sponsoredInviteService;service.pending.mockResolvedValueOnce({invites:[{inviteId:'invite',hostIdentity:{username:'Inviting Host'},sponsoredSeconds:30,consumerRatePerMinute:25}]});let resolve;service.respond.mockReturnValueOnce(new Promise(done=>{resolve=done;}));const nav={navigate:jest.fn()},screen=render(<Home navigation={nav}/>);await flush();act(()=>{fireEvent.press(screen.getByText('Accept'));});screen.unmount();await act(async()=>resolve({status:'connecting',callId:'old'}));expect(nav.navigate).not.toHaveBeenCalled();
+test('Sponsored invite response cannot navigate after unmount',async()=>{
+ const service=require('../../../services/sponsoredInviteService').sponsoredInviteService;service.pending.mockResolvedValueOnce({invites:[{inviteId:'invite',hostIdentity:{username:'Inviting Host'},sponsoredSeconds:30,consumerRatePerMinute:25}]});let resolve;service.respond.mockReturnValueOnce(new Promise(done=>{resolve=done;}));const nav={navigate:jest.fn()},screen=render(<Banner navigation={nav}/>);await flush();act(()=>{fireEvent.press(screen.getByText('Accept'));});screen.unmount();await act(async()=>resolve({status:'connecting',callId:'old'}));expect(nav.navigate).not.toHaveBeenCalled();
 });
 
 
@@ -117,7 +141,7 @@ test('sponsored invite response failure keeps the same invitation retryable',asy
  const service=require('../../../services/sponsoredInviteService').sponsoredInviteService;
  service.pending.mockResolvedValueOnce({invites:[{inviteId:'invite',hostIdentity:{username:'Host'},sponsoredSeconds:30,consumerRatePerMinute:25,termsFingerprint:'terms'}]});
  service.respond.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({status:'connecting',callId:'call'});
- const navigation={navigate:jest.fn()},screen=render(<Home navigation={navigation}/>);await flush();
+ const navigation={navigate:jest.fn()},screen=render(<Banner navigation={navigation}/>);await flush();
  await act(async()=>fireEvent.press(screen.getByText('Accept')));expect(navigation.navigate).not.toHaveBeenCalled();expect(screen.getByText('Accept')).toBeTruthy();
  await act(async()=>fireEvent.press(screen.getByText('Accept')));expect(service.respond.mock.calls.map(args=>args[0])).toEqual(['invite','invite']);expect(navigation.navigate).toHaveBeenCalledTimes(1);
 });
@@ -136,7 +160,7 @@ test('Following list serializes unfollow and keeps the row on failure',async()=>
 test('sponsored invitation read failure has an explicit retry instead of disappearing',async()=>{
  const service=require('../../../services/sponsoredInviteService').sponsoredInviteService;
  service.pending.mockRejectedValueOnce(new Error('offline'));
- const screen=render(<Home navigation={{}}/>);await flush();
+ const screen=render(<Banner navigation={{}}/>);await flush();
  expect(screen.getByText('Invitations could not be loaded.')).toBeTruthy();
  service.pending.mockResolvedValueOnce({invites:[]});
  await act(async()=>fireEvent.press(screen.getByText('Retry invitations')));
@@ -207,7 +231,7 @@ test.each(['connected','completed'])('sponsored %s replay only enters a live cal
  const service=require('../../../services/sponsoredInviteService').sponsoredInviteService;
  service.pending.mockResolvedValueOnce({invites:[{inviteId:'invite',hostIdentity:{username:'Host'},sponsoredSeconds:30,consumerRatePerMinute:25,termsFingerprint:'terms'}]});
  service.respond.mockResolvedValueOnce({status,callId:'existing'});
- const navigation={navigate:jest.fn()},screen=render(<Home navigation={navigation}/>);await flush();
+ const navigation={navigate:jest.fn()},screen=render(<Banner navigation={navigation}/>);await flush();
  await act(async()=>{fireEvent.press(screen.getByText('Accept'));fireEvent.press(screen.getByText('Accept'));});
  expect(navigation.navigate).toHaveBeenCalledTimes(status==='connected'?1:0);screen.unmount();
 });
@@ -221,19 +245,8 @@ test('Quick Match shows the free daily count, history, and points to Rewards whe
  fireEvent.press(screen.getByLabelText('Match history'));
  expect(nav.navigate).toHaveBeenCalledWith('QuickMatchHistory',{history:[{requestId:'q1',status:'completed'}]});screen.unmount();
  screen=render(<Match navigation={nav}/>);await flush();
- expect(screen.getByText(/No Quick Matches left · 3 free daily with VIP/)).toBeTruthy();
+ expect(screen.getByText('That was your last one today')).toBeTruthy();
  expect(screen.queryByText('Start Quick Match')).toBeNull();
- fireEvent.press(screen.getByText('Earn more in Rewards, or come back tomorrow'));expect(nav.navigate).toHaveBeenCalledWith('Rewards');
+ fireEvent.press(screen.getByText('Earn more in Rewards'));expect(nav.navigate).toHaveBeenCalledWith('Rewards');
  delete service.summary;screen.unmount();
-});
-
-test('region chips filter Home to one country and All clears it',async()=>{
- setSessionDiscoveryFilters(EMPTY_DISCOVERY_FILTERS);
- mockDiscovery.getApprovedHosts.mockResolvedValue([{...host('Akosua'),countryCode:'GH'},{...host('Abena'),countryCode:'GH'},{...host('Chioma'),countryCode:'NG'}]);
- const screen=render(<Home navigation={{navigate:jest.fn()}}/>);await flush();
- expect(screen.getAllByText('Akosua').length).toBeGreaterThan(0);expect(screen.getAllByText('Chioma').length).toBeGreaterThan(0);
- await act(async()=>fireEvent.press(screen.getByLabelText('Show Hosts in Nigeria')));
- expect(screen.queryAllByText('Akosua').length).toBe(0);expect(screen.getAllByText('Chioma').length).toBeGreaterThan(0);
- await act(async()=>fireEvent.press(screen.getByLabelText('Show Hosts in all regions')));
- expect(screen.getAllByText('Akosua').length).toBeGreaterThan(0);screen.unmount();
 });
