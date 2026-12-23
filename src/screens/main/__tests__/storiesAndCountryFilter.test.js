@@ -101,3 +101,9 @@ test('the filter button is always on Home and shows how many filters are on',asy
  await act(async()=>screen.UNSAFE_getByType(Modal).props.onApply({...EMPTY_DISCOVERY_FILTERS,onlineOnly:true}));await flush();
  expect(screen.getByLabelText('Filters, 1 applied')).toBeTruthy();screen.unmount();
 });
+
+test('a perk badge sits beside the name while it is live',async()=>{
+ mockDiscovery.getApprovedHosts.mockResolvedValue([{...host('esi','GH'),journeyPerks:{spotlightUntilMs:Date.now()+60000}},{...host('ama','GH'),journeyPerks:{spotlightUntilMs:Date.now()-60000}}]);
+ const screen=render(<Home navigation={{navigate:jest.fn()}}/>);await flush();
+ expect(screen.getAllByLabelText('In the Spotlight')).toHaveLength(1);screen.unmount();
+});

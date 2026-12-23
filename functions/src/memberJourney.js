@@ -6,6 +6,7 @@ const M = require('./messageEntitlements');
 const { isConsumer } = require('./accountRole');
 
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
+const NUDGE_BATCH = 20;
 const GIFT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const eligible = (user) => isConsumer(user) && user.isDemo !== true;
 const profileComplete = (user) => Boolean(user?.profilePic) && typeof user?.bio === 'string' && user.bio.trim().length > 0;
@@ -105,6 +106,25 @@ const createMemberJourney = ({ db, FieldValue, HttpsError, levels, now = () => D
     });
   };
 
+  // Evening job. Only members seen in the last few days: a longer gap has no streak left
+  // to save, since at most two missed days can be covered.
+  const nudge = async (notifications) => {
+    const nowMs = now(), recent = Array.from({ length: J.MAX_SHIELDS + 2 }, (_, i) => J.dateKey(nowMs - i * J.DAY_MS));
+    const found = await db.collection('memberJourney').where('streak.lastDateKey', 'in', recent).get();
+    const due = found.docs.map((doc) => ({ uid: doc.id, notice: J.reminderFor(doc.data(), nowMs) })).filter((x) => x.notice);
+    let sent = 0;
+    const remind = async ({ uid, notice }) => {
+      try {
+        const user = await db.doc(`users/${uid}`).get();
+        if (!eligible(user.data())) return;
+        const result = await notifications.notify(uid, notice.type, notice.title, notice.body, { key: notice.key, screen: 'MemberJourney' });
+        if (result.written) sent += 1;
+      } catch (error) { console.warn('member reminder failed', uid, error?.message); }
+    };
+    for (let i = 0; i < due.length; i += NUDGE_BATCH) await Promise.all(due.slice(i, i + NUDGE_BATCH).map(remind));
+    return { due: due.length, sent };
+  };
+
   // Trigger adapters. Each returns quietly when the document is not a member event.
   const ACTIVITY = { VIEW_HOST_PROFILE: 'visit', SEND_ELIGIBLE_MESSAGE: 'message', QUICK_MATCH_CONNECTED: 'match' };
   // Evidence is stored twice (all-time and per day); only the all-time copy counts.
@@ -115,7 +135,7 @@ const createMemberJourney = ({ db, FieldValue, HttpsError, levels, now = () => D
   const fromGift = (id, gift) => (gift?.status === 'succeeded' ? record(gift.consumerUid, { type: 'gift' }, `gift_${id}`) : { applied: false });
   const fromFollow = (uid, targetUid) => record(uid, { type: 'follow' }, `follow_${targetUid}`);
 
-  return { record, prepareCheckIn, dashboard, claimGift, acknowledgeLevelUp, fromActivity, fromCallHistory, fromGift, fromFollow };
+  return { record, prepareCheckIn, dashboard, claimGift, acknowledgeLevelUp, nudge, fromActivity, fromCallHistory, fromGift, fromFollow };
 };
 
 module.exports = { createMemberJourney, profileComplete };

@@ -7,7 +7,7 @@ import { COLORS } from '../theme/COLORS';
 
 // One person in a two-column feed. Nothing sits on the photo: the name, status
 // and button are all below it, so a face is never covered.
-const PersonCard = ({ name, age, uri, onImageError, dot, meta, action = 'chat', actionLabel, onAction, onPress }) => {
+const PersonCard = ({ name, age, uri, onImageError, dot, meta, badge, action = 'chat', actionLabel, onAction, onPress }) => {
   const Icon = action === 'call' ? Video : MessageCircle;
   return <Pressy scaleTo={0.98} outerStyle={styles.outer} style={styles.card} onPress={onPress} accessibilityRole="button" accessibilityLabel={`Open ${name} profile`}>
     <View style={styles.photo}>
@@ -16,7 +16,10 @@ const PersonCard = ({ name, age, uri, onImageError, dot, meta, action = 'chat', 
     </View>
     <View style={styles.footer}>
       <View style={styles.text}>
-        <Text style={styles.name} numberOfLines={1}>{name}{age ? `, ${age}` : ''}</Text>
+        <View style={styles.nameRow}>
+          <Text style={styles.name} numberOfLines={1}>{name}{age ? `, ${age}` : ''}</Text>
+          {badge ? <Text style={styles.badge} accessibilityLabel={badge.label}>{badge.icon}</Text> : null}
+        </View>
         <View style={styles.metaRow}>
           {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
           {meta ? <Text style={styles.meta} numberOfLines={1}>{meta}</Text> : null}
@@ -45,7 +48,8 @@ const styles = StyleSheet.create({
   initial: { color: COLORS.textSecondary, fontSize: 52, fontWeight: '900' },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 11, paddingRight: 8, paddingVertical: 8 },
   text: { flex: 1, minWidth: 0 },
-  name: { color: COLORS.text, fontSize: 14.5, fontWeight: '800' },
+  name: { color: COLORS.text, fontSize: 14.5, fontWeight: '800', flexShrink: 1 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 }, badge: { fontSize: 13 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2, minHeight: 16 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   meta: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600', flexShrink: 1 },

@@ -14,6 +14,8 @@ import { levelService } from '../../services/levelService';
 import { rewardDescription } from '../../utils/rewardText';
 import { giftsWaiting } from '../../components/MemberGoalsCard';
 import { buildRoad } from '../host/HostJourneyScreen';
+import { RemindersCard } from '../host/HostJourneyExtras';
+import { MEMBER_REMINDER_TYPES } from '../../services/pushService';
 import { ListChecks, Sparkles } from 'lucide-react-native';
 const { STARTER_GIFTS } = require('../../../shared/giftCatalog');
 
@@ -174,6 +176,7 @@ const MemberJourneyScreen = ({ navigation }) => {
         <Text style={[styles.muted, { marginTop: 10 }]}>Finish all {journey.firstWeek.steps.length}: <Text style={styles.gold}>{rewardDescription(journey.firstWeek.reward)}</Text></Text>
       </View>}
 
+      <RemindersCard types={MEMBER_REMINDER_TYPES} />
       <Row icon={Sparkles} title="All levels" sub="What each level gives you" onPress={() => navigation.navigate('MyLevel')} />
       <Row icon={ListChecks} title="Daily check-in" sub="Your Chat Passes and Quick Matches" onPress={() => navigation.navigate('Rewards')} />
     </ScrollView>

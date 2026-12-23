@@ -77,6 +77,16 @@ describe('streak and shields', () => {
   });
 });
 
+test('a reminder never warns about a streak that a shield still protects', () => {
+  const at = (shields, last, count = 7) => J.reminderFor({ startedAtMs: 1, streak: { count, lastDateKey: last, shields } }, T0);
+  expect(at(0, '2026-12-20')).toMatchObject({ type: 'member_streak', title: 'Your 7-day streak ends tonight' });
+  expect(at(1, '2026-12-20')).toBeNull();
+  expect(at(1, '2026-12-19')).toMatchObject({ type: 'member_streak' }); // the only shield already covers yesterday
+  expect(at(2, '2026-12-19')).toBeNull();
+  expect(at(0, '2026-12-21')).toBeNull();
+  expect(at(0, '2026-12-20', 1)).toBeNull();
+});
+
 test('the first week pays each step once and a gift for finishing', () => {
   let s = checkInDays([0, 1, 2, 3, 4], { startedAtMs: T0 });
   s = run(s, [{ type: 'profile', complete: true }, ...times(5, { type: 'visit' }), ...times(3, { type: 'follow' }), { type: 'message' }, { type: 'match' }], T0 + 4 * D).state;
@@ -94,7 +104,9 @@ test('XP counts toward the Level next to purchases, and refunds leave it alone',
 describe('service', () => {
   const docs = new Map(); let queue, nowMs;
   const snap = (path) => ({ exists: docs.has(path), data: () => structuredClone(docs.get(path)) });
-  const db = { doc: (path) => ({ path, get: async () => snap(path) }), runTransaction: (work) => {
+  const db = { doc: (path) => ({ path, get: async () => snap(path) }),
+    collection: (name) => ({ where: (field, _op, values) => ({ get: async () => ({ docs: [...docs.keys()].filter((k) => k.startsWith(`${name}/`) && k.split('/').length === 2 && values.includes(field.split('.').reduce((v, f) => v?.[f], docs.get(k)))).map((k) => ({ id: k.split('/')[1], data: () => structuredClone(docs.get(k)) })) }) }) }),
+    runTransaction: (work) => {
     const next = queue.then(async () => {
       const writes = [];
       const tx = { get: async (ref) => { if (writes.length) throw Error('Reads before writes'); return snap(ref.path); },
@@ -128,6 +140,18 @@ describe('service', () => {
     expect(await rewards.claim('c')).toMatchObject({ streak: { count: 9 }, checkIn: { lastRewardDay: 2 } });
     nowMs += 2 * D;
     expect(await rewards.claim('c')).toMatchObject({ streak: { count: 1 }, checkIn: { lastRewardDay: 1 } });
+  });
+  test('the evening job reminds only members with something to lose or open, and skips demo accounts', async () => {
+    const member = (uid, journeyState, user = {}) => { docs.set(`users/${uid}`, user); docs.set(`memberJourney/${uid}`, { startedAtMs: 1, ...journeyState }); };
+    const streak = (count, lastDateKey, shields = 0) => ({ streak: { count, lastDateKey, shields } });
+    member('ending', streak(4, '2026-12-20')); member('safe', streak(4, '2026-12-21')); member('broken', streak(4, '2026-12-19'));
+    member('gift', { ...streak(1, '2026-12-21'), gifts: [{ id: 'chest_2026-12-21', title: 'Daily chest', reward: { freeMessages: 1 } }] });
+    member('demo', streak(4, '2026-12-20'), { isDemo: true }); member('host', streak(4, '2026-12-20'), { hostStatus: { isApproved: true } });
+    const notify = jest.fn(async (uid) => { if (uid === 'ending') throw Error('push down'); return { written: true }; });
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await journey.nudge({ notify })).sent).toBe(1); warn.mockRestore();
+    expect(notify.mock.calls.map((c) => [c[0], c[1], c[4]])).toEqual([
+      ['ending', 'member_streak', { key: '2026-12-21', screen: 'MemberJourney' }], ['gift', 'member_reward', { key: 'chest_2026-12-21', screen: 'MemberJourney' }]]);
   });
   test('trigger retries and the daily evidence copy count once', async () => {
     const seen = { period: 'all', criterion: 'VIEW_HOST_PROFILE' };
