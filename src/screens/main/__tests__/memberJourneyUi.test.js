@@ -11,7 +11,8 @@ jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 jest.mock('../../../services/memberJourneyService', () => ({ memberJourneyService: mockJourney }));
 jest.mock('../../../services/levelService', () => ({ levelService: mockLevels }));
 jest.mock('../../../services/hostJourneyService', () => ({ hostJourneyService: {} }));
-jest.mock('../../../services/pushService', () => ({ HOST_REMINDER_TYPES: [], pushService: { preferences: async () => ({ muted: {} }), setMuted: async () => {}, register: async () => {}, onOpen: () => () => {} } }));
+const mockMute = jest.fn(async () => {});
+jest.mock('../../../services/pushService', () => ({ HOST_REMINDER_TYPES: [{ type: 'host_streak', label: 'Host only' }], MEMBER_REMINDER_TYPES: [{ type: 'member_reward', label: 'Gifts waiting for you' }], pushService: { preferences: async () => ({ muted: {}, hasToken: true }), setMuted: (...a) => mockMute(...a), register: async () => {}, onOpen: () => () => {} } }));
 const J = require('../../../../functions/src/memberJourneyDomain'), L = require('../../../../functions/src/levelDomain');
 const { default: Journey, levelPerk, memberRoad } = require('../MemberJourneyScreen');
 const { default: MemberGoalsCard, JourneyPill, memberRings } = require('../../../components/MemberGoalsCard');
@@ -95,4 +96,13 @@ test('the card and the feed pill open Journey and flag waiting gifts', () => {
   fireEvent.press(pill.getByLabelText('Journey, 0 days streak, 0 of 5 goals, 1 gift to open'));
   expect(onPress).toHaveBeenCalledTimes(2);
   expect(memberRings(journey).every((v) => v >= 0 && v <= 1)).toBe(true);
+});
+
+test('members can turn off their own reminders, and never see the host ones', async () => {
+  mockJourney.get.mockResolvedValue(view());
+  const screen = render(<Journey navigation={{ goBack: jest.fn(), navigate: jest.fn() }} />); await flush();
+  expect(screen.queryByText('Host only')).toBeNull();
+  fireEvent(screen.getByLabelText('Gifts waiting for you'), 'valueChange', false); await flush();
+  expect(mockMute).toHaveBeenCalledWith('member_reward', true);
+  screen.unmount();
 });

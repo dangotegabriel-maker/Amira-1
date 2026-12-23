@@ -16,6 +16,11 @@ export const HOST_REMINDER_TYPES = Object.freeze([
   { type: 'host_league', label: 'League place' },
 ]);
 
+export const MEMBER_REMINDER_TYPES = Object.freeze([
+  { type: 'member_streak', label: 'Streak about to end' },
+  { type: 'member_reward', label: 'Gifts waiting for you' },
+]);
+
 export const pushService = {
   // Asks once for permission and sends this phone's Expo push token to the server.
   register: async () => {

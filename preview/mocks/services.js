@@ -52,6 +52,8 @@ const services = {
   discoveryService: { getConsumersForHosts: () => later(FANS), getFollowingConsumers: () => later(FANS.slice(0, 1)), getBestMatch: (hosts, _user, skipped = []) => (hosts || []).find((item) => !skipped.includes(item.uid)) || null, getApprovedHosts: () => later(HOSTS), getNewHosts: () => later(HOSTS.slice(2)), getFollowingHosts: () => later(HOSTS.slice(0, 3)), isNewHost: () => false },
   hostProfileService: { get: (uid) => later({ ...host(uid), social: { liked: false, following: false, followers: 1240, followingCount: 12, likes: 3200 } }), setLiked: (uid, liked) => later({ liked }), hide: () => later({}) },
   hostActivityService: { getConsumer: () => later(CONSUMER), list: () => later({ events: EVENTS }) },
+  HOST_REMINDER_TYPES: [{ type: 'host_streak', label: 'Streak about to end' }], MEMBER_REMINDER_TYPES: [{ type: 'member_streak', label: 'Streak about to end' }, { type: 'member_reward', label: 'Gifts waiting for you' }],
+  pushService: { preferences: () => later({ muted: {}, hasToken: true }), setMuted: () => later({}), register: () => later({}), onOpen: () => () => {} },
   hostJourneyService: { get: () => later({ today: { done: 2, total: 5, tasks: [] }, streak: { count: 6 }, week: { medals: [], paidMinutes: 84 }, level: 7, rank: { name: 'Rising' } }), acknowledgeLevelUp: () => later({}) },
   hostConnectService: { availability: () => later({ availability: 'online', canToggle: true }), today: () => later({ visitors: 14 }), setAvailability: (availability) => later({ availability, canToggle: true }) },
   // ?match=searching, matched or none shows those states of the Match tab after tapping Start.

@@ -135,6 +135,19 @@ const applyEvent = (stored, event, nowMs) => {
   return { state: s, xpGained: xp };
 };
 
+// The one evening reminder a member may get: a streak that really ends tonight comes
+// first, then a gift nobody opened. `key` stops the same reminder going out twice.
+const reminderFor = (stored, nowMs) => {
+  const s = normalize(stored, nowMs), today = s.today.dateKey, last = s.streak.lastDateKey;
+  const shieldsLeft = s.streak.shields - coveredDays(s, today);
+  if (s.streak.count >= 2 && last !== today && shieldsLeft <= 0) {
+    return { type: 'member_streak', key: today, title: `Your ${s.streak.count}-day streak ends tonight`, body: 'Collect your daily reward to keep it going.' };
+  }
+  const waiting = s.gifts.length;
+  if (!waiting) return null;
+  return { type: 'member_reward', key: s.gifts[waiting - 1].id, title: waiting === 1 ? 'A gift is waiting for you' : `${waiting} gifts are waiting for you`, body: 'Open Amira to see what you got.' };
+};
+
 // Everything the Journey screen, the goals card and the feed pill show. `level` is
 // levelDomain.progress() and `milestones` the level rewards with their claim state.
 const describe = (stored, nowMs, { level, thresholds = [], milestones = [] }) => {
@@ -168,4 +181,4 @@ const describe = (stored, nowMs, { level, thresholds = [], milestones = [] }) =>
 };
 
 module.exports = { DAY_MS, DAILY_TASKS, DAILY_CHESTS, WEEKLY_MEDALS, STREAK_MILESTONES, SHIELD_EVERY_DAYS, MAX_SHIELDS, FIRST_WEEK_STEPS, FIRST_WEEK_REWARD,
-  dateKey, weekKey, normalize, coveredDays, seedStreak, applyEvent, describe };
+  dateKey, weekKey, normalize, coveredDays, seedStreak, applyEvent, reminderFor, describe };

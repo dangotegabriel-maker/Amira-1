@@ -332,3 +332,5 @@ exports.memberJourneyFromActivity=onDocumentCreated({region,document:'consumerRe
 exports.memberJourneyFromCall=onDocumentCreated({region,document:'callHistory/{callId}',retry:true},memberJourneySafely('call',(event)=>memberJourney.fromCallHistory(event.params.callId,event.data?.data())));
 exports.memberJourneyFromGift=onDocumentCreated({region,document:'giftTransactions/{giftId}',retry:true},memberJourneySafely('gift',(event)=>memberJourney.fromGift(event.params.giftId,event.data?.data())));
 exports.memberJourneyFromFollow=onDocumentCreated({region,document:'users/{uid}/following/{targetUid}',retry:true},memberJourneySafely('follow',(event)=>memberJourney.fromFollow(event.params.uid,event.params.targetUid)));
+// Daily 18:00 UTC: one reminder for a member streak about to end, or a gift left unopened.
+exports.nudgeMembers=onSchedule({region,schedule:'0 18 * * *',timeZone:'UTC',timeoutSeconds:540},()=>memberJourney.nudge(notifications));

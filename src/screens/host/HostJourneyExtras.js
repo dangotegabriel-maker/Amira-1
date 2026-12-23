@@ -129,7 +129,7 @@ export const AchievementsCard = ({ achievements }) => {
   </View>;
 };
 
-export const RemindersCard = () => {
+export const RemindersCard = ({ types = HOST_REMINDER_TYPES }) => {
   const [prefs, setPrefs] = useState(null);
   useEffect(() => { let on = true; pushService.preferences().then((p) => on && setPrefs(p)).catch(() => {}); return () => { on = false; }; }, []);
   if (!prefs) return null;
@@ -140,7 +140,7 @@ export const RemindersCard = () => {
   return <View style={styles.card}>
     <Text style={styles.cardTitle}>Reminders</Text>
     <Text style={styles.muted}>{prefs.hasToken ? 'At most 2 a day, never at night.' : 'Turn on notifications for Amira in your phone settings to get these.'}</Text>
-    {HOST_REMINDER_TYPES.map((r) => <View key={r.type} style={styles.row}>
+    {types.map((r) => <View key={r.type} style={styles.row}>
       <Text style={[styles.rowTitle, { flex: 1 }]}>{r.label}</Text>
       <Switch accessibilityLabel={r.label} value={!prefs.muted?.[r.type]} onValueChange={(v) => toggle(r.type, v)} trackColor={{ true: COLORS.primary }} />
     </View>)}

@@ -28,7 +28,7 @@ import SponsoredCallInviteBanner from '../../components/SponsoredCallInviteBanne
 import { useDiscoveryFilters, EMPTY_DISCOVERY_FILTERS } from '../../hooks/useDiscoveryFilters';
 import { useRotatingHostPhoto } from '../../hooks/useRotatingHostPhoto';
 import { filterDiscoveryHosts, discoveryFilterCount } from '../../utils/discoveryFilters';
-import { getHostCardLabels, hostCardAction } from '../../components/HostCard';
+import { getHostCardLabels, hostCardAction, perkBadge } from '../../components/HostCard';
 import { startVideoCall } from '../../services/callNavigationService';
 import { rewardDescription } from '../../utils/rewardText';
 
@@ -43,8 +43,8 @@ const STATUS = { online: { text: 'Online', color: COLORS.online }, busy: { text:
 const HostTile = ({ host, active, onOpen, onCall, onChat }) => {
   const { uri, onError } = useRotatingHostPhoto(host, active);
   const { availability, kind } = hostCardAction(host, { hasMessage: true });
-  const rate = getHostCardLabels(host).rate; const callable = kind === 'call';
-  return <PersonCard name={host.username} age={host.age} uri={uri} onImageError={onError} onPress={onOpen}
+  const rate = getHostCardLabels(host).rate; const callable = kind === 'call'; const perk = perkBadge(host);
+  return <PersonCard name={host.username} age={host.age} uri={uri} onImageError={onError} onPress={onOpen} badge={perk && { icon: perk.text.split(' ')[0], label: perk.label }}
     dot={STATUS[availability].color} meta={[getCountryByCode(host.countryCode)?.flag, callable ? rate : STATUS[availability].text].filter(Boolean).join(' ')}
     action={callable ? 'call' : 'chat'} actionLabel={callable ? `Video call ${host.username}, ${rate}` : `Message ${host.username}`} onAction={callable ? onCall : onChat} />;
 };
