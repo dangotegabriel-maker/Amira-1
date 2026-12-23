@@ -41,6 +41,12 @@
     },
     "plugins": [
       "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "color": "#FF4D7A"
+        }
+      ],
       "expo-camera",
       "@react-native-community/datetimepicker",
       "expo-web-browser",

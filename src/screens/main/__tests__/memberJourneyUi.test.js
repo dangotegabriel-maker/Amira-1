@@ -11,6 +11,7 @@ jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 jest.mock('../../../services/memberJourneyService', () => ({ memberJourneyService: mockJourney }));
 jest.mock('../../../services/levelService', () => ({ levelService: mockLevels }));
 jest.mock('../../../services/hostJourneyService', () => ({ hostJourneyService: {} }));
+jest.mock('../../../services/pushService', () => ({ HOST_REMINDER_TYPES: [], pushService: { preferences: async () => ({ muted: {} }), setMuted: async () => {}, register: async () => {}, onOpen: () => () => {} } }));
 const J = require('../../../../functions/src/memberJourneyDomain'), L = require('../../../../functions/src/levelDomain');
 const { default: Journey, levelPerk, memberRoad } = require('../MemberJourneyScreen');
 const { default: MemberGoalsCard, JourneyPill, memberRings } = require('../../../components/MemberGoalsCard');

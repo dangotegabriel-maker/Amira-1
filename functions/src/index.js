@@ -296,7 +296,9 @@ exports.bondFromCallCharge=onDocumentCreated({region,document:'creditTransaction
 // first-week quest. Triggers are best effort and safe to retry; a failure never
 // touches the call, gift or message that caused it.
 const {onDocumentWritten:onJourneyUserWritten}=require('firebase-functions/v2/firestore');
-const hostJourney=require('./hostJourney').createHostJourney({db,FieldValue,HttpsError});
+const notifications=require('./notifications').createNotifications({db,FieldValue,HttpsError});
+const rewardBudget=require('./rewardBudget').createRewardBudget({db,FieldValue});
+const hostJourney=require('./hostJourney').createHostJourney({db,FieldValue,HttpsError,notifications,rewardBudget,random:()=>require('crypto').randomInt(0,1000000)/1000000});
 const journeySafely=(label,run)=>async(event)=>{try{await run(event);}catch(error){console.error('host journey '+label+' failed',error.message);throw error;}};
 exports.getHostJourney=onCall(callable,(request)=>hostJourney.dashboard(requireAuth(request)));
 exports.acknowledgeHostLevelUp=onCall(callable,(request)=>hostJourney.acknowledgeLevelUp(requireAuth(request)));
@@ -306,6 +308,19 @@ exports.hostJourneyFromCall=onDocumentCreated({region,document:'callHistory/{cal
 exports.hostJourneyFromReview=onDocumentCreated({region,document:'callReviews/{reviewId}',retry:true},journeySafely('review',(event)=>hostJourney.fromReview(event.params.reviewId,event.data?.data())));
 exports.hostJourneyFromMessage=onDocumentCreated({region,document:'conversations/{conversationId}/messages/{messageId}',retry:true},journeySafely('message',(event)=>hostJourney.fromMessage(event.params.conversationId,event.params.messageId,event.data?.data())));
 exports.hostJourneyFromUser=onJourneyUserWritten({region,document:'users/{uid}'},journeySafely('availability',(event)=>hostJourney.onUserWritten(event.params.uid,event.data?.before?.data(),event.data?.after?.data())));
+exports.hostJourneyFromFollow=onDocumentCreated({region,document:'users/{followerUid}/following/{targetUid}',retry:true},journeySafely('follow',(event)=>hostJourney.fromFollow(event.params.followerUid,event.params.targetUid)));
+exports.openHostChest=onCall(callable,(request)=>hostJourney.openChest(requireAuth(request),request.data?.kind));
+exports.getHostLeague=onCall(callable,(request)=>hostJourney.league(requireAuth(request)));
+// Monday 00:30 UTC: league prizes and weekly bonuses. Daily 18:00 UTC: streak and league reminders.
+exports.settleHostWeek=onSchedule({region,schedule:'30 0 * * 1',timeZone:'UTC'},()=>hostJourney.settleWeek());
+exports.nudgeHosts=onSchedule({region,schedule:'0 18 * * *',timeZone:'UTC'},()=>hostJourney.nudge());
+
+// Notices and phone push, shared by hosts and members. notify() is the one helper
+// other server code calls; tokens and mute settings live in pushTokens/{uid}.
+exports.registerPushToken=onCall(callable,(request)=>notifications.registerToken(requireAuth(request),request.data||{}));
+exports.removePushToken=onCall(callable,(request)=>notifications.removeToken(requireAuth(request),request.data||{}));
+exports.getPushPreferences=onCall(callable,(request)=>notifications.preferences(requireAuth(request)));
+exports.setPushMuted=onCall(callable,(request)=>notifications.setMuted(requireAuth(request),request.data||{}));
 
 // Member Journey: daily goals, chest, streak, weekly medals and the first-week quest.
 // The daily check-in moves the streak itself; everything else arrives through triggers.
