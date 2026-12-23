@@ -11,6 +11,7 @@ jest.mock('@react-navigation/native',()=>({useIsFocused:()=>true,useNavigation:(
 jest.mock('../../../services/discoveryService',()=>({discoveryService:mockDiscovery}));
 jest.mock('../../../services/followService',()=>({followService:{subscribeRelationship:(_id,cb)=>{cb({following:false});return()=>{};},follow:jest.fn(async()=>true),unfollow:jest.fn(async()=>false)}}));
 jest.mock('../../../services/creditWalletService',()=>({creditWalletService:{}}));
+jest.mock('../../../services/memberJourneyService',()=>({memberJourneyService:{get:async()=>null}}));
 jest.mock('../../../services/rewardsService',()=>({rewardsService:{getDashboard:async()=>null}}));
 jest.mock('../../../services/callNavigationService',()=>({startVideoCall:(...a)=>mockCall(...a)}));
 jest.mock('../../../components/GiftTray',()=>()=>null);
@@ -74,4 +75,29 @@ test('story viewer walks the queue to the next Host and offers a paid call while
  fireEvent.press(screen.getAllByLabelText('Next story')[0]);await flush();
  expect(screen.getByLabelText('Reply to abena')).toBeTruthy();
  expect(screen.queryByLabelText(/Video call abena/)).toBeNull();screen.unmount();
+});
+
+test('feed cards: an online Host can be called, anyone else gets chat, and coming back does not reset the grid',async()=>{
+ mockDiscovery.getApprovedHosts.mockResolvedValue([host('esi','GH'),host('kofi','GH','offline'),host('ama','GH','busy')]);
+ const nav={navigate:jest.fn()};const screen=render(<Home navigation={nav}/>);await flush();
+ fireEvent.press(screen.getByLabelText('Video call esi, 25/min'));expect(mockCall).toHaveBeenCalledWith(expect.objectContaining({creator:expect.objectContaining({uid:'esi'})}));
+ expect(screen.queryByLabelText(/Video call (kofi|ama)/)).toBeNull();
+ fireEvent.press(screen.getByLabelText('Message kofi'));expect(nav.navigate).toHaveBeenCalledWith('ChatDetail',{userId:'kofi',name:'kofi'});
+ fireEvent.press(screen.getByLabelText('Open ama profile'));expect(nav.navigate).toHaveBeenCalledWith('UserProfile',{userId:'ama'});
+ // A quiet refresh keeps the cards on screen while the new list loads.
+ let done;mockDiscovery.getApprovedHosts.mockReturnValueOnce(new Promise(resolve=>{done=resolve;}));
+ const {FlatList}=require('react-native');act(()=>{screen.UNSAFE_getByType(FlatList).props.onRefresh();});
+ expect(screen.getByLabelText('Open esi profile')).toBeTruthy();
+ await act(async()=>done([host('yaa','GH')]));await flush();
+ expect(screen.getByLabelText('Open yaa profile')).toBeTruthy();expect(screen.queryByLabelText('Open esi profile')).toBeNull();screen.unmount();
+});
+
+test('the filter button is always on Home and shows how many filters are on',async()=>{
+ mockDiscovery.getApprovedHosts.mockResolvedValue([host('esi','GH')]);
+ const screen=render(<Home navigation={{navigate:jest.fn()}}/>);await flush();
+ fireEvent.press(screen.getByLabelText('Filters'));await flush();
+ const Modal=require('../../../components/DiscoveryFilterModal').default;
+ expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true);
+ await act(async()=>screen.UNSAFE_getByType(Modal).props.onApply({...EMPTY_DISCOVERY_FILTERS,onlineOnly:true}));await flush();
+ expect(screen.getByLabelText('Filters, 1 applied')).toBeTruthy();screen.unmount();
 });

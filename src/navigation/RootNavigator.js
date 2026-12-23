@@ -25,6 +25,7 @@ import UserProfileScreen from '../screens/main/UserProfileScreen';
 import VideoCallScreen from '../screens/main/VideoCallScreen';
 import WalletScreen from '../screens/main/WalletScreen';
 import MyLevelScreen from '../screens/main/MyLevelScreen';
+import MemberJourneyScreen from '../screens/main/MemberJourneyScreen';
 import RewardsScreen from '../screens/main/RewardsScreen';
 import QuickMatchHistoryScreen from '../screens/main/QuickMatchHistoryScreen';
 import FindByIdScreen from '../screens/main/FindByIdScreen';
@@ -112,6 +113,7 @@ const RootNavigator = () => {
           {!approvedHost && <Stack.Screen name="Wallet" component={WalletScreen} options={{ headerShown: true, title: 'Wallet' }} />}
           {!approvedHost && <Stack.Screen name="MyLevel" component={MyLevelScreen} options={{headerShown:true,title:'My level'}} />}
           {!approvedHost && <Stack.Screen name="Rewards" component={RewardsScreen} options={{ headerShown: true, title: 'Rewards and tasks' }} />}
+          {!approvedHost && <Stack.Screen name="MemberJourney" component={MemberJourneyScreen} />}
           {!approvedHost && <Stack.Screen name="QuickMatchHistory" component={QuickMatchHistoryScreen} options={{ headerShown: true, title: 'Match history' }} />}
           {!approvedHost && <Stack.Screen name="VIPStore" component={VIPStoreScreen} options={{ headerShown: true, title: 'VIP store' }} />}
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: true, title: 'Settings' }} />

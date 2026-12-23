@@ -21,7 +21,9 @@ const region='us-central1';
 const callable={region,enforceAppCheck:false};
 const recovery=require('./callRecovery').createCallRecovery({db,FieldValue,HttpsError});
 const paymentLifecycle=P.createCallPaymentLifecycle({db,FieldValue,HttpsError,recovery});
-const consumerRewards=createConsumerRewards({db,FieldValue,HttpsError});
+const consumerLevels=require('./consumerLevels').createConsumerLevels({db,FieldValue,HttpsError});
+const memberJourney=require('./memberJourney').createMemberJourney({db,FieldValue,HttpsError,levels:consumerLevels});
+const consumerRewards=createConsumerRewards({db,FieldValue,HttpsError,journey:memberJourney});
 const consumerRewardTasks=require('./consumerRewardTasks').createConsumerRewardTasks({db,FieldValue,HttpsError});
 const PAYSTACK_SECRET_KEY=defineSecret('PAYSTACK_SECRET_KEY');
 const creditService=require('./creditService').createCreditService({db,FieldValue,HttpsError,packages:require('./creditPackages').DEFAULT_CREDIT_PACKAGES});
@@ -235,7 +237,6 @@ exports.getCallReviewStatus=onCall(callable,(request)=>callReviews.status(requir
 exports.submitCallReview=onCall(callable,(request)=>callReviews.submit(requireAuth(request),request.data));
 
 
-const consumerLevels=require('./consumerLevels').createConsumerLevels({db,FieldValue,HttpsError});
 exports.getMyAmiraLevel=onCall(callable,async(request)=>consumerLevels.snapshot(requireAuth(request)));
 exports.claimAmiraLevelMilestone=onCall(callable,async(request)=>consumerLevels.claim(requireAuth(request),request.data));
 exports.getConsumerAmiraLevel=onCall(callable,async(request)=>consumerLevels.publicLevel(requireAuth(request),request.data?.consumerUid));
@@ -305,3 +306,14 @@ exports.hostJourneyFromCall=onDocumentCreated({region,document:'callHistory/{cal
 exports.hostJourneyFromReview=onDocumentCreated({region,document:'callReviews/{reviewId}',retry:true},journeySafely('review',(event)=>hostJourney.fromReview(event.params.reviewId,event.data?.data())));
 exports.hostJourneyFromMessage=onDocumentCreated({region,document:'conversations/{conversationId}/messages/{messageId}',retry:true},journeySafely('message',(event)=>hostJourney.fromMessage(event.params.conversationId,event.params.messageId,event.data?.data())));
 exports.hostJourneyFromUser=onJourneyUserWritten({region,document:'users/{uid}'},journeySafely('availability',(event)=>hostJourney.onUserWritten(event.params.uid,event.data?.before?.data(),event.data?.after?.data())));
+
+// Member Journey: daily goals, chest, streak, weekly medals and the first-week quest.
+// The daily check-in moves the streak itself; everything else arrives through triggers.
+const memberJourneySafely=(label,run)=>async(event)=>{try{await run(event);}catch(error){console.error('member journey '+label+' failed',error.message);throw error;}};
+exports.getMemberJourney=onCall(callable,(request)=>memberJourney.dashboard(requireAuth(request)));
+exports.claimMemberJourneyGift=onCall(callable,(request)=>memberJourney.claimGift(requireAuth(request),request.data||{}));
+exports.acknowledgeMemberLevelUp=onCall(callable,(request)=>memberJourney.acknowledgeLevelUp(requireAuth(request)));
+exports.memberJourneyFromActivity=onDocumentCreated({region,document:'consumerRewardEvidence/{uid}/events/{eventId}',retry:true},memberJourneySafely('activity',(event)=>memberJourney.fromActivity(event.params.uid,event.params.eventId,event.data?.data())));
+exports.memberJourneyFromCall=onDocumentCreated({region,document:'callHistory/{callId}',retry:true},memberJourneySafely('call',(event)=>memberJourney.fromCallHistory(event.params.callId,event.data?.data())));
+exports.memberJourneyFromGift=onDocumentCreated({region,document:'giftTransactions/{giftId}',retry:true},memberJourneySafely('gift',(event)=>memberJourney.fromGift(event.params.giftId,event.data?.data())));
+exports.memberJourneyFromFollow=onDocumentCreated({region,document:'users/{uid}/following/{targetUid}',retry:true},memberJourneySafely('follow',(event)=>memberJourney.fromFollow(event.params.uid,event.params.targetUid)));

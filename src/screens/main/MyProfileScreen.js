@@ -13,6 +13,8 @@ import { isApprovedHost, isConsumer } from '../../models/userModel';
 import { profileViewService } from '../../services/profileViewService';
 import { hostApplicationService } from '../../services/hostApplicationService';
 import { CREATOR_CARD_COPY, getCreatorCardState } from '../../utils/creatorApplication';
+import MemberGoalsCard from '../../components/MemberGoalsCard';
+import { memberJourneyService } from '../../services/memberJourneyService';
 import { authService } from '../../services/firebaseService';
 
 const MyProfileScreen = ({ navigation }) => {
@@ -27,6 +29,14 @@ const MyProfileScreen = ({ navigation }) => {
   const creatorCopy = CREATOR_CARD_COPY[creatorState];
   useEffect(() => { if (focused && user?.uid && !approvedHost) profileViewService.getAggregateCount(user.uid).then(value=>{if(current())setProfileViewCount(value);}).catch(() => {if(current())setProfileViewCount(null);}); }, [user?.uid, focused, approvedHost,current]);
   useEffect(() => { if (focused && user?.uid && !approvedHost) hostApplicationService.getApplication().then((application)=>{if(current())setApplicationStatus(application?.status||'');}).catch(()=>{}); }, [user?.uid, focused, approvedHost,current]);
+
+  const [journey, setJourney] = useState(null), [journeyError, setJourneyError] = useState(false), [journeyRetry, setJourneyRetry] = useState(0);
+  const member = isConsumer(user);
+  useEffect(() => {
+    if (!focused || !user?.uid || !member) return;
+    setJourneyError(false);
+    Promise.resolve(memberJourneyService.get()).then((value) => { if (current()) setJourney(value); }).catch(() => { if (current()) setJourneyError(true); });
+  }, [user?.uid, focused, member, journeyRetry, current]);
 
   const terminateWithFeedback = () => terminateSession().catch(() => Alert.alert('Unable to log out', 'Your account is still signed in. Please try again.'));
   const logout = () => authService.isGuestSession() ? navigation.navigate('SaveLogin', { leaving: true }) : Alert.alert('Log out', 'Are you sure you want to log out?', [
@@ -58,6 +68,8 @@ const MyProfileScreen = ({ navigation }) => {
       <View style={{ flex: 1 }}><Text style={styles.balanceLabel}>Credits</Text><View style={styles.balanceRow}><Coins color="#FFB547" size={22} /><Text style={styles.balanceValue}>{credits}</Text></View></View>
       <View style={styles.topUp}><Text style={styles.topUpText}>Top up</Text></View>
     </Pressy></FadeIn>}
+
+    {member && <MemberGoalsCard journey={journey} error={journeyError && !journey} onRetry={() => setJourneyRetry((n) => n + 1)} onPress={() => navigation.navigate('MemberJourney')} />}
 
     {tiles.length ? <FadeIn index={2} style={styles.tiles}>{tiles.map((tile) => <Pressy key={tile.to} accessibilityRole="button" accessibilityLabel={tile.label} onPress={() => navigation.navigate(tile.to)} outerStyle={{ flex: 1 }} style={styles.tile}>
       <IconTile icon={tile.icon} size={40} color={tile.gold ? '#FFB547' : COLORS.primary} bg={tile.gold ? 'rgba(255,181,71,0.14)' : COLORS.primarySoft} />

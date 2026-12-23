@@ -45,6 +45,7 @@ jest.mock('../../screens/main/MyProfileScreen',()=>()=>null);
 jest.mock('../../screens/main/PaymentMethodScreen',()=>()=>null);
 jest.mock('../../screens/main/PaymentScreen',()=>()=>null);
 jest.mock('../../screens/main/RechargeHubScreen',()=>()=>null);
+jest.mock('../../screens/main/MemberJourneyScreen',()=>()=>null);
 jest.mock('../../screens/main/RewardsScreen',()=>()=>null);
 jest.mock('../../screens/main/SettingsScreen',()=>()=>null);
 jest.mock('../../screens/main/StoryViewerScreen',()=>()=>null);

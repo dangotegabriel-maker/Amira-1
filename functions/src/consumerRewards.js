@@ -5,7 +5,7 @@ const { utcDateKey } = require('./callDomain');
 const M = require('./messageEntitlements');
 const {nextCheckInDay}=require('./checkInDomain');
 
-const createConsumerRewards = ({ db, FieldValue, HttpsError, clock = () => Date.now() }) => {
+const createConsumerRewards = ({ db, FieldValue, HttpsError, journey = null, clock = () => Date.now() }) => {
   const requireConsumer = (profile) => {
     if (!isConsumer(profile)) throw new HttpsError('permission-denied', 'Rewards are available to consumer accounts only.');
   };
@@ -19,11 +19,13 @@ const createConsumerRewards = ({ db, FieldValue, HttpsError, clock = () => Date.
     requireConsumer(user.data());
     const policy = E.economyPolicy(config.data());
     const previous = rewards.data() || {}, totalClaims = E.nonnegativeInteger(previous.checkIn?.totalClaims ?? 0);
-    const day = nextCheckInDay(previous.checkIn,dateKey);
+    const run = journey ? await journey.prepareCheckIn(tx, uid, user.data(), previous.checkIn, now) : null;
+    const day = nextCheckInDay(previous.checkIn, dateKey, run?.coveredDays || 0);
     const response = { balances: E.normalizeRewards(previous), checkIn: previous.checkIn || { totalClaims: 0, lastClaimDate: null },
       dateKey, serverNowMs: now, nextDay: day, alreadyClaimed: history.exists,
       schedule: policy.dailyCheckInSchedule, developmentDefaults: policy.developmentRewardDefaults,
-      earnedVideoEnabled: policy.enableEarnedVideoSeconds, reward: history.exists ? E.normalizeRewards(history.data()?.reward) : null };
+      earnedVideoEnabled: policy.enableEarnedVideoSeconds, reward: history.exists ? E.normalizeRewards(history.data()?.reward) : null,
+      ...(run ? { streak: run.streak } : {}) };
     if (!claim || history.exists) return response;
     const reward = policy.dailyCheckInSchedule[day - 1], balances = E.addRewards(previous, reward);
     const checkIn = { totalClaims: E.nonnegativeInteger(totalClaims + 1), lastClaimDate: dateKey, lastRewardDay: day };
@@ -33,7 +35,8 @@ const createConsumerRewards = ({ db, FieldValue, HttpsError, clock = () => Date.
     if (reward.freeMessages > 0) tx.create(db.doc(`consumerRewards/${uid}/messageTransactions/${M.eventId('daily_check_in', dateKey)}`),
       M.transactionData({ uid, delta: reward.freeMessages, balance: balances.freeMessages, source: 'daily_check_in',
         sourceId: dateKey, policyVersion: policy.version, createdAt: FieldValue.serverTimestamp() }));
-    return { ...response, balances, checkIn, reward, alreadyClaimed: false, claimed: true, nextDay: (day % 7) + 1 };
+    const streak = run?.commit();
+    return { ...response, ...(streak ? { streak } : {}), balances, checkIn, reward, alreadyClaimed: false, claimed: true, nextDay: (day % 7) + 1 };
   });
   return { dashboard: (uid) => getState(uid), claim: (uid) => getState(uid, true) };
 };

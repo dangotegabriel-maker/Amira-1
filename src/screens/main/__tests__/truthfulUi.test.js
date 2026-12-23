@@ -7,6 +7,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 
 const mockTerminateSession = jest.fn(async () => undefined);
 jest.mock('lucide-react-native',()=>new Proxy({},{get:(_t,key)=>key==='__esModule'?false:()=>null}));
+jest.mock('../../../services/memberJourneyService',()=>({memberJourneyService:{get:async()=>null}}));
 jest.mock('../../../context/UserContext', () => ({ useUser: () => ({authenticatedSession:mockAuthenticatedSession, terminateSession: mockTerminateSession }) }));
 jest.mock('@react-navigation/native', () => { const React = require('react'); return { useIsFocused: () => false, useFocusEffect: (fn) => React.useEffect(fn, [fn]) }; });
 const mockDiscovery = { getApprovedHosts: jest.fn(async () => []), getFollowingHosts: jest.fn(async () => []) };

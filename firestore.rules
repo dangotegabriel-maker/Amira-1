@@ -250,6 +250,10 @@ service cloud.firestore {
         allow write: if false;
       }
     }
+    match /memberJourney/{uid} {
+      allow read, write: if false;
+      match /{collection}/{documentId} { allow read, write: if false; }
+    }
     match /levelConfig/{documentId} { allow read, write: if false; }
     match /hostBonds/{pairId} {
       allow read, write: if false;
