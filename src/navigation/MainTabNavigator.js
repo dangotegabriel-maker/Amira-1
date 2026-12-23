@@ -1,12 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Activity, Home, MessageCircle, Search, User } from 'lucide-react-native';
+import { Activity, Home, MessageCircle, Sparkle, User } from 'lucide-react-native';
 import { useMessageActivity } from '../context/MessageActivityContext';
 import { unreadBadge } from '../utils/messageActivity';
 
 import HomeScreen from '../screens/main/HomeScreen';
-import ExploreScreen from '../screens/main/ExploreScreen';
+import MatchScreen from '../screens/main/MatchScreen';
 import MessageHomeScreen from '../screens/main/MessageHomeScreen';
 import MyProfileScreen from '../screens/main/MyProfileScreen';
 import HostDashboardScreen from '../screens/host/HostDashboardScreen';
@@ -19,8 +19,8 @@ const Tab = createBottomTabNavigator();
 
 // Swipe Feed navigation: four icon tabs on a black bar. The active tab is
 // white with a small pink dot; call, gift and top up live on the feed itself.
-const ICONS = { Home, Explore: Search, Connect: Home, Activity, Messages: MessageCircle, Profile: User };
-const LABELS = { Home: 'Feed', Explore: 'Explore', Connect: 'Live', Activity: 'Activity', Messages: 'Chats', Profile: 'Me' };
+const ICONS = { Home, Match: Sparkle, Connect: Home, Activity, Messages: MessageCircle, Profile: User };
+const LABELS = { Home: 'Feed', Match: 'Match', Connect: 'Live', Activity: 'Activity', Messages: 'Chats', Profile: 'Me' };
 
 // Icons are filled when active and spring up slightly when chosen.
 const TabIcon = ({ Icon, color, focused }) => {
@@ -64,7 +64,7 @@ const MainTabNavigator = () => {
       ) : (
         <>
           <Tab.Screen name="Home" component={HomeScreen} />
-          <Tab.Screen name="Explore" component={ExploreScreen} />
+          <Tab.Screen name="Match" component={MatchScreen} />
           <Tab.Screen name="Messages" component={MessageHomeScreen} />
           <Tab.Screen name="Profile" component={MyProfileScreen} />
         </>

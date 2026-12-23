@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { Activity, Home, MessageCircle, Search, User } from 'lucide-react-native';
+import { Activity, Home, MessageCircle, Sparkle, User } from 'lucide-react-native';
 import { Text } from '../components/ThemedText';
 import { Pressy, useInsets } from '../components/ui';
 import { useMessageActivity } from '../context/MessageActivityContext';
@@ -11,22 +11,24 @@ import { unreadBadge } from '../utils/messageActivity';
 import { COLORS } from '../theme/COLORS';
 import { recordWindowBottom } from '../utils/windowMetrics';
 
-// The bottom tab bar, repeated under stack screens (a chat, Quick Match,
+// The bottom tab bar, repeated under stack screens (a chat, a profile,
 // settings pages) so people can always jump between tabs. It matches the
 // real tab bar and hides while the keyboard is open, so the message box sits
 // right on top of the keyboard.
 
-const CONSUMER_TABS = [['Home', Home, 'Feed'], ['Explore', Search, 'Explore'], ['Messages', MessageCircle, 'Chats'], ['Profile', User, 'Me']];
+const CONSUMER_TABS = [['Home', Home, 'Feed'], ['Match', Sparkle, 'Match'], ['Messages', MessageCircle, 'Chats'], ['Profile', User, 'Me']];
 const HOST_TABS = [['Connect', Home, 'Live'], ['Activity', Activity, 'Activity'], ['Messages', MessageCircle, 'Chats'], ['Profile', User, 'Me']];
 
 // Full-screen experiences keep the whole screen.
 export const FULL_SCREEN_ROUTES = new Set(['MainTabs', 'VideoCall', 'StoryViewer']);
 const MESSAGE_ROUTES = new Set(['ChatDetail']);
-const DISCOVERY_ROUTES = new Set(['Match', 'QuickMatchHistory', 'UserProfile', 'FindById', 'Moments']);
+const MATCH_ROUTES = new Set(['QuickMatchHistory', 'FindById']);
+const DISCOVERY_ROUTES = new Set(['UserProfile', 'Moments']);
 
 export const activeTabFor = (routeName, host) => MESSAGE_ROUTES.has(routeName) ? 'Messages'
-  : DISCOVERY_ROUTES.has(routeName) ? (host ? 'Connect' : 'Home')
-    : 'Profile';
+  : MATCH_ROUTES.has(routeName) ? (host ? 'Connect' : 'Match')
+    : DISCOVERY_ROUTES.has(routeName) ? (host ? 'Connect' : 'Home')
+      : 'Profile';
 
 const useKeyboardOpen = () => {
   const [open, setOpen] = useState(false);

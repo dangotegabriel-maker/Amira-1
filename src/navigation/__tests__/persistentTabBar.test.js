@@ -11,9 +11,12 @@ let events;
 beforeEach(() => { jest.replaceProperty(Platform, 'OS', 'android'); mockUser = { uid: 'c', role: 'consumer' }; events = {}; jest.spyOn(Keyboard, 'addListener').mockImplementation((name, cb) => { events[name] = cb; return { remove: jest.fn() }; }); });
 afterEach(() => jest.restoreAllMocks());
 
-test('chat and Quick Match keep a highlighted tab', () => {
+test('chat and Match pages keep a highlighted tab', () => {
   expect(activeTabFor('ChatDetail', false)).toBe('Messages');
-  expect(activeTabFor('Match', false)).toBe('Home');
+  expect(activeTabFor('QuickMatchHistory', false)).toBe('Match');
+  expect(activeTabFor('FindById', false)).toBe('Match');
+  expect(activeTabFor('FindById', true)).toBe('Connect');
+  expect(activeTabFor('UserProfile', false)).toBe('Home');
   expect(activeTabFor('UserProfile', true)).toBe('Connect');
   expect(activeTabFor('Settings', false)).toBe('Profile');
   expect(FULL_SCREEN_ROUTES.has('ChatDetail')).toBe(false);
@@ -25,8 +28,8 @@ test('tapping a tab returns to that tab and the bar hides while typing', () => {
   const screen = render(<PersistentTabBar navigation={navigation} routeName="ChatDetail" />);
   expect(screen.getByLabelText('Chats').props.accessibilityState).toEqual({ selected: true });
   expect(screen.getByText('3')).toBeTruthy();
-  fireEvent.press(screen.getByLabelText('Explore'));
-  expect(navigation.navigate).toHaveBeenCalledWith('MainTabs', { screen: 'Explore' });
+  fireEvent.press(screen.getByLabelText('Match'));
+  expect(navigation.navigate).toHaveBeenCalledWith('MainTabs', { screen: 'Match' });
   act(() => events.keyboardDidShow());
   expect(screen.queryByTestId('persistent-tab-bar')).toBeNull();
   act(() => events.keyboardDidHide());
