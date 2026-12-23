@@ -76,3 +76,18 @@ test('story viewer walks the queue to the next Host and offers a paid call while
  expect(screen.getByLabelText('Reply to abena')).toBeTruthy();
  expect(screen.queryByLabelText(/Video call abena/)).toBeNull();screen.unmount();
 });
+
+test('feed cards: an online Host can be called, anyone else gets chat, and coming back does not reset the grid',async()=>{
+ mockDiscovery.getApprovedHosts.mockResolvedValue([host('esi','GH'),host('kofi','GH','offline'),host('ama','GH','busy')]);
+ const nav={navigate:jest.fn()};const screen=render(<Home navigation={nav}/>);await flush();
+ fireEvent.press(screen.getByLabelText('Video call esi, 25/min'));expect(mockCall).toHaveBeenCalledWith(expect.objectContaining({creator:expect.objectContaining({uid:'esi'})}));
+ expect(screen.queryByLabelText(/Video call (kofi|ama)/)).toBeNull();
+ fireEvent.press(screen.getByLabelText('Message kofi'));expect(nav.navigate).toHaveBeenCalledWith('ChatDetail',{userId:'kofi',name:'kofi'});
+ fireEvent.press(screen.getByLabelText('Open ama profile'));expect(nav.navigate).toHaveBeenCalledWith('UserProfile',{userId:'ama'});
+ // A quiet refresh keeps the cards on screen while the new list loads.
+ let done;mockDiscovery.getApprovedHosts.mockReturnValueOnce(new Promise(resolve=>{done=resolve;}));
+ const {FlatList}=require('react-native');act(()=>{screen.UNSAFE_getByType(FlatList).props.onRefresh();});
+ expect(screen.getByLabelText('Open esi profile')).toBeTruthy();
+ await act(async()=>done([host('yaa','GH')]));await flush();
+ expect(screen.getByLabelText('Open yaa profile')).toBeTruthy();expect(screen.queryByLabelText('Open esi profile')).toBeNull();screen.unmount();
+});

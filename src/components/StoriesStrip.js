@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Image, ScrollView, StyleSheet, View } from 'react-native';
-import { ChevronDown } from 'lucide-react-native';
 import { Text } from './ThemedText';
 import { FadeIn, Gradient, Pressy } from './ui';
 import { COLORS } from '../theme/COLORS';
@@ -27,7 +26,7 @@ export const StoryRing = ({ size = 60, seen, children, width = 2.5 }) => {
 
 const latestStoryMs = (host) => Math.max(0, ...(host.stories || []).map((story) => Number(story?.createdAtMs) || 0));
 
-// Row of story circles that sits over the top of the For You card.
+// Row of story circles at the top of the For You grid.
 const StoriesStrip = ({ hosts, isSeen, onOpen, now = Date.now() }) => <FadeIn from={-8} duration={260}>
   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.strip}>
     {hosts.map((host, index) => {
@@ -45,15 +44,6 @@ const StoriesStrip = ({ hosts, isSeen, onOpen, now = Date.now() }) => <FadeIn fr
   </ScrollView>
 </FadeIn>;
 
-// After the first swipe the strip shrinks into this small pill.
-export const StoriesPill = ({ hosts, onPress }) => <FadeIn from={-6} duration={220} style={styles.pillWrap}>
-  <Pressy scaleTo={0.94} accessibilityRole="button" accessibilityLabel={`Show ${hosts.length} stories`} onPress={onPress} style={styles.pill}>
-    <View style={styles.stack}>{hosts.slice(0, 3).map((host, i) => <Image key={host.uid} source={{ uri: host.storyThumbnail || host.profilePic }} style={[styles.stackImg, i > 0 && { marginLeft: -9 }]} />)}</View>
-    <Text style={styles.pillText}>{hosts.length} {hosts.length === 1 ? 'story' : 'stories'}</Text>
-    <ChevronDown color="#FFFFFF" size={15} />
-  </Pressy>
-</FadeIn>;
-
 const styles = StyleSheet.create({
   strip: { marginTop: 10, marginHorizontal: -16, flexGrow: 0 },
   row: { paddingHorizontal: 16, gap: 12 },
@@ -63,11 +53,6 @@ const styles = StyleSheet.create({
   newTag: { position: 'absolute', bottom: -5, alignSelf: 'center', backgroundColor: COLORS.primary, borderRadius: 5, borderWidth: 1.5, borderColor: COLORS.background, paddingHorizontal: 5, paddingVertical: 1 },
   newText: { color: '#FFFFFF', fontSize: 8.5, fontWeight: '900', letterSpacing: 0.4 },
   online: { position: 'absolute', right: 2, bottom: 3, width: 14, height: 14, borderRadius: 7, backgroundColor: COLORS.online, borderWidth: 2.5, borderColor: COLORS.background },
-  pillWrap: { alignItems: 'center', marginTop: 10 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 36, paddingLeft: 5, paddingRight: 11, borderRadius: 18, backgroundColor: 'rgba(26,24,29,0.85)', borderWidth: 1, borderColor: COLORS.border },
-  stack: { flexDirection: 'row' },
-  stackImg: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: COLORS.primary, backgroundColor: COLORS.surfaceAlt },
-  pillText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' },
 });
 
 export default StoriesStrip;
