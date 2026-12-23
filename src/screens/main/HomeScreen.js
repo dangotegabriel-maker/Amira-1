@@ -142,7 +142,7 @@ const HomeScreen = ({ navigation }) => {
         {consumer ? <TouchableOpacity accessibilityLabel={`${credits} Credits, recharge`} style={styles.credits} onPress={() => navigation.navigate('RechargeHub')}><Coins color={COLORS.secondary} size={16} /><Text style={styles.creditsText}>{credits.toLocaleString()}</Text><View style={styles.plus}><Plus color="#FFFFFF" size={12} strokeWidth={3} /></View></TouchableOpacity> : <View />}
         <View style={styles.topRight}>
           {consumer ? <JourneyPill journey={journey} onPress={() => navigation.navigate('MemberJourney')} /> : null}
-          {otherFilterCount > 0 ? <TouchableOpacity accessibilityLabel={`Filters, ${otherFilterCount} applied`} style={styles.filterOn} onPress={() => setFilterOpen(true)}><SlidersHorizontal color="#FFFFFF" size={15} /><Text style={styles.filterOnText}>{otherFilterCount}</Text></TouchableOpacity> : null}
+          <Pressy scaleTo={0.9} accessibilityRole="button" accessibilityLabel={otherFilterCount ? `Filters, ${otherFilterCount} applied` : 'Filters'} onPress={() => setFilterOpen(true)} style={[styles.globe, otherFilterCount > 0 && styles.filterOn]}><SlidersHorizontal color="#FFFFFF" size={18} />{otherFilterCount > 0 && <Text style={styles.filterOnText}>{otherFilterCount}</Text>}</Pressy>
           <Pressy scaleTo={0.9} accessibilityRole="button" accessibilityLabel={place ? `Country filter, ${placeLabel.trim()}` : 'Filter by country'} onPress={() => setCountryOpen(true)} style={[styles.globe, place && styles.globeOn]}><Globe color="#FFFFFF" size={19} /></Pressy>
         </View>
       </View>
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 },
   credits: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingLeft: 12, paddingRight: 6, borderRadius: 14, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
   creditsText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 }, plus: { width: 26, height: 26, borderRadius: 13, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
-  topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   globe: { width: 38, height: 38, borderRadius: 14, backgroundColor: 'rgba(26,24,29,0.85)', borderWidth: 1, borderColor: COLORS.border, alignItems: 'center', justifyContent: 'center' },
   globeOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   placeRow: { flexDirection: 'row', marginTop: 10 },
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   placeX: { width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   toast: { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: 'rgba(20,18,22,0.94)', borderWidth: 1, borderColor: COLORS.border },
   toastTitle: { color: COLORS.text, fontSize: 13, fontWeight: '800' }, toastText: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
-  filterOn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: COLORS.primary }, filterOnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  filterOn: { flexDirection: 'row', gap: 5, width: 'auto', paddingHorizontal: 11, backgroundColor: COLORS.primary, borderColor: COLORS.primary }, filterOnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
   emptyTitle: { color: COLORS.text, fontSize: 21, fontWeight: '800', marginTop: 12 }, emptyText: { color: COLORS.textSecondary, textAlign: 'center', marginTop: 7, lineHeight: 20 }, clear: { color: COLORS.primary, fontWeight: '800', marginTop: 14 },
 });
 export default HomeScreen;

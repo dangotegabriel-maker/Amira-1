@@ -91,3 +91,13 @@ test('feed cards: an online Host can be called, anyone else gets chat, and comin
  await act(async()=>done([host('yaa','GH')]));await flush();
  expect(screen.getByLabelText('Open yaa profile')).toBeTruthy();expect(screen.queryByLabelText('Open esi profile')).toBeNull();screen.unmount();
 });
+
+test('the filter button is always on Home and shows how many filters are on',async()=>{
+ mockDiscovery.getApprovedHosts.mockResolvedValue([host('esi','GH')]);
+ const screen=render(<Home navigation={{navigate:jest.fn()}}/>);await flush();
+ fireEvent.press(screen.getByLabelText('Filters'));await flush();
+ const Modal=require('../../../components/DiscoveryFilterModal').default;
+ expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true);
+ await act(async()=>screen.UNSAFE_getByType(Modal).props.onApply({...EMPTY_DISCOVERY_FILTERS,onlineOnly:true}));await flush();
+ expect(screen.getByLabelText('Filters, 1 applied')).toBeTruthy();screen.unmount();
+});
