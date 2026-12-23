@@ -14,6 +14,12 @@ const ageFromDob = (dob, now) => {
  if(today.getUTCMonth()<birth.getUTCMonth() || (today.getUTCMonth()===birth.getUTCMonth() && today.getUTCDate()<birth.getUTCDate()))age--;
  return age>=18 && age<=120 ? age : null;
 };
+// Host Journey perks members can see: level, rank, streak flame, Spotlight and a league crown.
+const publicJourneyPerks=(perks,now)=>{
+ if(!perks||typeof perks!=='object')return null;
+ const until=(v)=>Number.isSafeInteger(v)&&v>now?v:0;
+ return {level:Number.isSafeInteger(perks.level)?perks.level:1,rank:typeof perks.rank==='string'?perks.rank.slice(0,20):'',flame:perks.flame===true,spotlightUntilMs:until(perks.spotlightUntilMs),crownUntilMs:until(perks.crownUntilMs)};
+};
 const projectHost = (uid, profile, application, now=Date.now()) => {
  const photos=publicPhotos(profile), rate=profile.hostProfile?.videoRateCredits;
  const approvalMs=application?.status==='approved' ? millis(application.approvedAt) : NaN;
@@ -26,6 +32,7 @@ const projectHost = (uid, profile, application, now=Date.now()) => {
  hostApprovedAt:Number.isFinite(approvalMs)&&approvalMs<=now?approvalMs:null,
  hostStatus:{isApproved:true,availability:['online','offline','busy'].includes(profile.hostStatus?.availability)?profile.hostStatus.availability:'offline'},
  hostProfile:{bio:typeof profile.hostProfile?.bio==='string'?profile.hostProfile.bio:typeof profile.bio==='string'?profile.bio:'',interests:controlledInterests(profile.hostProfile?.interests||profile.interests),gallery:photos,videoRateCredits:Number.isSafeInteger(rate)&&rate>0?rate:null,introVideoUrl:publicUrl(profile.hostProfile?.introVideoUrl)},
+ journeyPerks:publicJourneyPerks(profile.journeyPerks,now),
  stories,hasActiveStory:stories.length>0,storyThumbnail:stories.find(item=>item.type==='image')?.uri||photos[0]||'',moments:publicMedia([...expiredStories,...(Array.isArray(profile.moments)?profile.moments:[])],now,false)};
 };
-module.exports={INTERESTS,controlledInterests,publicPhotos,projectHost,ageFromDob};
+module.exports={publicJourneyPerks,INTERESTS,controlledInterests,publicPhotos,projectHost,ageFromDob};

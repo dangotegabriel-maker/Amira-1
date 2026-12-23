@@ -3,11 +3,15 @@ import { isNewHost, NEW_HOST_WINDOW_DAYS } from '../utils/hostRecency';
 
 export { isNewHost, NEW_HOST_WINDOW_DAYS };
 
+// Spotlight from Host Journey rewards lifts a host to the top of For You while it lasts.
+export const spotlightOn = (host, now = Date.now()) => (host?.journeyPerks?.spotlightUntilMs || 0) > now;
+
 const rankForYou = (hosts) =>
   [...hosts].sort((a, b) => {
     const score = (host) =>
       (host.hostStatus?.availability === 'online' ? 100 : 0) +
-      (isNewHost(host) ? 20 : 0);
+      (isNewHost(host) ? 20 : 0) +
+      (spotlightOn(host) ? 150 : 0);
 
     return score(b) - score(a) || a.uid.localeCompare(b.uid);
   });

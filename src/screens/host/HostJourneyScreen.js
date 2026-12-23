@@ -9,6 +9,7 @@ import { useUser } from '../../context/UserContext';
 import { isApprovedHost } from '../../models/userModel';
 import { useSessionGuard } from '../../hooks/useSessionGuard';
 import { hostJourneyService } from '../../services/hostJourneyService';
+import { AchievementsCard, ChestCard, LeagueCard, PerksBar, RemindersCard, WeeklyChallengesCard } from './HostJourneyExtras';
 
 const MEDAL = { bronze: '🥉', silver: '🥈', gold: '🥇' };
 const RANK_ICON = { Rising: '🌱', Star: '🌟', Diamond: '💎', Icon: '👑' };
@@ -121,16 +122,18 @@ const HostJourneyScreen = ({ navigation }) => {
   return <View style={styles.screen}>
     {header}
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
+      <PerksBar journey={journey} />
       <View style={styles.card}>
         <View style={styles.between}><Text style={styles.cardTitle}>Streak this week</Text>
           <Text style={styles.muted}>{journey.streak.next ? `Day ${journey.streak.next.day} → +${journey.streak.next.hp} HP` : `Best ${journey.streak.best} days`}</Text></View>
         <View style={[styles.between, { marginTop: 10 }]}>{journey.streak.days.map((d, i) => {
           const isToday = i === journey.streak.days.length - 1;
           return <View key={d.dateKey} style={{ alignItems: 'center', gap: 3 }}>
-            <View style={[styles.dayPeg, d.active ? { backgroundColor: GREEN } : isToday ? styles.dayNext : null]}><Text style={{ fontSize: 14 }}>{d.active ? '🔥' : isToday ? '·' : ''}</Text></View>
+            <View style={[styles.dayPeg, d.active ? { backgroundColor: GREEN } : d.shielded ? styles.dayShield : isToday ? styles.dayNext : null]}><Text style={{ fontSize: 14 }}>{d.active ? '🔥' : d.shielded ? '🛡️' : isToday ? '·' : ''}</Text></View>
             <Text style={styles.dayLetter}>{DAY_LETTER[new Date(`${d.dateKey}T00:00:00Z`).getUTCDay()]}</Text>
           </View>;
         })}</View>
+        {journey.streak.milestones && <View style={[styles.between, { marginTop: 10, flexWrap: 'wrap' }]}>{journey.streak.milestones.map((m) => <Text key={m.day} style={[styles.muted, m.reached && { color: GREEN, fontWeight: '800' }]}>Day {m.day}: {m.label}{m.reached ? ' ✓' : ''}</Text>)}</View>}
         {!journey.streak.todayCounted && <Text style={[styles.muted, { marginTop: 8, color: COLORS.primary }]}>{journey.streak.rule} to count today.</Text>}
       </View>
 
@@ -161,6 +164,10 @@ const HostJourneyScreen = ({ navigation }) => {
         <View style={[styles.between, { marginTop: 8 }]}>{journey.week.medals.map((m) => <Text key={m.id} style={[styles.muted, m.reached && { color: GREEN, fontWeight: '800' }]}>{MEDAL[m.id]} {m.minutes} min · +{m.hp} HP{m.reached ? ' ✓' : ''}</Text>)}</View>
       </View>
 
+      <ChestCard journey={journey} onOpened={() => setRetry((n) => n + 1)} />
+      <WeeklyChallengesCard journey={journey} />
+      <LeagueCard onOpen={() => current() && navigation.navigate('HostLeague')} />
+
       {journey.firstWeek && <View style={styles.card}>
         <View style={styles.between}><Text style={styles.cardTitle}>Your first week</Text><Text style={styles.muted}>Day {journey.firstWeek.dayNumber} of 7</Text></View>
         {journey.firstWeek.steps.map((s) => <View key={s.id} style={styles.task}>
@@ -171,6 +178,8 @@ const HostJourneyScreen = ({ navigation }) => {
       </View>}
 
       <RateCard rate={journey.rate} onOpen={openRate} />
+      <AchievementsCard achievements={journey.achievements} />
+      <RemindersCard />
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>All levels</Text>
@@ -198,6 +207,7 @@ const styles = StyleSheet.create({
   muted: { color: COLORS.textSecondary, fontSize: 12.5, lineHeight: 17 },
   gold: { color: COLORS.secondary, fontWeight: '800', fontSize: 12.5 },
   dayPeg: { width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+  dayShield: { backgroundColor: COLORS.secondarySoft },
   dayNext: { backgroundColor: COLORS.surface, borderWidth: 2, borderStyle: 'dashed', borderColor: COLORS.secondary },
   dayLetter: { color: COLORS.textSecondary, fontSize: 11 },
   peg: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },

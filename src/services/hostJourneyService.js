@@ -7,4 +7,6 @@ const invoke = async (name, data = {}) => (await httpsCallable(functions, name)(
 export const hostJourneyService = {
   get: () => invoke('getHostJourney'),
   acknowledgeLevelUp: () => invoke('acknowledgeHostLevelUp'),
+  openChest: (kind) => invoke('openHostChest', { kind }),
+  league: () => invoke('getHostLeague'),
 };

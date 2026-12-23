@@ -25,6 +25,7 @@ jest.mock('../../../components/IncomingCallCard',()=>()=>null);
 jest.mock('../../../services/quickMatchService',()=>({quickMatchService:{offer:async()=>({offer:null}),respond:jest.fn()}}));
 jest.mock('../../../components/QuickMatchOfferCard',()=>()=>null);
 jest.mock('../../../services/hostJourneyService',()=>({hostJourneyService:{get:()=>Promise.reject(new Error('offline')),acknowledgeLevelUp:async()=>({}),setCallRate:jest.fn()}}));
+jest.mock('../../../services/pushService',()=>({pushService:{preferences:()=>Promise.resolve({muted:{},hasToken:false}),setMuted:jest.fn()},HOST_REMINDER_TYPES:[]}));
 jest.mock('../../../components/ReportUserModal',()=>()=>null);
 jest.mock('../../../components/GiftTray',()=>()=>null);
 jest.mock('../../../services/giftService',()=>({giftService:{publicHostGifts:async()=>({gifts:[]})}}));
