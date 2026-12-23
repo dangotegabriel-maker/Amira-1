@@ -305,3 +305,11 @@ exports.hostJourneyFromCall=onDocumentCreated({region,document:'callHistory/{cal
 exports.hostJourneyFromReview=onDocumentCreated({region,document:'callReviews/{reviewId}',retry:true},journeySafely('review',(event)=>hostJourney.fromReview(event.params.reviewId,event.data?.data())));
 exports.hostJourneyFromMessage=onDocumentCreated({region,document:'conversations/{conversationId}/messages/{messageId}',retry:true},journeySafely('message',(event)=>hostJourney.fromMessage(event.params.conversationId,event.params.messageId,event.data?.data())));
 exports.hostJourneyFromUser=onJourneyUserWritten({region,document:'users/{uid}'},journeySafely('availability',(event)=>hostJourney.onUserWritten(event.params.uid,event.data?.before?.data(),event.data?.after?.data())));
+
+// Notices and phone push, shared by hosts and members. notify() is the one helper
+// other server code calls; tokens and mute settings live in pushTokens/{uid}.
+const notifications=require('./notifications').createNotifications({db,FieldValue,HttpsError});
+exports.registerPushToken=onCall(callable,(request)=>notifications.registerToken(requireAuth(request),request.data||{}));
+exports.removePushToken=onCall(callable,(request)=>notifications.removeToken(requireAuth(request),request.data||{}));
+exports.getPushPreferences=onCall(callable,(request)=>notifications.preferences(requireAuth(request)));
+exports.setPushMuted=onCall(callable,(request)=>notifications.setMuted(requireAuth(request),request.data||{}));

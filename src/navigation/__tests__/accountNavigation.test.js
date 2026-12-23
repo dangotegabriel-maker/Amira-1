@@ -2,6 +2,7 @@ let mockAuthenticatedSession = { key: "session-1", isCurrent: () => true };
 const mockMount = jest.fn(), mockUnmount = jest.fn();
 jest.mock('../../components/IncomingCallListener',()=>({children})=>children);
 jest.mock('../../screens/main/MyLevelScreen',()=>()=>null);
+jest.mock('../../components/PushRegistrar',()=>()=>null);
 import React from 'react';
 import {fireEvent, render} from '@testing-library/react-native';
 let mockUser, mockStatus;

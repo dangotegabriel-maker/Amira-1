@@ -2,6 +2,7 @@ import React from 'react';
 import { STACK_SCREEN_OPTIONS } from './stackOptions';
 import { chatRouteId } from './routeSafety';
 import IncomingCallListener from '../components/IncomingCallListener';
+import PushRegistrar from '../components/PushRegistrar';
 import { TouchableOpacity, View } from 'react-native';
 import { Text } from '../components/ThemedText';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -82,7 +83,7 @@ const RootNavigator = () => {
   const isProfileComplete = isProfileActuallyComplete(user);
 
   return (
-    <SafeAreaProvider key={authenticatedSession?.key || 'signed-out'}><MessageActivityProvider><IncomingCallListener enabled={isProfileComplete}><Stack.Navigator
+    <SafeAreaProvider key={authenticatedSession?.key || 'signed-out'}><MessageActivityProvider><PushRegistrar enabled={isProfileComplete} uid={user?.uid} host={approvedHost} /><IncomingCallListener enabled={isProfileComplete}><Stack.Navigator
       screenOptions={STACK_SCREEN_OPTIONS}
       screenLayout={(props) => user && isProfileComplete && !FULL_SCREEN_ROUTES.has(props.route.name) ? withPersistentTabBar(props) : props.children}
     >
