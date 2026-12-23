@@ -25,7 +25,7 @@ const DailyCheckInPopup = ({ visible, dashboard, claiming, onClaim, onClose }) =
         </FadeIn>;
       })}</View>
       <Button loading={claiming} onPress={onClaim} accessibilityLabel="Claim today's reward" title={schedule[next - 1] ? `Claim ${rewardShort(schedule[next - 1])}` : `Claim day ${next}`} />
-      <Text style={styles.note}>Day {next} of {schedule.length || 7} · resets if you miss a day</Text>
+      <Text style={styles.note}>Day {next} of {schedule.length || 7} {dashboard.streak?.shields > 0 ? `· 🛡 ${dashboard.streak.shields} ${dashboard.streak.shields === 1 ? 'shield' : 'shields'} for missed days` : '· resets if you miss a day'}</Text>
   </PopCard>;
 };
 

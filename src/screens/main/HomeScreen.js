@@ -19,10 +19,12 @@ import { discoveryService } from '../../services/discoveryService';
 import { followService } from '../../services/followService';
 import { creditWalletService } from '../../services/creditWalletService';
 import { rewardsService } from '../../services/rewardsService';
+import { memberJourneyService } from '../../services/memberJourneyService';
 import DiscoveryFilterModal from '../../components/DiscoveryFilterModal';
 import GiftTray from '../../components/GiftTray';
 import FeedRail, { RailAvatar, RailButton } from '../../components/FeedRail';
 import FlashSalePopup from '../../components/FlashSalePopup';
+import { JourneyPill } from '../../components/MemberGoalsCard';
 import DailyCheckInPopup from '../../components/DailyCheckInPopup';
 import SponsoredCallInviteBanner from '../../components/SponsoredCallInviteBanner';
 import { useDiscoveryFilters, EMPTY_DISCOVERY_FILTERS } from '../../hooks/useDiscoveryFilters';
@@ -105,6 +107,14 @@ const HomeScreen = ({ navigation }) => {
     })();
     return () => { active = false; };
   }, [consumer, focused, popup === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The streak pill. It refreshes after a pop-up closes, since check-in moves the streak.
+  const [journey, setJourney] = useState(null);
+  useEffect(() => {
+    if (!consumer || !focused || popup) return undefined;
+    let active = true;
+    Promise.resolve(memberJourneyService.get()).then((value) => { if (active && current()) setJourney(value); }).catch(() => { /* the pill is optional here */ });
+    return () => { active = false; };
+  }, [consumer, focused, popup, current]);
   const claimDaily = async () => {
     if (claiming) return; setClaiming(true);
     try { const result = await rewardsService.claimDailyCheckIn(); if (!current()) return; setDaily(null); setPopup(null); Alert.alert('Reward claimed', rewardDescription(result?.reward || {})); }
@@ -163,6 +173,7 @@ const HomeScreen = ({ navigation }) => {
       <View style={styles.topRow} pointerEvents="box-none">
         {consumer ? <TouchableOpacity accessibilityLabel={`${credits} Credits, recharge`} style={styles.credits} onPress={() => navigation.navigate('RechargeHub')}><Coins color={COLORS.secondary} size={16} /><Text style={styles.creditsText}>{credits.toLocaleString()}</Text><View style={styles.plus}><Plus color="#FFFFFF" size={12} strokeWidth={3} /></View></TouchableOpacity> : <View />}
         <View style={styles.topRight}>
+          {consumer ? <JourneyPill journey={journey} onPress={() => navigation.navigate('MemberJourney')} /> : null}
           {otherFilterCount > 0 ? <TouchableOpacity accessibilityLabel={`Filters, ${otherFilterCount} applied`} style={styles.filterOn} onPress={() => setFilterOpen(true)}><SlidersHorizontal color="#FFFFFF" size={15} /><Text style={styles.filterOnText}>{otherFilterCount}</Text></TouchableOpacity> : null}
           <Pressy scaleTo={0.9} accessibilityRole="button" accessibilityLabel={place ? `Country filter, ${placeLabel.trim()}` : 'Filter by country'} onPress={() => setCountryOpen(true)} style={[styles.globe, place && styles.globeOn]}><Globe color="#FFFFFF" size={19} /></Pressy>
         </View>

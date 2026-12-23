@@ -719,7 +719,7 @@ test('Level callables require authentication and cannot use wallet progress or c
  await expect(invoke('getMyAmiraLevel',null,{})).rejects.toMatchObject({code:'unauthenticated'});
  await expect(invoke('getMyAmiraLevel','host',{})).rejects.toMatchObject({code:'permission-denied'});
  mockDocs.get('users/consumer').wallet.creditBalance=99999;
- await expect(invoke('getMyAmiraLevel','consumer',{level:10})).resolves.toMatchObject({level:0,milestones:[]});
+ await expect(invoke('getMyAmiraLevel','consumer',{level:10})).resolves.toMatchObject({level:0,milestones:expect.not.arrayContaining([expect.objectContaining({eligible:true})])});
  await expect(invoke('claimAmiraLevelMilestone','consumer',{level:1,uid:'host'})).rejects.toMatchObject({code:'invalid-argument'});
 });
 

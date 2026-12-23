@@ -11,6 +11,7 @@ jest.mock('@react-navigation/native',()=>({useIsFocused:()=>true,useNavigation:(
 jest.mock('../../../services/discoveryService',()=>({discoveryService:mockDiscovery}));
 jest.mock('../../../services/followService',()=>({followService:{subscribeRelationship:(_id,cb)=>{cb({following:false});return()=>{};},follow:jest.fn(async()=>true),unfollow:jest.fn(async()=>false)}}));
 jest.mock('../../../services/creditWalletService',()=>({creditWalletService:{}}));
+jest.mock('../../../services/memberJourneyService',()=>({memberJourneyService:{get:async()=>null}}));
 jest.mock('../../../services/rewardsService',()=>({rewardsService:{getDashboard:async()=>null}}));
 jest.mock('../../../services/callNavigationService',()=>({startVideoCall:(...a)=>mockCall(...a)}));
 jest.mock('../../../components/GiftTray',()=>()=>null);

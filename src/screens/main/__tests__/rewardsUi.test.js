@@ -9,6 +9,7 @@ const mockIdentityEnsure=jest.fn();
 const mockRewards = { getDashboard: jest.fn(), claimDailyCheckIn: jest.fn(),
   getTasks: jest.fn(), claimTask: jest.fn(),
   subscribe: jest.fn((listener) => { mockRewardsListener = listener; return () => {}; }) };
+jest.mock('../../../services/memberJourneyService',()=>({memberJourneyService:{get:async()=>null}}));
 jest.mock('../../../context/UserContext', () => ({ useUser: () => ({authenticatedSession:mockAuthenticatedSession, user: mockUser }) }));
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 jest.mock('../../../services/amiraIdentityService',()=>({amiraIdentityService:{ensure:mockIdentityEnsure}}));
